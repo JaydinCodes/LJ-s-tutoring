@@ -2432,6 +2432,7 @@ export type Database = {
           reviewed_by: string | null
           scored_attempts_per_question: number
           solution_release_policy: string
+          term: number | null
           topic_mastery_policy_id: string | null
           updated_at: string
         }
@@ -2456,6 +2457,7 @@ export type Database = {
           reviewed_by?: string | null
           scored_attempts_per_question?: number
           solution_release_policy?: string
+          term?: number | null
           topic_mastery_policy_id?: string | null
           updated_at?: string
         }
@@ -2480,6 +2482,7 @@ export type Database = {
           reviewed_by?: string | null
           scored_attempts_per_question?: number
           solution_release_policy?: string
+          term?: number | null
           topic_mastery_policy_id?: string | null
           updated_at?: string
         }
@@ -8098,6 +8101,10 @@ export type Database = {
         }[]
       }
       get_grade9_gold_standard_review_set: { Args: never; Returns: Json }
+      get_grade9_learning_journey_readiness: {
+        Args: { p_term?: number }
+        Returns: Json
+      }
       get_grade9_learning_pilot_report: { Args: never; Returns: Json }
       get_grade9_term1_assessment_content_coverage: {
         Args: never
@@ -8113,6 +8120,10 @@ export type Database = {
         Returns: Json
       }
       get_grade9_term1_sprint4_content_qa: { Args: never; Returns: Json }
+      get_grade9_term2_assessment_content_coverage: {
+        Args: never
+        Returns: Json
+      }
       get_learning_activity_content_catalog: { Args: never; Returns: Json }
       get_learning_assessment_management_catalog: { Args: never; Returns: Json }
       get_learning_assessment_publication_validation: {
@@ -8199,12 +8210,20 @@ export type Database = {
         Returns: Json
       }
       get_my_grade9_learning_catalogue: { Args: never; Returns: Json }
+      get_my_grade9_learning_journey: {
+        Args: { p_term?: number }
+        Returns: Json
+      }
       get_my_grade9_learning_topic: {
         Args: { p_topic_code: string }
         Returns: Json
       }
       get_my_grade9_term1_learning_journey: { Args: never; Returns: Json }
       get_my_grade9_term1_topic_learning_map: {
+        Args: { p_topic_code: string }
+        Returns: Json
+      }
+      get_my_grade9_topic_learning_map: {
         Args: { p_topic_code: string }
         Returns: Json
       }
@@ -9239,6 +9258,14 @@ export type Database = {
           p_assignment_id: string
           p_class_ids?: string[]
           p_student_ids?: string[]
+        }
+        Returns: undefined
+      }
+      set_my_grade9_learning_context: {
+        Args: {
+          p_focus_skill_code?: string
+          p_origin_topic_code?: string
+          p_topic_code: string
         }
         Returns: undefined
       }

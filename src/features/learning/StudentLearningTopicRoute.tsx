@@ -4,6 +4,7 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 
 import { EmptyState, ErrorState, PageShell } from '../../components/dashboard/DashboardDesignSystem';
 import { LessonSteps, TopicLearningMap } from './LearningMap';
+import { isGrade9Term1TopicCode } from './studentLearningRepository';
 import { useApprovedLearningVideos, useGrade9LearningTopic, useGrade9Term1LearningJourney, useGrade9Term1TopicLearningMap, useSetGrade9Term1LearningContextMutation } from './studentLearningQueries';
 import './student-learning.css';
 
@@ -14,7 +15,8 @@ export function StudentLearningTopicRoute() {
   const topicQuery = useGrade9LearningTopic(topicCode);
   const mapQuery = useGrade9Term1TopicLearningMap(topicCode);
   const videosQuery = useApprovedLearningVideos();
-  const journeyQuery = useGrade9Term1LearningJourney();
+  const topicTerm = mapQuery.data?.term ?? topicQuery.data?.term ?? (isGrade9Term1TopicCode(topicCode) ? 1 : 2);
+  const journeyQuery = useGrade9Term1LearningJourney(topicTerm);
   const setContext = useSetGrade9Term1LearningContextMutation();
   const lessonHeading = useRef<HTMLHeadingElement>(null);
   const lessonCode = searchParams.get('lesson');
@@ -30,7 +32,8 @@ export function StudentLearningTopicRoute() {
     if (lesson?.skillCode) lessonHeading.current?.focus({ preventScroll: true });
   }, [topicCode, lesson?.skillCode, step, lessonReady]);
 
-  const subtitle = 'Grade 9 Mathematics · Term 1';
+  const subtitle = `Grade 9 Mathematics · Term ${topicTerm}`;
+  const learningHomeRoute = topicTerm > 1 ? `/dashboard/student/learning?term=${topicTerm}` : '/dashboard/student/learning';
   if (topicQuery.isPending || mapQuery.isPending || journeyQuery.isPending) {
     return <PageShell title="Learning topic" subtitle={subtitle} section="student"><div className="learning-overview" role="status" aria-busy="true"><span className="sr-only">Loading your topic...</span><div className="learning-placeholder" aria-hidden="true" /></div></PageShell>;
   }
@@ -43,7 +46,7 @@ export function StudentLearningTopicRoute() {
   const journey = journeyQuery.data;
   const journeyTopic = journey?.topics.find((item) => item.topicCode === topicCode);
   if (!topic || !journeyTopic || !map) {
-    return <PageShell title="Learning topic" subtitle={subtitle} section="student"><div className="learning-overview"><EmptyState title="This topic is not ready yet" description="Reviewed content for this topic is not available." actionLabel="Back to Learning" actionHref="/dashboard/student/learning" /></div></PageShell>;
+    return <PageShell title="Learning topic" subtitle={subtitle} section="student"><div className="learning-overview"><EmptyState title="This topic is not ready yet" description="Reviewed content for this topic is not available." actionLabel="Back to Learning" actionHref={learningHomeRoute} /></div></PageShell>;
   }
 
   const topicRoute = `/dashboard/student/learning/topic/${encodeURIComponent(topicCode)}`;
@@ -113,7 +116,7 @@ export function StudentLearningTopicRoute() {
 
   return <PageShell title={map.topicName} subtitle={subtitle} section="student">
     <div className="learning-overview">
-      <Link className="learning-text-link" to="/dashboard/student/learning"><ArrowLeft size={16} aria-hidden="true" /> All learning topics</Link>
+      <Link className="learning-text-link" to={learningHomeRoute}><ArrowLeft size={16} aria-hidden="true" /> All learning topics</Link>
       <section className="learning-topic-intro" aria-labelledby="topic-overview-heading">
         <div><h2 id="topic-overview-heading">About this topic</h2>{topic.topicDescription ? <p className="learning-description">{topic.topicDescription}</p> : null}<p className="learning-muted learning-notice">{completedSkills} of {map.skills.length} skills practised{journeyTopic.status === 'mastered' ? ' · Topic mastered through formal assessment' : ''}</p></div>
         <button className="learning-secondary" type="button" disabled={setContext.isPending || selectedTopic} onClick={() => setContext.mutate({ topicCode })}>{setContext.isPending ? 'Saving focus...' : selectedTopic ? 'This is my current topic' : 'Make this my current topic'}</button>

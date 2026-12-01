@@ -6,7 +6,7 @@ import { EmptyState, ErrorState, PageShell } from '../../components/dashboard/Da
 import { LessonSteps } from './LearningMap';
 import { getConfidenceFeedback, getMisconceptionExplanation, type MisconceptionDetail } from './misconceptionExplanations';
 import { QuestionResponseInput } from './QuestionResponseInput';
-import { type LearnerConfidence } from './studentLearningRepository';
+import { isGrade9Term1TopicCode, type LearnerConfidence } from './studentLearningRepository';
 import { useActivityProgress, useCompleteLearningActivityMutation, useGrade9LearningTopic, useGrade9Term1LearningJourney, useGrade9Term1TopicLearningMap, useLearnerActivity, useLearnerQuestion, useSubmitLearningAttemptMutation } from './studentLearningQueries';
 import './student-learning.css';
 
@@ -26,8 +26,10 @@ export function StudentActivityRoute() {
   const activityCode = useParams().activityCode ?? '';
   const [searchParams, setSearchParams] = useSearchParams();
   const retentionCheckId = searchParams.get('retentionCheck');
-  const journeyQuery = useGrade9Term1LearningJourney();
-  const returnTopicCode = searchParams.get('topic') ?? journeyQuery.data?.primary.topicCode ?? journeyQuery.data?.currentTopic?.topicCode ?? '';
+  const requestedTopicCode = searchParams.get('topic');
+  const activityTerm = requestedTopicCode && !isGrade9Term1TopicCode(requestedTopicCode) ? 2 : 1;
+  const journeyQuery = useGrade9Term1LearningJourney(activityTerm);
+  const returnTopicCode = requestedTopicCode ?? journeyQuery.data?.primary.topicCode ?? journeyQuery.data?.currentTopic?.topicCode ?? '';
   const returnSkillCode = searchParams.get('skill');
   const topicQuery = useGrade9LearningTopic(returnTopicCode);
   const topicMapQuery = useGrade9Term1TopicLearningMap(returnTopicCode);

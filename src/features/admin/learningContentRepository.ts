@@ -67,15 +67,20 @@ export async function loadLearningContentCatalog(search = '', status = '', page 
   return data as unknown as ContentCatalog;
 }
 
-/** Aggregated publication state for the existing Grade 9 Term 1 journey. */
-export async function loadGrade9Term1LearningJourneyReadiness(): Promise<LearningJourneyReadiness[]> {
+/** Aggregated publication state for a Grade 9 learning journey term. */
+export async function loadGrade9LearningJourneyReadiness(term = 1): Promise<LearningJourneyReadiness[]> {
   const client = requireSupabase() as unknown as {
-    rpc: (name: 'get_grade9_term1_learning_journey_readiness') => Promise<{ data: unknown; error: Error | null }>;
+    rpc: (name: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: Error | null }>;
   };
-  const { data, error } = await client.rpc('get_grade9_term1_learning_journey_readiness');
+  const { data, error } = term === 1
+    ? await client.rpc('get_grade9_term1_learning_journey_readiness')
+    : await client.rpc('get_grade9_learning_journey_readiness', { p_term: term });
   if (error) throw error;
   return Array.isArray(data) ? data as LearningJourneyReadiness[] : [];
 }
+
+/** Aggregated publication state for the existing Grade 9 Term 1 journey. */
+export const loadGrade9Term1LearningJourneyReadiness = () => loadGrade9LearningJourneyReadiness(1);
 
 export function answerConfigFromDraft(draft: QuestionDraft): Json {
   const type = draft.questionType;

@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import { EmptyState, ErrorState, PageShell, SkeletonCard } from '../../components/dashboard/DashboardDesignSystem';
 import { AssessmentNavigation, LearnerResultSummary } from './LearningExperienceDesignSystem';
+import { isGrade9Term1TopicCode } from './studentLearningRepository';
 import { useAvailableLearningAssessments, useGrade9LearningCatalogue, useGrade9Term1LearningJourney, useLearningAssessmentSession, useSaveLearningAssessmentAnswerMutation, useStartLearningAssessmentMutation, useSubmitLearningAssessmentMutation } from './studentLearningQueries';
 
 function message(error: unknown) {
@@ -71,7 +72,8 @@ export function StudentAssessmentSessionRoute() {
 
 function AssessmentResult({ session }: { session: NonNullable<ReturnType<typeof useLearningAssessmentSession>['data']> }) {
   const result = session.result;
-  const journeyQuery = useGrade9Term1LearningJourney();
+  const resultTerm = session.assessment.topicCode && !isGrade9Term1TopicCode(session.assessment.topicCode) ? 2 : 1;
+  const journeyQuery = useGrade9Term1LearningJourney(resultTerm);
   const catalogueQuery = useGrade9LearningCatalogue();
   if (!result) return <PageShell title="Assessment submitted" subtitle={session.assessment.name} section="student"><EmptyState title="Your result is being prepared" description="Refresh shortly to see the recorded assessment outcome." /></PageShell>;
   const skills = result.skillBreakdown;

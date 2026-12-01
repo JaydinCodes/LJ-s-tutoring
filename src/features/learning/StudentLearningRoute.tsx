@@ -1,13 +1,20 @@
 import { ArrowRight, Check, ChevronDown, ExternalLink } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ErrorState, PageShell } from '../../components/dashboard/DashboardDesignSystem';
 import { useApprovedLearningVideos, useAvailableLearningAssessments, useAvailableLearningDiagnostics, useDueRetentionStep, useGrade9LearningCatalogue, useGrade9Term1LearningJourney, useLearnerMasterySummary } from './studentLearningQueries';
 import { JourneyMap } from './LearningMap';
 import './student-learning.css';
 
+function parseTermParam(value: string | null): number {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= 1 && parsed <= 4 ? parsed : 1;
+}
+
 export function StudentLearningRoute() {
   const [progressOpen, setProgressOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTerm = parseTermParam(searchParams.get('term'));
   const diagnosticsQuery =
     useAvailableLearningDiagnostics();
   const retentionQuery = useDueRetentionStep();
@@ -15,13 +22,15 @@ export function StudentLearningRoute() {
   const catalogueQuery = useGrade9LearningCatalogue();
   const videosQuery = useApprovedLearningVideos();
   const assessmentsQuery = useAvailableLearningAssessments();
-  const journeyQuery = useGrade9Term1LearningJourney();
+  const journeyQuery = useGrade9Term1LearningJourney(requestedTerm);
+  const activeTerm = journeyQuery.data?.term ?? requestedTerm;
+  const pageSubtitle = `Grade 9 Mathematics · Term ${activeTerm}`;
 
   if (catalogueQuery.isPending || journeyQuery.isPending) {
     return (
       <PageShell
         title="Learning"
-        subtitle="Grade 9 Mathematics · Term 1"
+        subtitle={pageSubtitle}
         section="student"
       >
         <div className="learning-overview" role="status" aria-busy="true">
@@ -37,7 +46,7 @@ export function StudentLearningRoute() {
     return (
       <PageShell
         title="Learning"
-        subtitle="Grade 9 Mathematics · Term 1"
+        subtitle={pageSubtitle}
         section="student"
       >
         <ErrorState
@@ -54,9 +63,11 @@ export function StudentLearningRoute() {
 
   const diagnostics = diagnosticsQuery.data ?? [];
   const mastery = masteryQuery.data ?? [];
-  const catalogue = catalogueQuery.data ?? [];
+  const allCatalogue = catalogueQuery.data ?? [];
+  const catalogue = allCatalogue.filter((topic) => topic.term == null || topic.term === activeTerm);
   const foundationVideos = (videosQuery.data ?? []).filter((video) => video.skillCode.startsWith('G8-'));
   const journey = journeyQuery.data;
+  const availableTerms = journey?.availableTerms?.length ? journey.availableTerms : [activeTerm];
   // This supporting query renders an optional retrieval link only. The
   // journey RPC remains the single source for the dominant action and its
   // precedence when work is resumable.
@@ -81,7 +92,9 @@ export function StudentLearningRoute() {
     : [];
   const primary = journey?.primary;
   const hasNextAction = primary && !(primary.action === 'explore_topic' && primary.route === '/dashboard/student/learning');
-  const assessments = (assessmentsQuery.data ?? []).filter((assessment) => primary?.route !== `/dashboard/student/learning/assessment/${encodeURIComponent(assessment.definitionId)}`);
+  const assessments = (assessmentsQuery.data ?? []).filter((assessment) =>
+    (assessment.term == null || assessment.term === activeTerm)
+    && primary?.route !== `/dashboard/student/learning/assessment/${encodeURIComponent(assessment.definitionId)}`);
   const otherDiagnostics = diagnostics.filter((diagnostic) => primary?.route !== `/dashboard/student/learning/diagnostic/${encodeURIComponent(diagnostic.code)}`);
   const optionalReview = dueRetention && primary?.action !== 'retention_review';
   const actionsLoading = assessmentsQuery.isPending || diagnosticsQuery.isPending || retentionQuery.isPending;
@@ -95,13 +108,35 @@ export function StudentLearningRoute() {
     optionalReview ? 'an optional review' : '',
   ].filter(Boolean).join(', ');
 
+  function selectTerm(term: number) {
+    const next = new URLSearchParams(searchParams);
+    if (term === 1) next.delete('term');
+    else next.set('term', String(term));
+    setSearchParams(next, { replace: true });
+  }
+
   return (
     <PageShell
       title="Learning"
-      subtitle="Grade 9 Mathematics · Term 1"
+      subtitle={pageSubtitle}
       section="student"
     >
       <div className="learning-overview">
+        {availableTerms.length > 1 ? (
+          <nav className="learning-term-tabs" aria-label="Grade 9 Mathematics terms">
+            {availableTerms.map((term) => (
+              <button
+                key={term}
+                type="button"
+                className={`learning-term-tab${term === activeTerm ? ' is-active' : ''}`}
+                aria-pressed={term === activeTerm}
+                onClick={() => selectTerm(term)}
+              >
+                Term {term}
+              </button>
+            ))}
+          </nav>
+        ) : null}
         <section className="learning-continue" aria-label="Continue learning">
           <div className="learning-next">
             <p className="learning-eyebrow">Continue learning{currentTopic ? <span> / {currentTopic.topicName}</span> : null}</p>

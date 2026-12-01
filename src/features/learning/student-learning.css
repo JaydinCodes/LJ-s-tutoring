@@ -37,6 +37,10 @@
 .learning-overview :where(button:disabled, [aria-disabled="true"]) { opacity: .55; cursor: not-allowed; }
 .learning-overview :where(section, h2) { scroll-margin-top: 96px; }
 .learning-muted { color: var(--learning-muted); }
+.learning-term-tabs { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--learning-line); padding-bottom: 12px; }
+.learning-term-tab { min-height: 44px; padding: 8px 16px; border: 1px solid var(--learning-line); border-radius: 4px; background: var(--learning-surface); color: var(--learning-text); font-weight: 600; cursor: pointer; }
+.learning-term-tab:hover { background: var(--learning-subtle); }
+.learning-term-tab.is-active { border-color: var(--learning-accent); background: var(--learning-accent); color: var(--learning-surface); }
 .learning-continue { display: grid; grid-template-columns: minmax(0, 1fr) 224px; align-items: start; gap: 48px; border-bottom: 1px solid var(--learning-line); padding-bottom: 32px; }
 .learning-eyebrow { color: var(--learning-accent); font-weight: 600; }
 .learning-eyebrow span { color: var(--learning-muted); font-weight: 400; }

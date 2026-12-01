@@ -15,12 +15,13 @@ const TOPIC_STATUS: Record<LearningJourneyTopicStatus, string> = {
 };
 
 export function JourneyMap({ journey }: { journey: LearningJourney }) {
+  const term = journey.term ?? 1;
   const currentCode = journey.currentTopic?.topicCode ?? journey.primary.topicCode ?? journey.context.selectedTopicCode;
 
   return (
     <section aria-labelledby="learning-map-heading" className="learning-section">
-      <div className="learning-section-heading"><h2 id="learning-map-heading">Learning journey</h2><span className="learning-muted">Term 1</span></div>
-      <ol className="learning-journey" aria-label="Grade 9 Term 1 topic map">
+      <div className="learning-section-heading"><h2 id="learning-map-heading">Learning journey</h2><span className="learning-muted">Term {term}</span></div>
+      <ol className="learning-journey" aria-label={`Grade 9 Term ${term} topic map`}>
         {journey.topics.map((topic, index) => {
           const isCurrent = topic.topicCode === currentCode;
           const label = isCurrent && topic.status !== 'mastered' && topic.status !== 'content_unavailable' ? 'Current' : TOPIC_STATUS[topic.status];
