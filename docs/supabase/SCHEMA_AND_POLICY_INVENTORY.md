@@ -140,6 +140,7 @@ The ordered, immutable migrations below are the canonical database and RLS polic
 | `20261116120000_learning_privacy_coverage.sql` | `34831ac76ffb354e23156f5a93f2595ba429e611d394110a9311bb4e658e5997` |
 | `20261116130000_grade9_batch_content_release.sql` | `1e49ecbb26ec9f18af86f1f8decb7c49542fba24e93d656265eebc32c2914ba4` |
 | `20261201120000_grade9_term2_learning_foundation.sql` | `8b0827f88890ba32005ce2e9269e95c44ee5f94b985814615e9f6554d7975a13` |
+| `20261201130000_grade9_term2_instructional_content.sql` | `d615045bfa40ebc02e0ccb49f57c23d6d5dfe991a337993952b0fcec33bc7415` |
 
 ## Regeneration
 

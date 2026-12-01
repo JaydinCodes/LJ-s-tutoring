@@ -8124,6 +8124,7 @@ export type Database = {
         Args: never
         Returns: Json
       }
+      get_grade9_term2_content_qa: { Args: never; Returns: Json }
       get_learning_activity_content_catalog: { Args: never; Returns: Json }
       get_learning_assessment_management_catalog: { Args: never; Returns: Json }
       get_learning_assessment_publication_validation: {

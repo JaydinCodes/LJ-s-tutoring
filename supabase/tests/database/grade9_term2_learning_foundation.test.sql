@@ -130,9 +130,15 @@ select throws_ok(
   'a student cannot read admin Term 2 journey readiness'
 );
 
+select throws_ok(
+  $$select public.get_grade9_term2_content_qa()$$,
+  '42501', null,
+  'a student cannot read admin Term 2 instructional QA'
+);
+
 reset role;
 
--- Admin fixture verifies Term 2 readiness and coverage read models.
+-- Admin fixture verifies Term 2 readiness, instructional QA and coverage read models.
 insert into auth.users(id, aud, role, email, created_at, updated_at)
   values('fa260000-0000-4000-8000-000000000011', 'authenticated', 'authenticated', 'term2-admin@example.test', now(), now());
 insert into public.profiles(id, auth_user_id, full_name, email, role)
@@ -154,7 +160,31 @@ select is(
   'admin assessment coverage reports all 13 draft Term 2 definitions'
 );
 
+select is(
+  jsonb_array_length(public.get_grade9_term2_content_qa()->'lessons'),
+  25,
+  'admin Term 2 QA reports all 25 draft lessons (20 Grade 9 + 5 Grade 8 bridges)'
+);
+
+select is(
+  jsonb_array_length(public.get_grade9_term2_content_qa()->'practice'),
+  25,
+  'admin Term 2 QA reports all 25 draft two-stage practice activities'
+);
+
 reset role;
+
+select is(
+  (select count(*) from public.question_items where item_code ~ '^Q\.G[89]\.T2\.PRACTICE\.'),
+  100::bigint,
+  'all 100 Grade 9 Term 2 practice question items are persisted as drafts'
+);
+
+select is(
+  (select count(*) from public.question_versions v join public.question_items i on i.id = v.question_item_id where i.item_code ~ '^Q\.G[89]\.T2\.PRACTICE\.' and v.review_status = 'draft'),
+  100::bigint,
+  'every Grade 9 Term 2 practice question version stays in draft until reviewed'
+);
 
 select * from finish();
 rollback;
