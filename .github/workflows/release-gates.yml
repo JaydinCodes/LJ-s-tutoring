@@ -171,11 +171,6 @@ jobs:
           npm run qa:grade9-term1-content
           npm run qa:grade9-term1-assessment-forms
 
-  supabase-rls-runtime:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-
       # The source-contract tests regenerate dist/. Assemble a clean final
       # static site from the React bundle already built above, not a second Vite compilation.
       - name: Build clean static output
@@ -272,10 +267,6 @@ jobs:
           path: playwright-report/react/
           if-no-files-found: ignore
           retention-days: 14
-
-  build:
-    runs-on: ubuntu-24.04
-    steps:
 
   # Keep the existing required job context and only attest a release when
   # every independent lane succeeded. A failed or skipped lane must fail gates.

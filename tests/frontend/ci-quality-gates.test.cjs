@@ -330,6 +330,9 @@ test('daily CI runs one automatic release pipeline and keeps diagnostics availab
     assert.doesNotMatch(triggers, /^  (pull_request|push):/m);
   }
   assert.equal((release.match(/run: npm test\b/g) || []).length, 1);
+  const jobSection = release.split('\njobs:\n')[1];
+  assert.deepEqual([...jobSection.matchAll(/^  ([a-z-]+):$/gm)].map(match => match[1]),
+    ['quality', 'database-runtime', 'static-qa', 'mock-browser', 'gates']);
   for (const command of ['assessment:content:qa', 'qa:grade9-term1-content', 'qa:grade9-term1-assessment-forms']) {
     assert.ok(release.includes('npm run ' + command), command + ' must remain in the required release gate');
   }
