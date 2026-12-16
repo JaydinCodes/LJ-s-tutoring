@@ -167,14 +167,14 @@ function publicPrerender(route) {
     '': `
       <main data-prerendered-page="home">
         <section>
-          <p>Grade 8-12 CAPS tutoring and learning intelligence</p>
-          <h1>Tutoring that understands more than the mark.</h1>
+          <p>Grades 8–12 · CAPS tutoring in Cape Town</p>
+          <h1>Great minds aren’t born. They’re developed.</h1>
           <p>CAPS-aligned Mathematics, Mathematical Literacy, and Physical Sciences tutoring that helps learners build confidence, close gaps, and know what to work on next.</p>
-          <p><a href="#enquiry">Ask about tutoring</a> <a href="#tutors">Meet our tutors</a></p>
+          <p><a href="#enquiry">Start your learning journey</a> <a href="#tutors">Meet our tutors</a></p>
         </section>
         <section>
-          <h2>Focused support for the work that matters next.</h2>
-          <p>We combine clear human teaching, targeted practice, and a simple view of learner progress so each session can stay focused on what needs attention.</p>
+          <h2>More than tutoring. Progress you can see.</h2>
+          <p>All six parents or guardians in our 2026 survey reported improvement in subject understanding.</p>
         </section>
         <section id="tutors">
           <h2>Meet the tutors</h2>
@@ -188,7 +188,7 @@ function publicPrerender(route) {
           <p>In-person tutoring is the main offer, with online sessions available when needed.</p>
         </section>
         <section id="enquiry">
-          <h2>Start with a focused learner conversation</h2>
+          <h2>Plan your child’s 2027 school year.</h2>
           <p>Tell us what support the learner needs and we will reply with the next practical step.</p>
           <p><a href="mailto:projectodysseus.maths@gmail.com">Email Project Odysseus</a></p>
         </section>
