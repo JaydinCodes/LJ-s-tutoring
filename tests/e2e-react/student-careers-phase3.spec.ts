@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const password = process.env.VITE_E2E_AUTH_PASSWORD ?? 'ProjectOdysseus!23';
-
 async function loginAsStudent(page: Page) {
+  const password = process.env.VITE_E2E_AUTH_PASSWORD ?? test.info().config.webServer?.env?.VITE_E2E_AUTH_PASSWORD;
+  if (!password) throw new Error('Configure VITE_E2E_AUTH_PASSWORD for mock login tests.');
   await page.goto('/dashboard/login');
   await page.getByLabel('Email').fill('student.e2e@projectodysseus.test');
   await page.getByLabel('Password').fill(password);
@@ -44,8 +44,10 @@ test('desktop Careers journey supports discovery, detail, pathway and saved care
 
   await page.getByRole('button', { name: /Explore career/ }).first().click();
   await expect(page).toHaveURL(/view=career/);
-  const careerTitle = await page.locator('h2').first().textContent();
   await expect(page.getByRole('button', { name: 'Open My Future Plan' })).toBeVisible();
+  // The address bar can change before React replaces the compass results.
+  const careerTitle = await page.getByRole('heading', { level: 2 }).first().innerText();
+  expect(careerTitle.trim()).not.toBe('');
   await capture(page, 'desktop-career-detail');
   await page.getByRole('button', { name: /Save career/ }).click();
   await expect(page.getByRole('button', { name: /Saved career/ })).toBeVisible();
@@ -54,7 +56,7 @@ test('desktop Careers journey supports discovery, detail, pathway and saved care
   await expect(page.getByText('Could I meet the requirements?', { exact: true })).toBeVisible();
   await expect(page.getByText('Missing results', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Not currently eligible', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: careerTitle ?? '' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: careerTitle })).toBeVisible();
   await capture(page, 'desktop-pathway');
 
   await page.getByRole('tab', { name: /Career overview/ }).click();
@@ -76,10 +78,10 @@ test('desktop Careers journey supports discovery, detail, pathway and saved care
   await page.getByRole('button', { name: 'Explore careers' }).click();
   await page.getByRole('button', { name: 'Careers home' }).click();
   await expect(page.getByRole('heading', { name: 'Your saved careers' })).toBeVisible();
-  await expect(page.getByText(careerTitle ?? '', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(careerTitle, { exact: true }).first()).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Your saved careers' })).toBeVisible();
-  await expect(page.getByText(careerTitle ?? '', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(careerTitle, { exact: true }).first()).toBeVisible();
   await page.goto('/dashboard/student/careers?view=worlds');
   await expect(page.getByRole('heading', { name: 'Explore career worlds' })).toBeVisible();
   await capture(page, 'desktop-career-worlds');
