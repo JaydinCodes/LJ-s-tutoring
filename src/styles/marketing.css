@@ -31,7 +31,7 @@
 .po-hero {display:grid;grid-template-columns:55% 45%;align-items:center;padding-block:clamp(54px,5vw,82px)}
 .po-label {display:flex;align-items:center;gap:12px;text-transform:uppercase;font-size:12px;font-weight:800;letter-spacing:.17em;color:var(--sea)}
 .po-label:before {content:'';width:36px;height:3px;background:var(--gold)}
-.po-label span,.po-topics span {color:#b97903}
+.po-label span,.po-topics span {color:#885700}
 .po-hero h1 {font-size:min(6.35vw,87px);line-height:1.01;margin:24px 0 34px}
 .po-hero em {position:relative;white-space:nowrap}
 .po-hero em:after {content:'';position:absolute;right:1%;bottom:-.17em;width:59%;height:.19em;border-top:.058em solid var(--gold);border-radius:50%;transform:rotate(-3deg)}

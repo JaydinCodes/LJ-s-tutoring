@@ -284,6 +284,7 @@ ${description}${robots}${canonical}${openGraph}    <meta name="theme-color" cont
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <style>#root.app-booting { opacity: 0; }</style>
+    ${route === '' ? '<link rel="preload" as="image" href="/images/pexels-7495319.webp" fetchpriority="high">' : ''}
     <link rel="stylesheet" href="/react-app-dist/${reactAppCssFile}">
 ${publicScripts}
   </head>

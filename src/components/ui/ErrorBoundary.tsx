@@ -1,7 +1,6 @@
 import type { ErrorInfo, ReactNode } from 'react';
 import { Component } from 'react';
 import { captureAppError } from '../../lib/monitoring/errorReporting';
-import { ErrorState } from './State';
 
 type ErrorBoundaryState = {
   error: Error | null;
@@ -31,12 +30,13 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBound
     if (this.state.error) {
       return (
         <main className="min-h-screen bg-slate-100 p-4 text-slate-950">
-          <div className="mx-auto mt-20 max-w-2xl">
-            <ErrorState
-              title="Portal screen unavailable"
-              description="This screen hit an unexpected error. Refresh the page or return to the dashboard."
-              onRetry={() => this.setState({ error: null })}
-            />
+          {/* The root fallback must work even if dashboard modules fail to load. */}
+          <div role="alert" className="mx-auto mt-20 max-w-2xl rounded-xl bg-white p-6">
+            <h1 className="text-xl font-semibold">Portal screen unavailable</h1>
+            <p className="my-4">This screen hit an unexpected error. Try again or refresh the page.</p>
+            <button type="button" className="rounded-lg bg-slate-950 px-4 py-3 text-white" onClick={() => this.setState({ error: null })}>
+              Try again
+            </button>
           </div>
         </main>
       );
