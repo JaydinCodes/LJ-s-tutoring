@@ -120,6 +120,11 @@ jobs:
       - name: Seed local Supabase and run real-auth role journeys
         run: npm run test:e2e:supabase
 
+      - name: Surface Sprint 4 Grade 9 failure evidence
+        if: failure()
+        run: >-
+          node -e "const fs=require('node:fs');const root='test-results/sprint4-grade9-real';for(const name of ['fixture-setup-failure.json','run-failure.json','journey-scenario-summary.json']){const file=root+'/'+name;if(fs.existsSync(file)){const detail=fs.readFileSync(file,'utf8').replace(/\\s+/g,' ').slice(0,6000);console.log('::error title=Grade 9 '+name+'::'+detail);}}"
+
       - name: Preserve real-Supabase browser evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -128,7 +133,7 @@ jobs:
           path: |
             test-results/**
             playwright-report/supabase/**
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 30
 
       - name: Run local Edge Function authorization matrix
@@ -158,6 +163,19 @@ jobs:
       - name: Unit and source-contract tests
         run: npm test
 
+      - name: Verify Grade 9 Term 1 assessment content pack
+        run: npm run assessment:content:qa
+
+      - name: Verify corrected Sprint 4 instructional and assessment blueprints
+        run: |
+          npm run qa:grade9-term1-content
+          npm run qa:grade9-term1-assessment-forms
+
+  supabase-rls-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+
       # The source-contract tests regenerate dist/. Assemble a clean final
       # static site from the React bundle already built above, not a second Vite compilation.
       - name: Build clean static output
@@ -186,10 +204,26 @@ jobs:
           npm run qa:serve > /tmp/release-static-server.log 2>&1 &
           npm run qa:wait || { cat /tmp/release-static-server.log; exit 1; }
           curl -fsS http://localhost:8080/ > /dev/null || { cat /tmp/release-static-server.log; exit 1; }
-          npm run qa:html
-          npm run qa:links
-          npm run qa:a11y
+          # Explicit bash pipefail keeps report-producing checks blocking.
+          set -o pipefail
+          npm run qa:html --silent -- --formatter json | tee html-validation.json
+          npm run qa:links --silent -- --format json | tee link-check.json
+          npm run qa:a11y --silent -- --json | tee pa11y-report.json
           npm run perf:lighthouse
+
+      - name: Upload static QA and Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-static-qa-reports
+          path: |
+            html-validation.json
+            link-check.json
+            pa11y-report.json
+            .lighthouseci/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
 
   mock-browser:
     runs-on: ubuntu-24.04
@@ -220,6 +254,28 @@ jobs:
 
       - name: Frontend mock smoke journeys
         run: npm run test:e2e
+
+      - name: Upload Sprint 3 visual-QA evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sprint3-learning-journey-visual-qa
+          path: test-results/**/sprint3-visual-qa/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: frontend-smoke-playwright-report
+          path: playwright-report/react/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  build:
+    runs-on: ubuntu-24.04
+    steps:
 
   # Keep the existing required job context and only attest a release when
   # every independent lane succeeded. A failed or skipped lane must fail gates.

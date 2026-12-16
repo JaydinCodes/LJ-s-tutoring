@@ -320,3 +320,20 @@ test('parallel release gates fail closed and reuse the React build for static QA
   assert.equal(packageJson.scripts.build, 'npm run build:react && npm run build:assemble');
   assert.equal(packageJson.scripts['build:assemble'], 'npm run build:static && npm run build:css && npm run inject:config && npm run verify:static-assets');
 });
+
+// Only the consolidated release workflow should run the unit/QA suites automatically.
+test('daily CI runs one automatic release pipeline and keeps diagnostics available manually', () => {
+  const release = read('.github/workflows/release-gates.yml');
+  for (const file of ['app-ci.yml', 'qa.yml', 'lighthouse-ci.yml']) {
+    const triggers = read('.github/workflows/' + file).split('\non:\n')[1].split('\nconcurrency:')[0];
+    assert.match(triggers, /workflow_dispatch:/);
+    assert.doesNotMatch(triggers, /^  (pull_request|push):/m);
+  }
+  assert.equal((release.match(/run: npm test\b/g) || []).length, 1);
+  for (const command of ['assessment:content:qa', 'qa:grade9-term1-content', 'qa:grade9-term1-assessment-forms']) {
+    assert.ok(release.includes('npm run ' + command), command + ' must remain in the required release gate');
+  }
+  assert.match(release, /if-no-files-found: error/);
+  assert.match(release, /release-static-qa-reports/);
+  assert.match(read('.github/workflows/security-stack.yml'), /pull_request:/);
+});

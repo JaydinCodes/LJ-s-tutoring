@@ -30,6 +30,18 @@ Static QA compiles React once, runs source-contract tests, and assembles clean
 static output again because some tests regenerate `dist/`. Lighthouse runs
 without database containers on its own runner.
 
+Only Release Gates runs the application checks automatically. App CI, QA and
+Lighthouse CI remain available via manual dispatch for focused diagnostics and
+reporting; their unique curriculum checks and release browser evidence are
+included in Release Gates. Security Stack and scheduled uptime checks still run
+as before. The full suite runs once on each PR revision and again for the exact
+main revision before deployment.
+
+During development run a specific source-contract test, for example:
+```bash
+npm run test:focused -- tests/frontend/ci-quality-gates.test.cjs
+````
+
 Use the same package scripts locally; do not substitute unpinned global tools:
 
 ```bash
@@ -71,7 +83,7 @@ The built-site QA and Lighthouse commands are documented in
 
 - Release-gates workflow run and uploaded evidence JSON.
 - Rollback plan for the exact release.
-- App CI, Security Stack, QA, and Lighthouse results for the same SHA.
+- Release lane results, static QA/Lighthouse reports and Security Stack results for the same SHA.
 - Deployment identifier and production health-probe snapshot.
 - Live-user test decision, timestamp, named owner, monitoring snapshot, and
   cleanup notes when that scope is used.
@@ -79,11 +91,11 @@ The built-site QA and Lighthouse commands are documented in
 
 ## Active workflow map
 
-- Pull-request application gates: `.github/workflows/app-ci.yml`
+- On-demand application diagnostics: `.github/workflows/app-ci.yml`
 - Secret scanning, CodeQL, and dependency review:
   `.github/workflows/security-stack.yml`
-- Canonical static QA: `.github/workflows/qa.yml`
-- Lighthouse budgets: `.github/workflows/lighthouse-ci.yml`
+- On-demand canonical static QA: `.github/workflows/qa.yml`
+- On-demand Lighthouse budgets: `.github/workflows/lighthouse-ci.yml`
 - Strict release evidence: `.github/workflows/release-gates.yml`
 - Hourly web/Supabase probes: `.github/workflows/uptime-check.yml`
 - Pull-request preview only: `.github/workflows/preview-deploy.yml`

@@ -1,13 +1,15 @@
 # Dependency remediation register
 
-**Verified:** 2026-08-03
+**Original verification:** 2026-08-03
+
+**2026-12-16 update:** The production audit now found a high-severity React Router 6 issue. React Router DOM and its router dependency have been upgraded to 7.18.8 in the proposed CI optimisation branch; a lockfile-only production audit reported zero vulnerabilities. Full type-check, route/browser tests, and static-build budgets must pass before release. Remaining dev-toolchain findings are not resolved by this router update.
 
 `npm audit fix --package-lock-only` resolved the non-breaking PostCSS, Rollup,
 and Picomatch advisories. REPO-01 also removed the unused direct `date-fns`,
 `recharts`, and `ws` declarations and classified the Vite/Tailwind plugins as
 build-only dependencies.
 
-The verified residual counts are:
+The original (August) residual counts were:
 
 - `npm audit --omit=dev --json`: 2 affected packages, both moderate
   (`react-router-dom` and its `react-router` dependency; three advisory records).
@@ -16,12 +18,12 @@ The verified residual counts are:
 
 | Dependency | Finding | Required remediation | Owner / gate |
 |---|---|---|---|
-| React Router 6 | Three moderate redirect and SSR-hydration advisories in the production dependency graph | Upgrade to React Router 7, then test every role guard, redirect, direct route, and navigation flow. | Frontend; tracked breaking upgrade. The current high-severity production CI gate passes while these moderate findings remain explicitly recorded. |
+| React Router | Router 6 advisories, including a high-severity route-matching denial of service | Upgrade to 7.18.8; verify role guards, redirects, direct routes and navigation flows before release. | Frontend; production audit passed against the candidate lockfile. Runtime CI validation pending. |
 | Vite 5 / esbuild | One high Vite finding plus related moderate Vite/esbuild development-server findings | Upgrade to Vite 8 and its supported React plugin, then validate local development, production chunks, and the DigitalOcean build. | Platform; required before the next tooling upgrade release. |
 | Lighthouse CI toolchain | `@lhci/cli` reaches vulnerable `tmp`, `uuid`, `inquirer`, and `external-editor` versions; npm offers no safe in-range repair | Track an upstream release or replace the runner. Do not accept npm's suggested forced downgrade to `@lhci/cli@0.1.0`. | QA tooling; isolated to CI/development execution and reviewed before any Lighthouse tooling upgrade. |
 
 The Vite and Lighthouse chains are build/development-tooling concerns in the
 current static deployment; the React Router findings are in the production
-dependency graph. All remain upgrade work and must not be silently waived.
+dependency graph. Development-tooling findings remain upgrade work and must not be silently waived.
 This register is a time-bounded disposition, not a claim that the advisories
 are fixed.
