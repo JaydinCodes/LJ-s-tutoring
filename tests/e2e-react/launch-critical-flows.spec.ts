@@ -2,39 +2,38 @@ import { expect, test, type Page } from '@playwright/test';
 
 type SmokeRole = 'admin' | 'ngo_partner' | 'parent' | 'student' | 'tutor';
 
-const password = process.env.VITE_E2E_AUTH_PASSWORD ?? 'ProjectOdysseus!23';
+function mockEmail(role: SmokeRole) {
+  return `${role === 'ngo_partner' ? 'ngo' : role}.e2e@projectodysseus.test`;
+}
 
-const users: Record<SmokeRole, { email: string; dashboard: string; heading: string | RegExp }> = {
+const users: Record<SmokeRole, { dashboard: string; heading: string | RegExp }> = {
   admin: {
-    email: 'admin.e2e@projectodysseus.test',
     dashboard: '/dashboard/admin',
     heading: /Good (morning|afternoon|evening), Admin/,
   },
   ngo_partner: {
-    email: 'ngo.e2e@projectodysseus.test',
     dashboard: '/dashboard/ngo/reports',
     heading: 'Cohort impact',
   },
   parent: {
-    email: 'parent.e2e@projectodysseus.test',
     dashboard: '/dashboard/parent/reports',
     heading: 'My child',
   },
   student: {
-    email: 'student.e2e@projectodysseus.test',
     dashboard: '/dashboard/student',
     heading: /Good (morning|afternoon|evening), Student/,
   },
   tutor: {
-    email: 'tutor.e2e@projectodysseus.test',
     dashboard: '/dashboard/tutor',
     heading: /Good (morning|afternoon|evening), Tutor/,
   },
 };
 
 async function loginAs(page: Page, role: SmokeRole) {
+  const password = process.env.VITE_E2E_AUTH_PASSWORD ?? test.info().config.webServer?.env?.VITE_E2E_AUTH_PASSWORD;
+  if (!password) throw new Error('Configure VITE_E2E_AUTH_PASSWORD for mock login tests.');
   await page.goto('/dashboard/login');
-  await page.getByLabel('Email').fill(users[role].email);
+  await page.getByLabel('Email').fill(mockEmail(role));
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(new RegExp(users[role].dashboard.replace(/\//g, '\\/')));
@@ -45,7 +44,7 @@ test.use({ viewport: { width: 390, height: 900 } });
 for (const width of [390, 1440]) {
   test(`admin batch release previews and gates reviewed content at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 960 });
-    await page.addInitScript(() => window.localStorage.setItem('project-odysseus:e2e-auth', JSON.stringify({ role: 'admin', email: 'admin.e2e@projectodysseus.test' })));
+    await page.addInitScript((email) => window.localStorage.setItem('project-odysseus:e2e-auth', JSON.stringify({ role: 'admin', email })), mockEmail('admin'));
     const applied: Record<string, unknown>[] = [];
     await page.route('**/rest/v1/rpc/**', async (route) => {
       const name = route.request().url().split('/').at(-1);
@@ -89,8 +88,8 @@ for (const width of [390, 1440]) {
 test('public homepage loads', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('link', { name: /Project Odysseus/i })).toBeVisible();
-  await expect(page.getByRole('heading', { name: /Tutoring that understands more than the mark/i })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Ask about tutoring/i }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Great minds aren’t born. They’re developed/i })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Start your learning journey/i }).first()).toBeVisible();
 });
 
 test('public tutor bios fit on small screens and the carousel stays put', async ({ page }) => {

@@ -307,9 +307,9 @@ test('parallel release gates fail closed and reuse the React build for static QA
   const aggregate = workflow.slice(workflow.indexOf('\n  gates:'));
   const staticQa = workflow.slice(workflow.indexOf('\n  static-qa:'), workflow.indexOf('\n  mock-browser:'));
 
-  assert.match(aggregate, /needs: \[quality, database-runtime, static-qa, mock-browser\]/);
+  assert.match(aggregate, /needs: \[quality, database-runtime, static-qa, lighthouse, mock-browser\]/);
   assert.match(aggregate, /always\(\) && !cancelled\(\)/);
-  for (const lane of ['quality', 'database-runtime', 'static-qa', 'mock-browser']) {
+  for (const lane of ['quality', 'database-runtime', 'static-qa', 'lighthouse', 'mock-browser']) {
     assert.ok(aggregate.includes('needs.' + lane + '.result'), lane + ' must be checked before collecting evidence');
   }
   assert.match(aggregate, /if \[ "\$result" != success \]/);
@@ -332,11 +332,16 @@ test('daily CI runs one automatic release pipeline and keeps diagnostics availab
   assert.equal((release.match(/run: npm test\b/g) || []).length, 1);
   const jobSection = release.split('\njobs:\n')[1];
   assert.deepEqual([...jobSection.matchAll(/^  ([a-z-]+):$/gm)].map(match => match[1]),
-    ['quality', 'database-runtime', 'static-qa', 'mock-browser', 'gates']);
+    ['quality', 'database-runtime', 'static-qa', 'lighthouse', 'mock-browser', 'gates']);
   for (const command of ['assessment:content:qa', 'qa:grade9-term1-content', 'qa:grade9-term1-assessment-forms']) {
     assert.ok(release.includes('npm run ' + command), command + ' must remain in the required release gate');
   }
   assert.match(release, /if-no-files-found: error/);
   assert.match(release, /release-static-qa-reports/);
+  assert.match(release, /static-qa:\n    name: qa\n/);
+  assert.match(release, /lighthouse:\n    needs: static-qa/);
+  assert.match(release, /npm run perf:lighthouse\n +echo "lighthouse=passed"/);
+  assert.ok(release.includes('needs.static-qa.outputs.lighthouse'));
+  assert.ok(release.includes('test "$LIGHTHOUSE" = passed'));
   assert.match(read('.github/workflows/security-stack.yml'), /pull_request:/);
 });

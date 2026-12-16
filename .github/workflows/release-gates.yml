@@ -146,6 +146,9 @@ jobs:
         run: npx supabase stop --no-backup
 
   static-qa:
+    name: qa
+    outputs:
+      lighthouse: ${{ steps.routes.outputs.lighthouse }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -195,6 +198,7 @@ jobs:
           echo "CHROME_PATH=$CHROME_PATH" >> $GITHUB_ENV
 
       - name: Canonical route QA and Lighthouse budgets
+        id: routes
         env:
           CHROME_PATH: ${{ env.CHROME_PATH }}
           PUPPETEER_EXECUTABLE_PATH: ${{ env.CHROME_PATH }}
@@ -208,6 +212,7 @@ jobs:
           npm run qa:links --silent -- --format json | tee link-check.json
           npm run qa:a11y --silent -- --json | tee pa11y-report.json
           npm run perf:lighthouse
+          echo "lighthouse=passed" >> "$GITHUB_OUTPUT"
 
       - name: Upload static QA and Lighthouse reports
         if: always()
@@ -222,6 +227,22 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 30
+
+  # Branch protection requires a separate lighthouse result. Reuse the
+  # budget check from the same build and fail if it never reported success.
+  lighthouse:
+    needs: static-qa
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require successful Lighthouse budgets from QA
+        env:
+          QA_RESULT: ${{ needs.static-qa.result }}
+          LIGHTHOUSE: ${{ needs.static-qa.outputs.lighthouse }}
+        run: |
+          test "$QA_RESULT" = success
+          test "$LIGHTHOUSE" = passed
 
   mock-browser:
     runs-on: ubuntu-24.04
@@ -274,7 +295,7 @@ jobs:
   # Keep the existing required job context and only attest a release when
   # every independent lane succeeded. A failed or skipped lane must fail gates.
   gates:
-    needs: [quality, database-runtime, static-qa, mock-browser]
+    needs: [quality, database-runtime, static-qa, lighthouse, mock-browser]
     if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -284,9 +305,10 @@ jobs:
           QUALITY_RESULT: ${{ needs.quality.result }}
           DATABASE_RESULT: ${{ needs.database-runtime.result }}
           STATIC_RESULT: ${{ needs.static-qa.result }}
+          LIGHTHOUSE_RESULT: ${{ needs.lighthouse.result }}
           MOCK_RESULT: ${{ needs.mock-browser.result }}
         run: |
-          for result in "$QUALITY_RESULT" "$DATABASE_RESULT" "$STATIC_RESULT" "$MOCK_RESULT"; do
+          for result in "$QUALITY_RESULT" "$DATABASE_RESULT" "$STATIC_RESULT" "$LIGHTHOUSE_RESULT" "$MOCK_RESULT"; do
             if [ "$result" != success ]; then
               echo "Release blocked: a required lane returned $result." >&2
               exit 1

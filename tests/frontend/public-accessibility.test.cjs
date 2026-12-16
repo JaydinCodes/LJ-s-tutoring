@@ -53,7 +53,7 @@ test('public layout uses blurred navigation, Greek display accents, and a mobile
 test('hero, tutor images, and enquiry form carry accessibility improvements', () => {
   const publicRoutes = read('src/app/routes/PublicRoutes.tsx');
 
-  assert.match(publicRoutes, /<h1[^>]*>Tutoring that understands more than the mark\.<\/h1>/);
+  assert.match(publicRoutes, /<h1[^>]*>Great minds<br \/> aren’t born\.\s*<br \/> <em>They’re developed\.<\/em><\/h1>/);
   assert.doesNotMatch(publicRoutes, /bg_video-optimized\.mp4/);
   assert.match(publicRoutes, /alt=\{`\$\{tutor\.name\}, \$\{tutor\.role\} for \$\{tutor\.subject\}`\}/);
   assert.match(publicRoutes, /aria-describedby="enquiry-helper"/);

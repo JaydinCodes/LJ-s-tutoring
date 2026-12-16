@@ -21,9 +21,9 @@ test('static build prerenders crawlable public content without exposing dashboar
   assert.match(home, /<title>CAPS Tutoring and Learning Intelligence \| Project Odysseus<\/title>/);
   assert.match(home, /<meta name="description" content="[^"]+">/);
   assert.match(home, /<main data-prerendered-page="home">/);
-  assert.match(home, /<h1>Tutoring that understands more than the mark\.<\/h1>/);
+  assert.match(home, /<h1>Great minds aren’t born. They’re developed\.<\/h1>/);
   assert.match(home, /CAPS-aligned Mathematics, Mathematical Literacy, and Physical Sciences tutoring/);
-  assert.match(home, /Focused support for the work that matters next/);
+  assert.match(home, /Progress you can see/);
   assert.match(home, /<section id="enquiry">/);
   assert.match(about, /<main data-prerendered-page="about">/);
   assert.match(programs, /<main data-prerendered-page="programs">/);

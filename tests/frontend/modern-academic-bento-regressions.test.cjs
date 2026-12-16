@@ -57,13 +57,10 @@ test('public tutor bios have an explicit touch and keyboard control', () => {
   assert.match(publicRoutes, /id=\{bioId\} hidden=\{!isBioVisible\}/);
 });
 
-test('decorative public hero photograph has a desktop-only source without CSS inlining', () => {
+test('public hero loads a local, high-priority image on mobile and desktop', () => {
   const publicRoutes = read('src', 'app', 'routes', 'PublicRoutes.tsx');
-  assert.match(publicRoutes, /<picture className="absolute inset-0 hidden md:block">/);
-  assert.match(publicRoutes, /<source media="\(min-width: 768px\)" srcSet="\/images\/tutoring-study-pexels-6503156\.jpg"/);
-  assert.match(publicRoutes, /src="\/images\/og-image-placeholder\.svg"/);
-  assert.match(publicRoutes, /fetchPriority="low"/);
-  assert.doesNotMatch(publicRoutes, /background-image:url\([^)]*tutoring-study-pexels-6503156/);
+  assert.match(publicRoutes, /src="\/images\/pexels-7495319\.webp"[^>]+fetchPriority="high"[^>]+alt="[^"]+"/);
+  assert.ok(fs.existsSync(path.join(root, 'images', 'pexels-7495319.webp')));
 });
 
 test('route lazy loading uses the branded shell skeleton instead of raw loading copy', () => {
