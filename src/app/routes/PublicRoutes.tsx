@@ -1,7 +1,7 @@
 import type { FormEvent, ReactNode } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Atom, BookOpen, ChartPie, GraduationCap, TriangleRight, UsersRound } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Atom, BookOpen, ChartPie, GraduationCap, TriangleRight, UsersRound } from 'lucide-react';
 import { StructuredData } from '../../components/seo/StructuredData';
 import { GreekDivider } from '../../components/ui/GreekDivider';
 import marketingCss from '../../styles/marketing.css?inline';
@@ -13,6 +13,7 @@ const tutors = [
     name: 'Jaydin Morrison',
     subject: 'Mathematics',
     role: 'Co-Founder',
+    focus: 'Building exam confidence',
     bio: 'Jaydin helps learners rebuild confidence through patient explanations, exam-focused practice, and a clear plan for closing foundational gaps.',
     // Versioned filename prevents a visitor's existing media cache from serving
     // the retired portrait after deployment.
@@ -25,6 +26,7 @@ const tutors = [
     name: 'Nicholas Dreyer',
     subject: 'Physical Sciences',
     role: 'Physical Sciences Tutor',
+    focus: 'Physics through examples',
     bio: 'Nicholas makes Physics feel less abstract by connecting the theory to clear examples, structured calculations, and the reasoning behind every formula.',
     image: '/images/nicholas-dreyer.webp',
     imagePosition: 'center top',
@@ -35,6 +37,7 @@ const tutors = [
     name: 'Liam Newton',
     subject: 'Mathematics',
     role: 'Co-Founder',
+    focus: 'Calculus step by step',
     bio: 'Liam focuses on problem-solving habits and calculus foundations, helping learners turn difficult questions into manageable steps and build momentum.',
     image: '/images/liam-newton.webp',
     imagePosition: 'center center',
@@ -45,6 +48,7 @@ const tutors = [
     name: 'Logan Petrus',
     subject: 'Mathematical Literacy',
     role: 'Mathematical Literacy Tutor',
+    focus: 'Money, data & measurement',
     bio: 'Logan makes Mathematical Literacy practical and approachable, helping learners apply data handling, finance, and measurement skills with confidence.',
     image: '/images/logan-petrus.webp',
     imagePosition: 'center 20%',
@@ -55,6 +59,7 @@ const tutors = [
     name: 'Aaliyah Parker',
     subject: 'Mathematical Literacy',
     role: 'Mathematical Literacy Tutor',
+    focus: 'Maths in everyday life',
     bio: 'Aaliyah helps learners see the logic behind everyday Mathematics, using relatable examples, guided practice, and supportive explanations to build accuracy and independence.',
     image: '/images/aaliyah.jpeg',
     imagePosition: 'center center',
@@ -116,12 +121,6 @@ const localBusinessSchema = {
     addressRegion: 'Western Cape',
     addressCountry: 'ZA',
   },
-  openingHoursSpecification: {
-    '@type': 'OpeningHoursSpecification',
-    dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday'],
-    opens: '17:00',
-    closes: '20:00',
-  },
 };
 
 const faqPageSchema = {
@@ -158,15 +157,26 @@ const initialEnquiryForm: EnquiryFormState = {
 };
 
 const feedback = [
-  ['Parent or guardian', 'They focus on your weak points and do not just explain the concept but enable understanding on how to solve it and what to do if you get stuck.'],
+  ['Parent', 'They focus on your weak points and do not just explain the concept but enable understanding on how to solve it and what to do if you get stuck.'],
   ['Learner', 'Excellent quality of tutoring'],
-  ['Parent or guardian', 'Their main concern is the learner who is in need!'],
+  ['Parent', 'Their main concern is the learner who is in need!'],
   ['Learner', 'It’s very helpful for people who don’t understand'],
-  ['Parent or guardian', 'Attention to detail'],
+  ['Parent', 'Attention to detail'],
 ];
 
 function Impact() {
   const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const reduced = usePrefersReducedMotion();
+
+  useEffect(() => {
+    if (paused || reduced) return;
+    const timer = window.setInterval(() => {
+      setIndex(current => (current + 1) % feedback.length);
+    }, 10000);
+    return () => window.clearInterval(timer);
+  }, [paused, reduced]);
+
   return (
     <section className="po-impact po-wrap po-block" id="impact">
       <div>
@@ -177,18 +187,18 @@ function Impact() {
           <p><strong>5 of 6</strong>parents and guardians rated the tutoring experience 5 out of 5.</p>
           <p><strong>9 of 10</strong>learners reported feeling more confident in their subject.</p>
         </div>
-        <small>Self-reported feedback from 6 parents or guardians and 10 learners.</small>
       </div>
-      <figure>
-        <div aria-live="polite" aria-atomic="true">
-          <blockquote>“{feedback[index][1]}”</blockquote>
-          <p>{feedback[index][0]} · 2026 survey</p>
-        </div>
-        <div className="po-controls">
-          <button aria-label="Previous testimonial" onClick={() => setIndex((index + feedback.length - 1) % feedback.length)}><ArrowLeft /></button>
-          {index + 1} / {feedback.length}
-          <button aria-label="Next testimonial" onClick={() => setIndex((index + 1) % feedback.length)}><ArrowRight /></button>
-        </div>
+      <figure
+        aria-label="Family feedback"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+      >
+        {feedback.map(([role, quote], i) => (
+          <div key={quote} aria-hidden={!reduced && index !== i}>
+            <blockquote>“{quote}”</blockquote>
+            <p>{role}</p>
+          </div>
+        ))}
       </figure>
     </section>
   );
@@ -214,7 +224,7 @@ function SubjectList() {
             <a href="/#enquiry" aria-label={`Enquire about ${title}`}><ArrowUpRight /></a>
           </article>
         ))}
-        <Link to="/programs">See grades and lesson times <ArrowRight /></Link>
+        <Link to="/programs">Explore grades and availability <ArrowRight /></Link>
       </div>
     </section>
   );
@@ -236,11 +246,16 @@ function WhyOdysseusSection() {
       <div className="po-example">
         <img loading="lazy" src="/images/pexels-5905494.webp" width="1800" height="1200" alt="A tutor working alongside a learner" />
         <figure>
-          <figcaption>Sample progress report · Mathematics</figcaption>
-          <p>First assessment <b>42%</b></p><meter min="0" max="100" value="42" aria-label="First assessment" />
-          <p>Recent assessment <b>71%</b></p><meter min="0" max="100" value="71" aria-label="Recent assessment" />
-          <p><b>+29 percentage points</b> Next focus · Algebra</p>
-          <small>Illustrative data only. Individual results vary.</small>
+          <figcaption>Mathematics · 2026 learner survey</figcaption>
+          <p>Before tutoring <span>Most recent mark</span></p>
+          {[[40, 87], [13, 58], [25, 29]].map(([before, recent]) => (
+            <div className="po-marks" key={before}>
+              <span>{before}%</span>
+              <ArrowRight aria-hidden="true" />
+              <strong>{recent}%</strong>
+            </div>
+          ))}
+          <small>Three learners shared these marks in our survey. Individual results vary.</small>
         </figure>
       </div>
     </section>
@@ -262,7 +277,8 @@ export function PublicHomeRoute() {
         <div className="po-art">
           <img src="/images/pexels-7495319.webp" width="1800" height="1200" fetchPriority="high" alt="Smiling student holding an open notebook in class" />
           <svg className="po-stars" viewBox="0 0 100 100" aria-hidden="true">
-            <path d="M42 17Q46 53 75 57Q46 61 42 97Q38 61 9 57Q38 53 42 17M82 1Q84 18 99 21Q84 23 82 42Q80 23 65 21Q80 18 82 1" />
+            <path d="M42 17Q46 53 75 57Q46 61 42 97Q38 61 9 57Q38 53 42 17" />
+            <path d="M82 1Q84 18 99 21Q84 23 82 42Q80 23 65 21Q80 18 82 1" />
           </svg>
           <svg className="po-seal" viewBox="0 0 140 140" aria-hidden="true">
             <circle cx="70" cy="70" r="69" />
@@ -339,7 +355,7 @@ export function ProgramsRoute() {
           </div>
           <div className="mt-10 grid gap-6 border-t border-brand-marble pt-8 text-sm leading-7 text-slate-600 sm:grid-cols-3">
             <div><h2 className="font-semibold text-brand-obsidian">Where</h2><p>In-person tutoring in Cape Town, usually at a home or study space.</p></div>
-            <div><h2 className="font-semibold text-brand-obsidian">When</h2><p>Monday to Thursday, 5pm to 8pm, with limited weekend slots.</p></div>
+            <div><h2 className="font-semibold text-brand-obsidian">When</h2><p>Monday to Sunday, subject to tutor availability.</p></div>
             <div><h2 className="font-semibold text-brand-obsidian">Fees and packages</h2><p>Contact us for current pricing and package options.</p></div>
           </div>
           <a className="mt-8 inline-flex rounded-full bg-brand-navy px-5 py-3 text-sm font-semibold text-white" href="/#enquiry">
@@ -591,7 +607,7 @@ function PublicLayout({ children }: { children: ReactNode }) {
             <Link className="rounded-full px-3 py-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-aegean focus-visible:ring-offset-2" to="/about">About</Link>
             <Link className="rounded-full px-3 py-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-aegean focus-visible:ring-offset-2" to="/programs">Programmes</Link>
             <a href="/#tutors">Our tutors</a>
-            <a href="/#impact">Results</a>
+            <a href="/#approach">Results</a>
             <a className="rounded-full px-3 py-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-aegean focus-visible:ring-offset-2" href="/#faq">FAQ</a>
           </div>
           <a className="po-button" href="/#enquiry" onClick={closeMenu}>Enquire now <ArrowUpRight /></a>
@@ -618,7 +634,7 @@ function PublicLayout({ children }: { children: ReactNode }) {
               <Link className="rounded-lg px-4 py-3 text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-aegean" to="/about" onClick={closeMenu}>About</Link>
               <Link className="rounded-lg px-4 py-3 text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-aegean" to="/programs" onClick={closeMenu}>Programmes</Link>
               <a className="px-4 py-3" href="/#tutors" onClick={closeMenu}>Our tutors</a>
-              <a className="px-4 py-3" href="/#impact" onClick={closeMenu}>Results</a>
+              <a className="px-4 py-3" href="/#approach" onClick={closeMenu}>Results</a>
               <a className="rounded-lg px-4 py-3 text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-aegean" href="/#faq" onClick={closeMenu}>FAQ</a>
             </div>
           </div>
@@ -706,8 +722,8 @@ function TutorSection() {
   return (
     <section id="tutors" className="bg-brand-parchment py-16">
       <div className="mx-auto max-w-7xl px-6">
-        <SectionIntro title="Meet the people behind the progress" eyebrow="Our tutors">
-          Read each tutor’s introduction to find a teaching style that suits your child.
+        <SectionIntro title="Meet your tutors" eyebrow="Our tutors">
+          Find a teaching style that fits how you learn.
         </SectionIntro>
 
         {/* Mobile carousel */}
@@ -796,7 +812,7 @@ function TutorCard({ tutor }: { tutor: (typeof tutors)[number] }) {
       <div className="p-5">
         <h3 className="text-xl font-semibold text-brand-obsidian">{tutor.name}</h3>
         <p className="mt-2 text-sm font-semibold text-brand-deepBlue">{tutor.subject}</p>
-        <p className="mt-1 text-sm text-slate-600">{tutor.role}</p>
+        <p className="po-focus">{tutor.focus}</p>
         <button
           aria-controls={bioId}
           aria-expanded={isBioVisible}
@@ -807,6 +823,7 @@ function TutorCard({ tutor }: { tutor: (typeof tutors)[number] }) {
           {isBioVisible ? 'Hide tutor bio' : 'Read tutor bio'}
         </button>
         <div id={bioId} hidden={!isBioVisible} className="mt-4 text-sm leading-6 text-slate-600">
+          <strong className="block">{tutor.role}</strong>
           {tutor.bio}
         </div>
       </div>
@@ -877,7 +894,11 @@ function FaqItem({ faq, index }: { faq: (typeof faqs)[number]; index: number }) 
 
 
 
+const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
 function EnquirySection() {
+  const [days, setDays] = useState<string[]>([]);
+  const preference = days.length ? 'Preferred days: ' + days.join(', ') : '';
   const [form, setForm] = useState<EnquiryFormState>(initialEnquiryForm);
   const [status, setStatus] = useState<EnquiryStatus>({ tone: 'idle', message: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -893,13 +914,15 @@ function EnquirySection() {
       details.grade ? ` for Grade ${details.grade}` : ''
     }. I would like to enquire about tutoring for 2027.`;
 
-    return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+    return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent([message, preference].filter(Boolean).join(' '))}`;
   }
+
+  const enquiryMessage = [form.message.trim(), preference].filter(Boolean).join('\n');
 
   function validateForm() {
     const name = form.name.trim();
     const email = form.email.trim();
-    const message = form.message.trim();
+    const message = enquiryMessage;
 
     if (form.website.trim()) {
       return 'Spam protection blocked this submission.';
@@ -946,7 +969,7 @@ function EnquirySection() {
       ...form,
       name: form.name.trim(),
       email: form.email.trim(),
-      message: form.message.trim(),
+      message: enquiryMessage,
     };
 
     setIsSubmitting(true);
@@ -971,6 +994,7 @@ function EnquirySection() {
 
       window.sessionStorage.setItem(enquiryThrottleKey, String(Date.now()));
       setForm(initialEnquiryForm);
+      setDays([]);
       setStatus({ tone: 'success', message: 'Thanks — your enquiry has been sent. We will be in touch shortly.' });
     } catch {
       setStatus({ tone: 'error', message: 'We could not send your enquiry. Please try again or contact us by WhatsApp or email.' });
@@ -986,13 +1010,27 @@ function EnquirySection() {
           <p className="text-sm font-semibold uppercase tracking-[0.24em] text-brand-gold">2027 enrolment</p>
           <h2 className="mt-3 text-4xl font-semibold tracking-tight">Plan your child’s 2027 school year.</h2>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-300">
-            We tutor Monday to Thursday between 5pm and 8pm, with limited weekend slots. Tell us what support the learner needs and we will reply with the next practical step.
+            We tutor Monday to Sunday, subject to available slots. Tell us which days suit your family and we’ll check with a tutor for your subject.
           </p>
+          <fieldset className="po-days" disabled={isSubmitting}>
+            <legend>Which days work for you? (Optional)</legend>
+            <div>
+              {weekdays.map(day => (
+                <button type="button" key={day} aria-label={day} aria-pressed={days.includes(day)}
+                  onClick={() => setDays(current => current.includes(day)
+                    ? current.filter(item => item !== day)
+                    : [...current, day])}>
+                  {day.slice(0, 3)}
+                </button>
+              ))}
+            </div>
+            <p aria-live="polite">{preference || 'Select any days to include them in your enquiry.'}</p>
+          </fieldset>
           <div className="mt-6 flex flex-wrap gap-3">
             <a className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800" href={buildWhatsappHref(form)} target="_blank" rel="noreferrer">
               WhatsApp us
             </a>
-            <a className="rounded-lg border border-white/20 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10" href={`mailto:${contactEmail}`}>
+            <a className="rounded-lg border border-white/20 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10" href={`mailto:${contactEmail}${preference ? `?body=${encodeURIComponent(preference)}` : ''}`}>
               Email us
             </a>
           </div>

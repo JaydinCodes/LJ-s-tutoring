@@ -220,3 +220,20 @@ a {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* Keep mobile controls readable without iOS zoom and allow long labels to wrap. */
+@media (max-width: 767px) {
+  #root :is(input:not([type="checkbox"], [type="radio"]), textarea, select) {
+    font-size: max(1rem, 16px);
+    max-width: 100%;
+  }
+
+  #root :is(main, form, fieldset, section, article) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  #root :is(button, a, input, select, textarea) {
+    scroll-margin-block: 6rem;
+  }
+}

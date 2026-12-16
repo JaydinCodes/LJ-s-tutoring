@@ -239,3 +239,41 @@ test('logout clears session and protected routes require login again', async ({ 
   await expect(page).toHaveURL(/\/dashboard\/login/);
   await expect(page.getByRole('heading', { name: 'Dashboard access' })).toBeVisible();
 });
+
+test('family feedback rotates without controls and stays readable with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install();
+  await page.goto('/');
+  const feedback = page.locator('#impact figure');
+  await expect(feedback.locator('button')).toHaveCount(0);
+  await expect(feedback.getByText('Parent', { exact: true }).first()).toBeVisible();
+  await page.clock.fastForward(11000);
+  await expect(feedback.getByText('Excellent quality of tutoring')).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(feedback.locator('blockquote:visible')).toHaveCount(5);
+});
+
+test('a narrow mobile enquiry includes preferred days across contact options', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => {
+    Object.defineProperty(window, '__PO_FORMSPREE_ENDPOINT__', { get: () => '/mock-enquiry', set: () => undefined });
+  });
+  await page.route('**/mock-enquiry', route => route.fulfill({ json: { ok: true } }));
+  await page.goto('/');
+  const section = page.locator('#enquiry');
+  await section.getByRole('button', { name: 'Sunday' }).click();
+  await section.getByRole('button', { name: 'Monday' }).click();
+  for (const name of ['WhatsApp us', 'Email us']) {
+    const href = await section.getByRole('link', { name }).getAttribute('href');
+    expect(decodeURIComponent(href ?? '')).toContain('Preferred days: Sunday, Monday');
+  }
+  expect(await section.locator('form').evaluate(form => form.scrollWidth <= form.clientWidth)).toBe(true);
+  await page.getByLabel('Your name').fill('Test Parent');
+  await page.getByLabel('Email address').fill('parent@example.test');
+  await page.getByLabel('Student grade').selectOption('9');
+  await page.locator('#enquiry-message').fill('Maths');
+  const sent = page.waitForRequest('**/mock-enquiry');
+  await page.getByRole('button', { name: 'Send enquiry' }).click();
+  expect((await sent).postDataJSON().message).toBe('Maths\nPreferred days: Sunday, Monday');
+  await expect(section.getByRole('button', { name: 'Sunday' })).toHaveAttribute('aria-pressed', 'false');
+});
