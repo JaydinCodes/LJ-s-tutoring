@@ -211,7 +211,7 @@ function publicPrerender(route) {
         <h2>Where</h2>
         <p>In-person tutoring in Cape Town, usually at a home or study space.</p>
         <h2>When</h2>
-        <p>Monday to Thursday, 5pm to 8pm, with limited weekend slots.</p>
+        <p>Monday to Sunday, subject to tutor availability.</p>
         <h2>Fees and packages</h2>
         <p>Contact us for current pricing and package options.</p>
       </main>`,
