@@ -12,10 +12,13 @@ concurrency:
   group: release-gates-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
-  gates:
+  quality:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -26,12 +29,7 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: HUSKY=0 npm ci
-
-      - name: Rollback plan check
-        run: |
-          node scripts/generate-rollback-plan.js
-          node scripts/check-rollback-plan.js
+        run: HUSKY=0 npm ci --no-audit --no-fund
 
       - name: Lint
         run: npm run lint
@@ -58,16 +56,43 @@ jobs:
             supabase/functions/process-tutor-deletion/index.ts \
             supabase/functions/refresh-stale-weekly-reports/index.ts
 
-      # `public-prerender.test.cjs` exercises the generated static shell and
-      # needs Vite's ignored, content-hashed React output in a clean runner.
-      - name: Build React assets for source-contract tests
-        run: npm run build:react
+      - name: Dependency audit gate (prod)
+        run: npm audit --omit=dev --audit-level=high
 
-      - name: Unit and source-contract tests
-        run: npm test
+      - name: Monitoring assets validation
+        run: npm run validate:monitoring
 
-      - name: Start local Supabase
-        run: npm run supabase:start
+  database-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: HUSKY=0 npm ci --no-audit --no-fund
+
+      - name: Install Playwright Chromium while starting local Supabase
+        id: runtime
+        run: |
+          # Only overlap independent setup. Both must succeed before reset.
+          npx playwright install chromium &
+          browser_pid=$!
+          status=0
+          npm run supabase:start || status=$?
+          wait "$browser_pid" || status=$?
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
+          CHROME_PATH=$(node -e "process.stdout.write(require('playwright').chromium.executablePath())")
+          if [ ! -x "$CHROME_PATH" ]; then
+            echo "Playwright Chromium executable not found after installation"
+            exit 1
+          fi
+          echo "CHROME_PATH=$CHROME_PATH" >> $GITHUB_ENV
 
       - name: Rebuild database from committed migrations
         run: |
@@ -94,17 +119,71 @@ jobs:
       - name: Verify generated Supabase type fingerprint
         run: npm run supabase:types:check
 
-      - name: Dependency audit gate (prod)
-        run: npm audit --omit=dev --audit-level=high
+      - name: Seed local Supabase and run real-auth role journeys
+        run: npm run test:e2e:supabase
 
-      - name: Build
-        run: npm run build
+      - name: Surface Sprint 4 Grade 9 failure evidence
+        if: failure()
+        run: >-
+          node -e "const fs=require('node:fs');const root='test-results/sprint4-grade9-real';for(const name of ['fixture-setup-failure.json','run-failure.json','journey-scenario-summary.json']){const file=root+'/'+name;if(fs.existsSync(file)){const detail=fs.readFileSync(file,'utf8').replace(/\\s+/g,' ').slice(0,6000);console.log('::error title=Grade 9 '+name+'::'+detail);}}"
+
+      - name: Preserve real-Supabase browser evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sprint5-release-real-supabase-evidence
+          path: |
+            test-results/**
+            playwright-report/supabase/**
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Run local Edge Function authorization matrix
+        run: npm run test:edge:auth:runtime
+
+      - name: Stop disposable Supabase
+        if: ${{ !cancelled() && (steps.runtime.outcome == 'success' || steps.runtime.outcome == 'failure') }}
+        run: npx supabase stop --no-backup
+
+  static-qa:
+    name: qa
+    outputs:
+      lighthouse: ${{ steps.routes.outputs.lighthouse }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: HUSKY=0 npm ci --no-audit --no-fund
+
+      - name: Build React assets for source-contract tests
+        run: npm run build:react
+
+      - name: Unit and source-contract tests
+        run: npm test
+
+      - name: Verify Grade 9 Term 1 assessment content pack
+        run: npm run assessment:content:qa
+
+      - name: Verify corrected Sprint 4 instructional and assessment blueprints
+        run: |
+          npm run qa:grade9-term1-content
+          npm run qa:grade9-term1-assessment-forms
+
+      # The source-contract tests regenerate dist/. Assemble a clean final
+      # static site from the React bundle already built above, not a second Vite compilation.
+      - name: Build clean static output
+        run: npm run build:assemble
 
       - name: Static asset budget
         run: npm run perf:budget
-
-      - name: Monitoring assets validation
-        run: npm run validate:monitoring
 
       - name: Install Playwright Chromium
         run: |
@@ -118,34 +197,8 @@ jobs:
           fi
           echo "CHROME_PATH=$CHROME_PATH" >> $GITHUB_ENV
 
-      - name: Seed local Supabase and run real-auth role journeys
-        run: npm run test:e2e:supabase
-
-      - name: Preserve real-Supabase browser evidence
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: sprint5-release-real-supabase-evidence
-          path: |
-            test-results/**
-            playwright-report/supabase/**
-          if-no-files-found: warn
-          retention-days: 30
-
-      - name: Run local Edge Function authorization matrix
-        run: npm run test:edge:auth:runtime
-
-      - name: Frontend mock smoke journeys
-        run: npm run test:e2e
-
-      # Database, authentication, and Edge Function checks are complete.
-      # Stop their Docker containers before benchmarking the static public
-      # site so the Lighthouse score measures the page rather than Supabase
-      # resource contention on the same shared CI runner.
-      - name: Free Supabase resources before Lighthouse
-        run: npx supabase stop --no-backup
-
       - name: Canonical route QA and Lighthouse budgets
+        id: routes
         env:
           CHROME_PATH: ${{ env.CHROME_PATH }}
           PUPPETEER_EXECUTABLE_PATH: ${{ env.CHROME_PATH }}
@@ -153,10 +206,126 @@ jobs:
           npm run qa:serve > /tmp/release-static-server.log 2>&1 &
           npm run qa:wait || { cat /tmp/release-static-server.log; exit 1; }
           curl -fsS http://localhost:8080/ > /dev/null || { cat /tmp/release-static-server.log; exit 1; }
-          npm run qa:html
-          npm run qa:links
-          npm run qa:a11y
+          # Explicit bash pipefail keeps report-producing checks blocking.
+          set -o pipefail
+          npm run qa:html --silent -- --formatter json | tee html-validation.json
+          npm run qa:links --silent -- --format json | tee link-check.json
+          npm run qa:a11y --silent -- --json | tee pa11y-report.json
           npm run perf:lighthouse
+          echo "lighthouse=passed" >> "$GITHUB_OUTPUT"
+
+      - name: Upload static QA and Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-static-qa-reports
+          path: |
+            html-validation.json
+            link-check.json
+            pa11y-report.json
+            .lighthouseci/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
+
+  # Branch protection requires a separate lighthouse result. Reuse the
+  # budget check from the same build and fail if it never reported success.
+  lighthouse:
+    needs: static-qa
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require successful Lighthouse budgets from QA
+        env:
+          QA_RESULT: ${{ needs.static-qa.result }}
+          LIGHTHOUSE: ${{ needs.static-qa.outputs.lighthouse }}
+        run: |
+          test "$QA_RESULT" = success
+          test "$LIGHTHOUSE" = passed
+
+  mock-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: HUSKY=0 npm ci --no-audit --no-fund
+
+      - name: Install Playwright Chromium
+        run: |
+          # Do not use Ubuntu's chromium-browser package: it delegates to
+          # Snap and makes this gate depend on Snapcraft availability.
+          npx playwright install chromium
+          CHROME_PATH=$(node -e "process.stdout.write(require('playwright').chromium.executablePath())")
+          if [ ! -x "$CHROME_PATH" ]; then
+            echo "Playwright Chromium executable not found after installation"
+            exit 1
+          fi
+          echo "CHROME_PATH=$CHROME_PATH" >> $GITHUB_ENV
+
+      - name: Frontend mock smoke journeys
+        run: npm run test:e2e
+
+      - name: Upload Sprint 3 visual-QA evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sprint3-learning-journey-visual-qa
+          path: test-results/**/sprint3-visual-qa/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: frontend-smoke-playwright-report
+          path: playwright-report/react/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Keep the existing required job context and only attest a release when
+  # every independent lane succeeded. A failed or skipped lane must fail gates.
+  gates:
+    needs: [quality, database-runtime, static-qa, lighthouse, mock-browser]
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require successful results from every release lane
+        env:
+          QUALITY_RESULT: ${{ needs.quality.result }}
+          DATABASE_RESULT: ${{ needs.database-runtime.result }}
+          STATIC_RESULT: ${{ needs.static-qa.result }}
+          LIGHTHOUSE_RESULT: ${{ needs.lighthouse.result }}
+          MOCK_RESULT: ${{ needs.mock-browser.result }}
+        run: |
+          for result in "$QUALITY_RESULT" "$DATABASE_RESULT" "$STATIC_RESULT" "$LIGHTHOUSE_RESULT" "$MOCK_RESULT"; do
+            if [ "$result" != success ]; then
+              echo "Release blocked: a required lane returned $result." >&2
+              exit 1
+            fi
+          done
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+
+      - name: Rollback plan check
+        run: |
+          node scripts/generate-rollback-plan.js
+          node scripts/check-rollback-plan.js
 
       - name: Collect release evidence
         run: node scripts/collect-release-evidence.js
@@ -169,6 +338,7 @@ jobs:
         with:
           name: release-gates-evidence
           path: releases/evidence/
+          if-no-files-found: error
           retention-days: 30
 
       - name: Release evidence summary
