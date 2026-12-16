@@ -77,8 +77,22 @@ jobs:
       - name: Install dependencies
         run: HUSKY=0 npm ci --no-audit --no-fund
 
-      - name: Start local Supabase
-        run: npm run supabase:start
+      - name: Install Playwright Chromium while starting local Supabase
+        id: runtime
+        run: |
+          # Only overlap independent setup. Both must succeed before reset.
+          npx playwright install chromium &
+          browser_pid=$!
+          status=0
+          npm run supabase:start || status=$?
+          wait "$browser_pid" || status=$?
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
+          CHROME_PATH=$(node -e "process.stdout.write(require('playwright').chromium.executablePath())")
+          if [ ! -x "$CHROME_PATH" ]; then
+            echo "Playwright Chromium executable not found after installation"
+            exit 1
+          fi
+          echo "CHROME_PATH=$CHROME_PATH" >> $GITHUB_ENV
 
       - name: Rebuild database from committed migrations
         run: |
@@ -105,18 +119,6 @@ jobs:
       - name: Verify generated Supabase type fingerprint
         run: npm run supabase:types:check
 
-      - name: Install Playwright Chromium
-        run: |
-          # Do not use Ubuntu's chromium-browser package: it delegates to
-          # Snap and makes this gate depend on Snapcraft availability.
-          npx playwright install chromium
-          CHROME_PATH=$(node -e "process.stdout.write(require('playwright').chromium.executablePath())")
-          if [ ! -x "$CHROME_PATH" ]; then
-            echo "Playwright Chromium executable not found after installation"
-            exit 1
-          fi
-          echo "CHROME_PATH=$CHROME_PATH" >> $GITHUB_ENV
-
       - name: Seed local Supabase and run real-auth role journeys
         run: npm run test:e2e:supabase
 
@@ -140,6 +142,7 @@ jobs:
         run: npm run test:edge:auth:runtime
 
       - name: Stop disposable Supabase
+        if: ${{ !cancelled() && (steps.runtime.outcome == 'success' || steps.runtime.outcome == 'failure') }}
         run: npx supabase stop --no-backup
 
   static-qa:
@@ -313,6 +316,7 @@ jobs:
         with:
           name: release-gates-evidence
           path: releases/evidence/
+          if-no-files-found: error
           retention-days: 30
 
       - name: Release evidence summary
