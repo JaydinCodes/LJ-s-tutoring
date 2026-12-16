@@ -2,8 +2,9 @@
 
 This is the maintained release process for the unified React + Supabase
 application. A release is eligible for promotion only when the exact revision
-passes both the required pull-request checks and the manually dispatched
-`Release Gates` workflow.
+passes the required pull-request checks and the `Release Gates` workflow on
+that revision. The production workflow also retains its explicit pilot approval
+and exact-main-SHA guard.
 
 ## Required gates
 
@@ -17,10 +18,17 @@ The release workflow runs these checks fail-closed:
 5. Build the static application, enforce the static asset budget, and validate
    monitoring assets.
 6. Run seeded real-auth browser journeys against the disposable local Supabase
-   stack, followed by the deterministic mock browser suite.
+   stack and the independent deterministic mock browser suite.
 7. Validate generated HTML, canonical links, accessibility, and Lighthouse
    budgets against the built site.
 8. Generate, validate, and upload the release evidence artifact.
+
+The release workflow runs quality checks, database/runtime checks, static QA,
+and mock browser journeys concurrently on isolated runners. The existing `gates`
+check requires all four lanes to succeed before generating release evidence.
+Static QA compiles React once, runs source-contract tests, and assembles clean
+static output again because some tests regenerate `dist/`. Lighthouse runs
+without database containers on its own runner.
 
 Use the same package scripts locally; do not substitute unpinned global tools:
 

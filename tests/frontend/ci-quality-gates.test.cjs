@@ -208,8 +208,8 @@ test('Lighthouse and release workflows use the same pinned package commands', ()
     assert.match(releaseWorkflow, new RegExp(`npm run ${command.replaceAll(':', '\\:')}`));
   }
   assert.ok(
-    releaseWorkflow.indexOf('npm run test:rls:runtime') < releaseWorkflow.indexOf('npm run test:e2e'),
-    'runtime database authorization must pass before browser gates',
+    releaseWorkflow.indexOf('npm run test:rls:runtime') < releaseWorkflow.indexOf('npm run test:e2e:supabase'),
+    'runtime database authorization must pass before real-auth browser journeys',
   );
   assert.ok(
     releaseWorkflow.indexOf('npm run supabase:types:check') < releaseWorkflow.indexOf('npm run test:e2e:supabase'),
@@ -298,4 +298,25 @@ test('service worker rejects incomplete or mis-typed app shells and bounds navig
   assert.doesNotMatch(worker, /Promise\.allSett.../);
   assert.match(workerRegistration, /navigator\.serviceWorker/);
   assert.match(staticBuild, /copyTargets/);
+});
+
+
+test('parallel release gates fail closed and reuse the React build for static QA', () => {
+  const workflow = read('.github/workflows/release-gates.yml');
+  const packageJson = JSON.parse(read('package.json'));
+  const aggregate = workflow.slice(workflow.indexOf('\n  gates:'));
+  const staticQa = workflow.slice(workflow.indexOf('\n  static-qa:'), workflow.indexOf('\n  mock-browser:'));
+
+  assert.match(aggregate, /needs: \[quality, database-runtime, static-qa, mock-browser\]/);
+  assert.match(aggregate, /always\(\) && !cancelled\(\)/);
+  for (const lane of ['quality', 'database-runtime', 'static-qa', 'mock-browser']) {
+    assert.ok(aggregate.includes('needs.' + lane + '.result'), lane + ' must be checked before collecting evidence');
+  }
+  assert.match(aggregate, /if \[ "\$result" != success \]/);
+  assert.ok(aggregate.indexOf('Require successful results') < aggregate.indexOf('Collect release evidence'));
+  assert.doesNotMatch(workflow, /continue-on-error/);
+  assert.equal((staticQa.match(/npm run build:react/g) || []).length, 1);
+  assert.ok(staticQa.indexOf('npm test') < staticQa.indexOf('npm run build:assemble'));
+  assert.equal(packageJson.scripts.build, 'npm run build:react && npm run build:assemble');
+  assert.equal(packageJson.scripts['build:assemble'], 'npm run build:static && npm run build:css && npm run inject:config && npm run verify:static-assets');
 });

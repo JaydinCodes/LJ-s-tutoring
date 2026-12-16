@@ -12,10 +12,13 @@ concurrency:
   group: release-gates-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
-  gates:
+  quality:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -26,12 +29,7 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: HUSKY=0 npm ci
-
-      - name: Rollback plan check
-        run: |
-          node scripts/generate-rollback-plan.js
-          node scripts/check-rollback-plan.js
+        run: HUSKY=0 npm ci --no-audit --no-fund
 
       - name: Lint
         run: npm run lint
@@ -58,13 +56,26 @@ jobs:
             supabase/functions/process-tutor-deletion/index.ts \
             supabase/functions/refresh-stale-weekly-reports/index.ts
 
-      # `public-prerender.test.cjs` exercises the generated static shell and
-      # needs Vite's ignored, content-hashed React output in a clean runner.
-      - name: Build React assets for source-contract tests
-        run: npm run build:react
+      - name: Dependency audit gate (prod)
+        run: npm audit --omit=dev --audit-level=high
 
-      - name: Unit and source-contract tests
-        run: npm test
+      - name: Monitoring assets validation
+        run: npm run validate:monitoring
+
+  database-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: HUSKY=0 npm ci --no-audit --no-fund
 
       - name: Start local Supabase
         run: npm run supabase:start
@@ -93,18 +104,6 @@ jobs:
 
       - name: Verify generated Supabase type fingerprint
         run: npm run supabase:types:check
-
-      - name: Dependency audit gate (prod)
-        run: npm audit --omit=dev --audit-level=high
-
-      - name: Build
-        run: npm run build
-
-      - name: Static asset budget
-        run: npm run perf:budget
-
-      - name: Monitoring assets validation
-        run: npm run validate:monitoring
 
       - name: Install Playwright Chromium
         run: |
@@ -135,15 +134,49 @@ jobs:
       - name: Run local Edge Function authorization matrix
         run: npm run test:edge:auth:runtime
 
-      - name: Frontend mock smoke journeys
-        run: npm run test:e2e
-
-      # Database, authentication, and Edge Function checks are complete.
-      # Stop their Docker containers before benchmarking the static public
-      # site so the Lighthouse score measures the page rather than Supabase
-      # resource contention on the same shared CI runner.
-      - name: Free Supabase resources before Lighthouse
+      - name: Stop disposable Supabase
         run: npx supabase stop --no-backup
+
+  static-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: HUSKY=0 npm ci --no-audit --no-fund
+
+      - name: Build React assets for source-contract tests
+        run: npm run build:react
+
+      - name: Unit and source-contract tests
+        run: npm test
+
+      # The source-contract tests regenerate dist/. Assemble a clean final
+      # static site from the React bundle already built above, not a second Vite compilation.
+      - name: Build clean static output
+        run: npm run build:assemble
+
+      - name: Static asset budget
+        run: npm run perf:budget
+
+      - name: Install Playwright Chromium
+        run: |
+          # Do not use Ubuntu's chromium-browser package: it delegates to
+          # Snap and makes this gate depend on Snapcraft availability.
+          npx playwright install chromium
+          CHROME_PATH=$(node -e "process.stdout.write(require('playwright').chromium.executablePath())")
+          if [ ! -x "$CHROME_PATH" ]; then
+            echo "Playwright Chromium executable not found after installation"
+            exit 1
+          fi
+          echo "CHROME_PATH=$CHROME_PATH" >> $GITHUB_ENV
 
       - name: Canonical route QA and Lighthouse budgets
         env:
@@ -157,6 +190,70 @@ jobs:
           npm run qa:links
           npm run qa:a11y
           npm run perf:lighthouse
+
+  mock-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: HUSKY=0 npm ci --no-audit --no-fund
+
+      - name: Install Playwright Chromium
+        run: |
+          # Do not use Ubuntu's chromium-browser package: it delegates to
+          # Snap and makes this gate depend on Snapcraft availability.
+          npx playwright install chromium
+          CHROME_PATH=$(node -e "process.stdout.write(require('playwright').chromium.executablePath())")
+          if [ ! -x "$CHROME_PATH" ]; then
+            echo "Playwright Chromium executable not found after installation"
+            exit 1
+          fi
+          echo "CHROME_PATH=$CHROME_PATH" >> $GITHUB_ENV
+
+      - name: Frontend mock smoke journeys
+        run: npm run test:e2e
+
+  # Keep the existing required job context and only attest a release when
+  # every independent lane succeeded. A failed or skipped lane must fail gates.
+  gates:
+    needs: [quality, database-runtime, static-qa, mock-browser]
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require successful results from every release lane
+        env:
+          QUALITY_RESULT: ${{ needs.quality.result }}
+          DATABASE_RESULT: ${{ needs.database-runtime.result }}
+          STATIC_RESULT: ${{ needs.static-qa.result }}
+          MOCK_RESULT: ${{ needs.mock-browser.result }}
+        run: |
+          for result in "$QUALITY_RESULT" "$DATABASE_RESULT" "$STATIC_RESULT" "$MOCK_RESULT"; do
+            if [ "$result" != success ]; then
+              echo "Release blocked: a required lane returned $result." >&2
+              exit 1
+            fi
+          done
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+
+      - name: Rollback plan check
+        run: |
+          node scripts/generate-rollback-plan.js
+          node scripts/check-rollback-plan.js
 
       - name: Collect release evidence
         run: node scripts/collect-release-evidence.js
