@@ -293,7 +293,10 @@ test('learning overview gives an honest empty state without a dead-end action', 
   await expect(page.getByText('No learning action is available yet.')).toBeVisible();
   await expect(page.locator('.learning-primary')).toHaveCount(0);
   await expect(page.getByText('Nothing else is ready right now. Continue with your learning path when you are ready.')).toBeVisible();
-  await expect(page.getByText('Your learning path will appear when topics are published.')).toBeVisible();
+  const learningPath = page.getByRole('region', { name: 'Your learning path' });
+  await expect(learningPath.getByText('No reviewed topics have been published yet.')).toBeVisible();
+  await expect(learningPath.getByText('0 topics published', { exact: true })).toBeVisible();
+  await expect(learningPath.getByRole('link')).toHaveCount(0);
   await capture(page, testInfo, 'learning-empty', 390);
 });
 
