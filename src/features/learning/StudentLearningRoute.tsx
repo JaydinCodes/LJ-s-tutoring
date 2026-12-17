@@ -165,7 +165,7 @@ export function StudentLearningRoute() {
           </div> : null}
         </section>
 
-        {journey ? <JourneyMap journey={journey} /> : null}
+        {journey ? <JourneyMap journey={journey} publishedTopicCount={catalogue.length} /> : null}
 
         <section className="learning-section learning-progress-summary" aria-labelledby="progress-heading">
           <div className="learning-section-heading"><h2 id="progress-heading">Your progress</h2><Link className="learning-text-link" to="/dashboard/student/progress">View detailed progress <ArrowRight size={16} aria-hidden="true" /></Link></div>

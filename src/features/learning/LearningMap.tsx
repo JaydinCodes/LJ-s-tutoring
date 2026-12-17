@@ -26,13 +26,14 @@ function topicState(topic: LearningJourneyTopic, isCurrent: boolean) {
   return { label: TOPIC_STATUS[topic.status], className: 'is-available', icon: <Circle size={16} aria-hidden="true" /> };
 }
 
-export function JourneyMap({ journey }: { journey: LearningJourney }) {
+export function JourneyMap({ journey, publishedTopicCount }: { journey: LearningJourney; publishedTopicCount: number }) {
   const term = journey.term ?? 1;
   const currentCode = journey.currentTopic?.topicCode ?? journey.primary.topicCode ?? journey.context.selectedTopicCode;
 
   return (
     <section id="learning-path" aria-labelledby="learning-map-heading" className="learning-section">
-      <div className="learning-section-heading"><h2 id="learning-map-heading">Your learning path</h2><span className="learning-muted">Grade 9 Mathematics · Term {term}</span></div>
+      <div className="learning-section-heading"><h2 id="learning-map-heading">Your learning path</h2><span className="learning-muted">{publishedTopicCount} {publishedTopicCount === 1 ? 'topic' : 'topics'} published</span></div>
+      {publishedTopicCount === 0 ? <p className="learning-muted learning-empty">No reviewed topics have been published yet.</p> : null}
       <ol className="learning-journey" aria-label={`Grade 9 Term ${term} topic map`}>
         {journey.topics.map((topic, index) => {
           const isCurrent = topic.topicCode === currentCode;
@@ -49,7 +50,6 @@ export function JourneyMap({ journey }: { journey: LearningJourney }) {
           </li>;
         })}
       </ol>
-      {!journey.topics.length ? <p className="learning-muted learning-empty">Your learning path will appear when topics are published.</p> : null}
     </section>
   );
 }

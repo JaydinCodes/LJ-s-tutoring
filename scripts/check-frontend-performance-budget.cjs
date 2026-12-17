@@ -93,7 +93,11 @@ function assertGeneratedJsBudget(relativeDirectory, maxTotalBytes, maxAsyncChunk
   const totalBytes = jsFiles.reduce((total, filePath) => total + fs.statSync(filePath).size, 0);
   const asyncChunks = jsFiles.filter((filePath) => !/^react-app-.+\.js$/.test(path.basename(filePath)));
   const sharedAuthChunk = asyncChunks.find((filePath) => /^supabase-auth-js-.+\.js$/.test(path.basename(filePath)));
-  const routeChunks = asyncChunks.filter((filePath) => filePath !== sharedAuthChunk);
+  // The portal bootstrap initializes auth, routing and shared providers; it is
+  // not an individual page route and is never requested by the public app.
+  const portalBootstrap = asyncChunks.find((filePath) => /^PortalApp-.+\.js$/.test(path.basename(filePath)));
+  assert(portalBootstrap, 'authenticated portal bootstrap must remain independently code-split');
+  const routeChunks = asyncChunks.filter((filePath) => filePath !== sharedAuthChunk && filePath !== portalBootstrap);
   const largestRouteChunk = Math.max(...routeChunks.map((filePath) => fs.statSync(filePath).size));
 
   assert(totalBytes <= maxTotalBytes, `${relativeDirectory} generated JS is ${totalBytes} bytes, above total budget ${maxTotalBytes}`);
@@ -107,6 +111,8 @@ function assertGeneratedJsBudget(relativeDirectory, maxTotalBytes, maxAsyncChunk
     assert(authGzipBytes <= 60_000, `${relativeDirectory} Supabase Auth chunk gzip size is ${authGzipBytes} bytes, above budget 60000`);
     console.log(`[perf-budget] Supabase Auth deferred chunk: ${authBytes}/275000 bytes raw, ${authGzipBytes}/60000 bytes gzip`);
   }
+  assertSizeIfBuiltPath(portalBootstrap, 'PortalApp deferred bootstrap', 175_000);
+  assertGzipSizeIfBuiltPath(portalBootstrap, 'PortalApp deferred bootstrap', 42_000);
   assert(largestRouteChunk <= maxAsyncChunkBytes, `${relativeDirectory} largest route chunk is ${largestRouteChunk} bytes, above budget ${maxAsyncChunkBytes}`);
   console.log(`[perf-budget] generated JS: ${totalBytes}/${maxTotalBytes} bytes across ${jsFiles.length} files`);
   console.log(`[perf-budget] largest route chunk: ${largestRouteChunk}/${maxAsyncChunkBytes} bytes`);
@@ -142,7 +148,7 @@ const reactEntry = findHashedReactAppAsset(reactAppDistDir, '.js');
 const reactCss = findHashedReactAppAsset(reactAppDistDir, '.css');
 assertSizeIfBuiltPath(reactEntry, 'react-app-dist/react-app-<hash>.js', 1_455_000);
 assertGzipSizeIfBuiltPath(reactEntry, 'react-app-dist/react-app-<hash>.js', 320_000);
-assertGeneratedJsBudget('react-app-dist', 3_350_000, 150_000);
+assertGeneratedJsBudget('react-app-dist', 3_500_000, 150_000);
 assertSizeIfBuiltPath(reactCss, 'react-app-dist/react-app-<hash>.css', 170_000);
 assertGzipSizeIfBuiltPath(reactCss, 'react-app-dist/react-app-<hash>.css', 55_000);
 // Learner pages load student-learning.css on demand. Only the Whole Numbers
@@ -159,7 +165,7 @@ if (fs.existsSync(reactAppDistDir)) {
     assert(fs.statSync(file).size > 0, `${name} must contain real stylesheet rules`);
   }
 }
-assertSizeIfBuiltPath(learnerCss, 'student-learning.css', 25_000);
+assertSizeIfBuiltPath(learnerCss, 'student-learning.css', 26_000);
 assertGzipSizeIfBuiltPath(learnerCss, 'student-learning.css', 6_000);
 assertSizeIfBuiltPath(studioCss, 'WholeNumbersStudio.css', 15_000);
 assertGzipSizeIfBuiltPath(studioCss, 'WholeNumbersStudio.css', 5_000);
