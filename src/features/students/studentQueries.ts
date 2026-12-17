@@ -7,7 +7,7 @@ import {
   type SubmitAssignmentInput,
 } from '../assignments/assignmentMutations';
 import { loadCareersOverview } from './studentCareersRepository';
-import { loadStudentDashboard } from './studentDashboardRepository';
+import { loadStudentAssignedTutors, loadStudentDashboard } from './studentDashboardRepository';
 import { loadStudentResultsAnalytics } from './studentResultsRepository';
 
 export const studentQueryKeys = {
@@ -24,14 +24,19 @@ export function useStudentScope() {
 
 const DEFAULT_STUDENT_STALE_TIME_MS = 60_000;
 
-function useCachedStudentQuery<T>(queryKey: QueryKey, queryFn: () => Promise<T>, staleTime = DEFAULT_STUDENT_STALE_TIME_MS) {
+function useCachedStudentQuery<T>(
+  queryKey: QueryKey,
+  queryFn: () => Promise<T>,
+  staleTime = DEFAULT_STUDENT_STALE_TIME_MS,
+  refreshAssignments = false,
+) {
   const query = useQuery({
     queryKey,
     queryFn,
     staleTime,
-    // Student pages show cached learner state first; explicit reload still refetches on demand.
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    refetchOnWindowFocus: refreshAssignments ? 'always' : false,
+    refetchOnReconnect: refreshAssignments,
+    refetchInterval: refreshAssignments ? 30_000 : false,
   });
   const { refetch } = query;
   const reload = useCallback(async () => {
@@ -47,9 +52,21 @@ function useCachedStudentQuery<T>(queryKey: QueryKey, queryFn: () => Promise<T>,
   };
 }
 
-export function useStudentDashboardQuery() {
+export function useStudentDashboardQuery(refreshAssignments = false) {
   const studentScope = useStudentScope();
-  return useCachedStudentQuery(studentQueryKeys.dashboard(studentScope), loadStudentDashboard);
+  return useCachedStudentQuery(studentQueryKeys.dashboard(studentScope), loadStudentDashboard, DEFAULT_STUDENT_STALE_TIME_MS, refreshAssignments);
+}
+
+export function useStudentAssignedTutorsQuery() {
+  const studentScope = useStudentScope();
+  return useQuery({
+    queryKey: [...studentQueryKeys.all, studentScope, 'assigned-tutors'],
+    queryFn: loadStudentAssignedTutors,
+    staleTime: 10_000,
+    refetchInterval: 20_000,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
+  });
 }
 
 export function useStudentResultsQuery() {

@@ -24,33 +24,35 @@ test('student Supabase submission flow creates versions instead of silent overwr
 
 test('submission storage path uses stable ids and not raw uploaded filenames', () => {
   const source = read('src', 'features', 'assignments', 'assignmentMutations.ts');
-  const uploadPanel = read('src', 'features', 'students', 'StudentDashboardComponents.tsx');
+  const uploadPanel = read('src', 'features', 'students', 'AssignmentUploadPanel.tsx');
 
   assert.match(source, /interface SubmitAssignmentInput[\s\S]*submissionId: string/);
   assert.ok(source.includes('const proposedSubmissionId = input.submissionId.trim().toLowerCase()'), 'the mutation must consume the caller-owned attempt id');
-  assert.ok(source.includes('`${student.id}/${input.assignmentId}/${submissionId}/${contentSha256}/submission.${ext}`'), 'frontend path must bind stable ids to the content digest');
-  assert.match(source, /upload\(rpcArgs\.p_storage_key!, input\.file, \{[\s\S]*upsert: false/);
-  assert.match(source, /metadata: \{ original_filename: originalFilename!, sha256: entry\.contentSha256! \}/);
+  assert.ok(source.includes('`${student.id}/${input.assignmentId}/${submissionId}/${hashes[index]}/submission.'), 'frontend path must bind stable ids to the content digest');
+  assert.match(source, /upload\(path, file, \{[\s\S]*upsert: false/);
+  assert.match(source, /metadata: \{ original_filename: safeFileName\(file\), sha256: hashes\[index\] \}/);
   assert.ok(!source.includes('${Date.now()}-${safeFileName(input.file)}'), 'frontend submission path must not include raw filenames');
-  assert.doesNotMatch(source, /storage\.from\('assignment-submissions'\)\.remove|\.remove\(\[path\]\)/, 'ambiguous failures must never delete a possibly committed upload');
+  const submitStart = source.indexOf('export async function submitAssignment');
+  const submitBody = source.slice(submitStart, source.indexOf('\nexport ', submitStart + 10));
+  assert.doesNotMatch(submitBody, /\.remove\(/, 'ambiguous failures must never delete a possibly committed upload');
 
-  assert.match(uploadPanel, /submissionAttemptId \?\? createSubmissionAttemptId\(\)/);
+  assert.match(uploadPanel, /attemptId\.current \?\?= createSubmissionAttemptId\(\)/);
   assert.match(source, /SUBMISSION_ATTEMPT_LEDGER_PREFIX/);
   assert.match(source, /globalThis\.localStorage/);
-  assert.match(uploadPanel, /mutateAsync\(\{ assignmentId: assignment\.id, submissionId, textAnswer, file \}\)/);
+  assert.match(uploadPanel, /submit\.mutateAsync\(\{ assignmentId: assignment\.id, submissionId: attemptId\.current, files, textAnswer \}\)/);
 });
 
 test('upload retry state survives reloads and clears only after confirmation', () => {
   const source = read('src', 'features', 'assignments', 'assignmentMutations.ts');
-  const uploadPanel = read('src', 'features', 'students', 'StudentDashboardComponents.tsx');
+  const uploadPanel = read('src', 'features', 'students', 'AssignmentUploadPanel.tsx');
 
   assert.match(source, /writeSubmissionAttemptLedger\(entry\)[\s\S]*await beginSubmissionAttempt\(client, entry, textAnswer\)/);
   assert.match(source, /recoverPendingAssignmentSubmission[\s\S]*confirmSubmissionAttempt\(client, entry\)/);
   assert.match(source, /if \(await confirmSubmissionAttempt\(client, entry\)\) \{[\s\S]*clearSubmissionAttemptLedger\(entry\)/);
   assert.doesNotMatch(source, /rpcArgs:\s*SubmissionAttemptRpcArgs/, 'the durable ledger must not persist the written answer');
   assert.match(source, /return \{[\s\S]*status: 'pending',[\s\S]*submissionId: entry\.submissionId/);
-  assert.match(uploadPanel, /recoverSubmissionMutation\.mutateAsync\(assignment\.id\)/);
-  assert.match(uploadPanel, /Your previous submission completed successfully/);
+  assert.match(uploadPanel, /recoverAttempt\(assignment\.id\)/);
+  assert.match(uploadPanel, /Your previous submission was confirmed\./);
 });
 
 test('assignment draft creation persists a request identity and binds retries server-side', () => {

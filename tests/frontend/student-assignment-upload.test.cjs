@@ -2,46 +2,33 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
+const ts = require('typescript');
 
-const root = path.resolve(__dirname, '..', '..');
+const source = fs.readFileSync(path.resolve(__dirname, '../../src/features/assignments/submissionFiles.ts'), 'utf8');
+const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+const exportsForTest = {};
+vm.runInNewContext(compiled, { exports: exportsForTest });
+const { validateSubmissionFiles, SUBMISSION_FILE_BYTES } = exportsForTest;
 
-function read(...segments) {
-  return fs.readFileSync(path.join(root, ...segments), 'utf8');
+function asset(name, type, size = 10) {
+  return { name, type, size };
 }
 
-test('assignment upload uses premium drag-and-drop instead of a basic file input', () => {
-  const source = read('src', 'features', 'students', 'StudentDashboardComponents.tsx');
-
-  assert.ok(source.includes("import { useDropzone"), 'upload panel must use react-dropzone');
-  assert.ok(source.includes('getRootProps'), 'dropzone root props must be rendered');
-  assert.ok(source.includes('getInputProps'), 'dropzone input props must be rendered');
-  assert.ok(source.includes("Drag your file into this dropzone"), 'dropzone must explain drag-and-drop behavior');
-  assert.ok(source.includes('Choose file'), 'dropzone must keep a click-based fallback');
-  assert.ok(!source.includes('type="file"'), 'visible basic file input must not be used directly');
+test('upload validates file type and size before the API call', () => {
+  assert.doesNotThrow(() => validateSubmissionFiles([
+    asset('photo.JPG', 'image/jpeg'), asset('working.png', 'image/png'), asset('pages.pdf', 'application/pdf'),
+  ]));
+  assert.throws(() => validateSubmissionFiles([asset('photo.jpg', 'image/png')]), /Choose a PDF/);
+  assert.throws(() => validateSubmissionFiles([asset('empty.pdf', 'application/pdf', 0)]), /1 byte/);
+  assert.throws(() => validateSubmissionFiles([asset('large.pdf', 'application/pdf', SUBMISSION_FILE_BYTES + 1)]), /5 MiB/);
 });
 
-test('assignment upload validates file type and size before the API call', () => {
-  const source = read('src', 'features', 'students', 'StudentDashboardComponents.tsx');
-
-  assert.ok(source.includes('const maxUploadBytes = 5 * 1024 * 1024'), 'the client limit must match the 5 MiB Storage policy');
-  assert.ok(source.includes("'application/pdf': ['.pdf']"), 'PDF files must be accepted');
-  assert.ok(source.includes("'image/jpeg': ['.jpg', '.jpeg']"), 'JPG files must be accepted');
-  assert.ok(source.includes("'image/png': ['.png']"), 'PNG files must be accepted');
-  assert.ok(source.includes('onDropRejected'), 'dropzone rejections must surface validation errors before submit');
-  assert.ok(source.includes('getClientFileError(file)'), 'submit must re-check selected file before API call');
-  assert.ok(source.includes('if (fileError || clientFileError || validation)'), 'validation must short-circuit before mutateAsync');
-});
-
-test('assignment upload shows preview, progress state, and toast feedback', () => {
-  const source = read('src', 'features', 'students', 'StudentDashboardComponents.tsx');
-  const app = read('src', 'app', 'App.tsx');
-
-  assert.ok(app.includes("import { Toaster } from 'sonner'"), 'app must mount sonner toaster');
-  assert.ok(app.includes('<Toaster position="top-right" richColors />'), 'toaster host must be rendered');
-  assert.ok(source.includes("import { toast } from 'sonner'"), 'upload panel must use toast feedback');
-  assert.ok(source.includes('function FilePreview'), 'selected file preview must be rendered before upload');
-  assert.ok(source.includes('URL.createObjectURL(file)'), 'image files must get a preview URL');
-  assert.ok(source.includes('Uploading assignment...'), 'busy upload state must be visible');
-  assert.ok(source.includes('toast.success'), 'successful upload must show toast feedback');
-  assert.ok(source.includes('toast.error'), 'failed upload and validation errors must show toast feedback');
+test('upload bounds the combined bytes and page count', () => {
+  assert.doesNotThrow(() => validateSubmissionFiles(Array.from({ length: 8 }, (_, index) => asset(`page-${index}.png`, 'image/png', 1024 * 1024))));
+  assert.throws(() => validateSubmissionFiles(Array.from({ length: 9 }, () => asset('page.png', 'image/png'))), /up to 8 files/);
+  assert.throws(() => validateSubmissionFiles([
+    asset('first.pdf', 'application/pdf', SUBMISSION_FILE_BYTES),
+    asset('second.pdf', 'application/pdf', SUBMISSION_FILE_BYTES),
+  ]), /total 8 MiB/);
 });

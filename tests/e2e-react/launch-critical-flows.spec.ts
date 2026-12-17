@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { mockMarkingReview } from './marking-review-fixture';
 
 type SmokeRole = 'admin' | 'ngo_partner' | 'parent' | 'student' | 'tutor';
 
@@ -181,8 +182,8 @@ test('student can view and upload assignment work', async ({ page }) => {
 
   await expect(page.getByRole('heading', { level: 1, name: 'Assignment Details' })).toBeVisible();
   await expect(page.getByRole('heading', { name: /Quadratic Functions Launch Smoke/i }).first()).toBeVisible();
-  await page.getByLabel('Submission note').fill('E2E smoke upload answer.');
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.getByRole('textbox', { name: /Typed answer/ }).fill('E2E smoke upload answer.');
+  await page.getByLabel('Choose submission files').setInputFiles({
     name: 'launch-smoke.pdf',
     mimeType: 'application/pdf',
     buffer: Buffer.from('%PDF-1.4 launch smoke'),
@@ -196,8 +197,8 @@ test('student safely retries one submission after an ambiguous saved response', 
   await page.goto('/dashboard/student/assignments');
   await page.getByRole('table').getByRole('link', { name: 'Quadratic Functions Launch Smoke' }).click();
 
-  await page.getByLabel('Submission note').fill('Keep this exact payload across the retry.');
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.getByRole('textbox', { name: /Typed answer/ }).fill('Keep this exact payload across the retry.');
+  await page.getByLabel('Choose submission files').setInputFiles({
     name: 'retry-once.pdf',
     mimeType: 'application/pdf',
     buffer: Buffer.from('%PDF-1.4 retry once'),
@@ -215,31 +216,29 @@ test('student safely retries one submission after an ambiguous saved response', 
   await expect(page.getByText(/Submission saved|Submission uploaded|Resubmission saved/i).first()).toBeVisible();
 });
 
-test('tutor can review and mark a submitted assignment', async ({ page }) => {
+test('tutor can approve a submitted assignment for publication', async ({ page }) => {
+  const review = await mockMarkingReview(page);
   await loginAs(page, 'tutor');
   await page.goto('/dashboard/tutor/submissions');
-  await expect(page.getByRole('heading', { name: 'Submission review queue' })).toBeVisible();
-  await expect(page.getByText('Quadratic Functions Launch Smoke').first()).toBeVisible();
-  await page.getByLabel('Marks awarded').first().fill('82');
-  await page.getByLabel('Feedback').first().fill('Strong launch smoke review.');
-  await page.getByLabel('Release marks to learner').first().check();
-  await page.getByLabel('Release feedback and rubric to learner').first().check();
-  await page.getByRole('button', { name: /Save review/i }).first().click();
-  await expect(page.getByText('Submission review saved.').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'AI Marking', exact: true })).toBeVisible();
+  await page.getByRole('row', { name: /Quadratic Functions Launch Smoke/ }).getByRole('button', { name: 'Review' }).click();
+  await page.getByRole('spinbutton', { name: 'Overall mark' }).fill('82');
+  await page.getByRole('textbox', { name: 'Learner feedback' }).fill('Strong launch smoke review.');
+  await page.getByRole('button', { name: 'Approve', exact: true }).click();
+  await expect(page.getByText('Approved. Ready to publish.')).toBeVisible();
+  expect(review.lastAction()).toMatchObject({ p_action: 'approve', p_scores: { overall: 82 }, p_feedback: 'Strong launch smoke review.' });
 });
 
-test('admin can review a markbook row and release results', async ({ page }) => {
+test('admin can review a markbook row and publish an approved result', async ({ page }) => {
+  const review = await mockMarkingReview(page, 'approve');
   await loginAs(page, 'admin');
   await page.goto('/dashboard/admin/results');
-  await expect(page.getByRole('heading', { name: 'Admin Markbook' }).first()).toBeVisible();
-  await expect(page.getByRole('article').filter({ hasText: 'Quadratic Functions Launch Smoke' }).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Edit' }).first().click();
-  await page.getByLabel('Marks awarded').fill('86');
-  await page.getByRole('textbox', { name: 'Feedback' }).fill('Admin release smoke feedback.');
-  await page.getByLabel('Release marks to learner').check();
-  await page.getByLabel('Release feedback and rubric to learner').check();
-  await page.getByRole('button', { name: /Save mark/i }).click();
-  await expect(page.getByText('No submission selected')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Results', exact: true })).toBeVisible();
+  await page.getByRole('row', { name: /Quadratic Functions Launch Smoke/ }).getByRole('link', { name: 'Review' }).click();
+  await expect(page.getByRole('heading', { name: 'AI Marking', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Publish results' }).click();
+  await expect(page.getByText('Results published.', { exact: true })).toBeVisible();
+  expect(review.lastAction()).toMatchObject({ p_action: 'publish' });
 });
 
 test('parent can view permitted learner reports', async ({ page }) => {

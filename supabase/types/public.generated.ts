@@ -199,6 +199,59 @@ export type Database = {
           },
         ]
       }
+      assignment_marking_reviews: {
+        Row: {
+          action: string
+          actor_profile_id: string
+          created_at: string
+          feedback: string | null
+          max_total: number | null
+          original_ai: Json | null
+          percentage: number | null
+          raw_total: number | null
+          reason: string | null
+          scores: Json | null
+          submission_id: string
+          submission_revision: number
+        }
+        Insert: {
+          action: string
+          actor_profile_id: string
+          created_at?: string
+          feedback?: string | null
+          max_total?: number | null
+          original_ai?: Json | null
+          percentage?: number | null
+          raw_total?: number | null
+          reason?: string | null
+          scores?: Json | null
+          submission_id: string
+          submission_revision: number
+        }
+        Update: {
+          action?: string
+          actor_profile_id?: string
+          created_at?: string
+          feedback?: string | null
+          max_total?: number | null
+          original_ai?: Json | null
+          percentage?: number | null
+          raw_total?: number | null
+          reason?: string | null
+          scores?: Json | null
+          submission_id?: string
+          submission_revision?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assignment_marking_reviews_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "assignment_submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       assignment_student_targets: {
         Row: {
           assignment_id: string
@@ -248,6 +301,7 @@ export type Database = {
       }
       assignment_submission_attempts: {
         Row: {
+          additional_files: Json
           assignment_id: string
           committed_at: string | null
           content_sha256: string | null
@@ -261,6 +315,7 @@ export type Database = {
           text_answer_sha256: string | null
         }
         Insert: {
+          additional_files?: Json
           assignment_id: string
           committed_at?: string | null
           content_sha256?: string | null
@@ -274,6 +329,7 @@ export type Database = {
           text_answer_sha256?: string | null
         }
         Update: {
+          additional_files?: Json
           assignment_id?: string
           committed_at?: string | null
           content_sha256?: string | null
@@ -319,6 +375,7 @@ export type Database = {
       }
       assignment_submissions: {
         Row: {
+          additional_files: Json
           ai_assignment_snapshot_json: Json
           ai_confidence: number | null
           ai_feedback: string | null
@@ -331,6 +388,7 @@ export type Database = {
           ai_job_last_error: string | null
           ai_job_lease_expires_at: string | null
           ai_marks_awarded: number | null
+          ai_math_result_json: Json | null
           ai_rubric_scores_json: Json
           assignment_id: string
           content_sha256: string | null
@@ -338,6 +396,7 @@ export type Database = {
           feedback_released: boolean
           file_url: string | null
           id: string
+          is_late: boolean | null
           is_latest: boolean
           marks_awarded: number | null
           marks_released: boolean
@@ -356,6 +415,7 @@ export type Database = {
           version_number: number
         }
         Insert: {
+          additional_files?: Json
           ai_assignment_snapshot_json?: Json
           ai_confidence?: number | null
           ai_feedback?: string | null
@@ -368,6 +428,7 @@ export type Database = {
           ai_job_last_error?: string | null
           ai_job_lease_expires_at?: string | null
           ai_marks_awarded?: number | null
+          ai_math_result_json?: Json | null
           ai_rubric_scores_json?: Json
           assignment_id: string
           content_sha256?: string | null
@@ -375,6 +436,7 @@ export type Database = {
           feedback_released?: boolean
           file_url?: string | null
           id?: string
+          is_late?: boolean | null
           is_latest?: boolean
           marks_awarded?: number | null
           marks_released?: boolean
@@ -393,6 +455,7 @@ export type Database = {
           version_number?: number
         }
         Update: {
+          additional_files?: Json
           ai_assignment_snapshot_json?: Json
           ai_confidence?: number | null
           ai_feedback?: string | null
@@ -405,6 +468,7 @@ export type Database = {
           ai_job_last_error?: string | null
           ai_job_lease_expires_at?: string | null
           ai_marks_awarded?: number | null
+          ai_math_result_json?: Json | null
           ai_rubric_scores_json?: Json
           assignment_id?: string
           content_sha256?: string | null
@@ -412,6 +476,7 @@ export type Database = {
           feedback_released?: boolean
           file_url?: string | null
           id?: string
+          is_late?: boolean | null
           is_latest?: boolean
           marks_awarded?: number | null
           marks_released?: boolean
@@ -462,6 +527,8 @@ export type Database = {
       }
       assignments: {
         Row: {
+          allow_late_submissions: boolean
+          allow_resubmissions: boolean
           attachment_url: string | null
           available_from: string | null
           client_request_id: string | null
@@ -478,10 +545,14 @@ export type Database = {
           rubric_json: Json
           status: Database["public"]["Enums"]["assignment_status"]
           subject_id: string | null
+          targeted_distribution: boolean
           title: string
+          total_marks: number | null
           work_type: string
         }
         Insert: {
+          allow_late_submissions?: boolean
+          allow_resubmissions?: boolean
           attachment_url?: string | null
           available_from?: string | null
           client_request_id?: string | null
@@ -498,10 +569,14 @@ export type Database = {
           rubric_json?: Json
           status?: Database["public"]["Enums"]["assignment_status"]
           subject_id?: string | null
+          targeted_distribution?: boolean
           title: string
+          total_marks?: number | null
           work_type?: string
         }
         Update: {
+          allow_late_submissions?: boolean
+          allow_resubmissions?: boolean
           attachment_url?: string | null
           available_from?: string | null
           client_request_id?: string | null
@@ -518,7 +593,9 @@ export type Database = {
           rubric_json?: Json
           status?: Database["public"]["Enums"]["assignment_status"]
           subject_id?: string | null
+          targeted_distribution?: boolean
           title?: string
+          total_marks?: number | null
           work_type?: string
         }
         Relationships: [
@@ -5416,16 +5493,19 @@ export type Database = {
       }
       profile_identities: {
         Row: {
+          account_status: string
           auth_user_id: string
           profile_id: string
           role: Database["public"]["Enums"]["user_role"]
         }
         Insert: {
+          account_status?: string
           auth_user_id: string
           profile_id: string
           role: Database["public"]["Enums"]["user_role"]
         }
         Update: {
+          account_status?: string
           auth_user_id?: string
           profile_id?: string
           role?: Database["public"]["Enums"]["user_role"]
@@ -5442,6 +5522,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          account_status: string
           auth_user_id: string | null
           created_at: string
           email: string
@@ -5452,6 +5533,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          account_status?: string
           auth_user_id?: string | null
           created_at?: string
           email: string
@@ -5462,6 +5544,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          account_status?: string
           auth_user_id?: string | null
           created_at?: string
           email?: string
@@ -9337,6 +9420,30 @@ export type Database = {
         Args: { p_limit?: number; p_query: string }
         Returns: Json
       }
+      admin_remove_tutor_allocation: {
+        Args: { p_allocation_id: string; p_expected_updated_at?: string }
+        Returns: {
+          allowed_days_json: Json | null
+          allowed_time_ranges_json: Json | null
+          created_at: string
+          end_date: string | null
+          focus_notes: string | null
+          id: string
+          rate_override: number | null
+          start_date: string | null
+          status: Database["public"]["Enums"]["record_status"]
+          student_id: string
+          subject_id: string | null
+          tutor_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tutor_student_allocations"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       admin_replace_tutor_availability: {
         Args: { p_slots: Json; p_tutor_id: string }
         Returns: {
@@ -9356,6 +9463,41 @@ export type Database = {
           to: "tutor_availability_slots"
           isOneToOne: false
           isSetofReturn: true
+        }
+      }
+      admin_save_tutor_allocation: {
+        Args: {
+          p_allocation_id?: string
+          p_end_date?: string
+          p_expected_updated_at?: string
+          p_focus_notes?: string
+          p_rate_override?: number
+          p_start_date?: string
+          p_status?: Database["public"]["Enums"]["record_status"]
+          p_student_id: string
+          p_subject_id?: string
+          p_tutor_id: string
+        }
+        Returns: {
+          allowed_days_json: Json | null
+          allowed_time_ranges_json: Json | null
+          created_at: string
+          end_date: string | null
+          focus_notes: string | null
+          id: string
+          rate_override: number | null
+          start_date: string | null
+          status: Database["public"]["Enums"]["record_status"]
+          student_id: string
+          subject_id: string | null
+          tutor_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tutor_student_allocations"
+          isOneToOne: true
+          isSetofReturn: false
         }
       }
       anonymize_student: { Args: { p_student_id: string }; Returns: Json }
@@ -9518,6 +9660,23 @@ export type Database = {
           submission_id: string
         }[]
       }
+      begin_assignment_submission_pages: {
+        Args: {
+          p_additional_files?: Json
+          p_assignment_id: string
+          p_content_sha256: string
+          p_mime_type: string
+          p_original_filename: string
+          p_size_bytes: number
+          p_storage_key: string
+          p_submission_id: string
+          p_text_answer: string
+          p_text_answer_sha256: string
+        }
+        Returns: {
+          submission_id: string
+        }[]
+      }
       begin_student_privacy_deletion: {
         Args: { p_request_id: string }
         Returns: Json
@@ -9535,12 +9694,24 @@ export type Database = {
         Args: { p_submission_id: string }
         Returns: boolean
       }
+      can_read_assignment_submission_file: {
+        Args: { p_name: string }
+        Returns: boolean
+      }
+      can_remove_assignment_stage: {
+        Args: { p_bucket: string; p_name: string }
+        Returns: boolean
+      }
       can_student_access_assignment: {
         Args: {
           p_assignment_id: string
           p_student_id?: string
           p_submission_id?: string
         }
+        Returns: boolean
+      }
+      can_student_read_assignment_paper: {
+        Args: { p_name: string }
         Returns: boolean
       }
       can_write_uncommitted_assignment_submission_storage: {
@@ -9571,6 +9742,7 @@ export type Database = {
       claim_ai_grading_job: {
         Args: { p_submission_id: string }
         Returns: {
+          additional_files: Json
           ai_assignment_snapshot_json: Json
           ai_confidence: number | null
           ai_feedback: string | null
@@ -9583,6 +9755,7 @@ export type Database = {
           ai_job_last_error: string | null
           ai_job_lease_expires_at: string | null
           ai_marks_awarded: number | null
+          ai_math_result_json: Json | null
           ai_rubric_scores_json: Json
           assignment_id: string
           content_sha256: string | null
@@ -9590,6 +9763,7 @@ export type Database = {
           feedback_released: boolean
           file_url: string | null
           id: string
+          is_late: boolean | null
           is_latest: boolean
           marks_awarded: number | null
           marks_released: boolean
@@ -9617,6 +9791,7 @@ export type Database = {
       claim_next_ai_grading_job: {
         Args: never
         Returns: {
+          additional_files: Json
           ai_assignment_snapshot_json: Json
           ai_confidence: number | null
           ai_feedback: string | null
@@ -9629,6 +9804,7 @@ export type Database = {
           ai_job_last_error: string | null
           ai_job_lease_expires_at: string | null
           ai_marks_awarded: number | null
+          ai_math_result_json: Json | null
           ai_rubric_scores_json: Json
           assignment_id: string
           content_sha256: string | null
@@ -9636,6 +9812,7 @@ export type Database = {
           feedback_released: boolean
           file_url: string | null
           id: string
+          is_late: boolean | null
           is_latest: boolean
           marks_awarded: number | null
           marks_released: boolean
@@ -9893,6 +10070,8 @@ export type Database = {
           p_title: string
         }
         Returns: {
+          allow_late_submissions: boolean
+          allow_resubmissions: boolean
           attachment_url: string | null
           available_from: string | null
           client_request_id: string | null
@@ -9909,7 +10088,9 @@ export type Database = {
           rubric_json: Json
           status: Database["public"]["Enums"]["assignment_status"]
           subject_id: string | null
+          targeted_distribution: boolean
           title: string
+          total_marks: number | null
           work_type: string
         }
         SetofOptions: {
@@ -9931,6 +10112,8 @@ export type Database = {
           p_title: string
         }
         Returns: {
+          allow_late_submissions: boolean
+          allow_resubmissions: boolean
           attachment_url: string | null
           available_from: string | null
           client_request_id: string | null
@@ -9947,7 +10130,9 @@ export type Database = {
           rubric_json: Json
           status: Database["public"]["Enums"]["assignment_status"]
           subject_id: string | null
+          targeted_distribution: boolean
           title: string
+          total_marks: number | null
           work_type: string
         }
         SetofOptions: {
@@ -10395,10 +10580,14 @@ export type Database = {
           p_memo_url: string
           p_rubric_json?: Json
           p_status: Database["public"]["Enums"]["assignment_status"]
+          p_student_ids?: string[]
           p_subject_id: string
           p_title: string
+          p_total_marks?: number
         }
         Returns: {
+          allow_late_submissions: boolean
+          allow_resubmissions: boolean
           attachment_url: string | null
           available_from: string | null
           client_request_id: string | null
@@ -10415,7 +10604,9 @@ export type Database = {
           rubric_json: Json
           status: Database["public"]["Enums"]["assignment_status"]
           subject_id: string | null
+          targeted_distribution: boolean
           title: string
+          total_marks: number | null
           work_type: string
         }
         SetofOptions: {
@@ -10449,6 +10640,15 @@ export type Database = {
           undated_payouts: number
           undated_receipts: number
         }[]
+      }
+      finish_math_grading_job: {
+        Args: {
+          p_claim_token: string
+          p_error: string
+          p_result: Json
+          p_submission_id: string
+        }
+        Returns: boolean
       }
       generate_payroll_week: {
         Args: { p_week_start: string }
@@ -10568,6 +10768,33 @@ export type Database = {
           purpose: string
           question_version_id: string
           sequence_number: number
+        }[]
+      }
+      get_assignment_distribution_library: {
+        Args: { p_assignment_id?: string }
+        Returns: {
+          assignment: Database["public"]["Tables"]["assignments"]["Row"]
+          class_count: number
+          student_ids: string[]
+          subject_name: string
+          submission_count: number
+        }[]
+      }
+      get_assignment_distribution_options: { Args: never; Returns: Json }
+      get_assignment_marking_questions: {
+        Args: { p_submission_id: string }
+        Returns: Json
+      }
+      get_assignment_marking_queue: {
+        Args: { p_offset?: number; p_scope: string; p_search?: string }
+        Returns: {
+          assignment_title: string
+          grading_status: string
+          requires_attention: boolean
+          review_state: string
+          student_label: string
+          submission_id: string
+          submitted_at: string
         }[]
       }
       get_community_challenges: {
@@ -10881,6 +11108,8 @@ export type Database = {
       get_student_accessible_assignments: {
         Args: never
         Returns: {
+          allow_late_submissions: boolean
+          allow_resubmissions: boolean
           attachment_url: string
           created_at: string
           description: string
@@ -10890,6 +11119,7 @@ export type Database = {
           status: Database["public"]["Enums"]["assignment_status"]
           subject_id: string
           title: string
+          total_marks: number
         }[]
       }
       get_student_assigned_tutors: {
@@ -10903,11 +11133,13 @@ export type Database = {
       get_student_assignment_submissions: {
         Args: never
         Returns: {
+          additional_files: Json
           assignment_id: string
           feedback: string
           feedback_released: boolean
           file_url: string
           id: string
+          is_late: boolean
           is_latest: boolean
           marks_awarded: number
           marks_released: boolean
@@ -11070,6 +11302,7 @@ export type Database = {
           p_submission_id: string
         }
         Returns: {
+          additional_files: Json
           ai_assignment_snapshot_json: Json
           ai_confidence: number | null
           ai_feedback: string | null
@@ -11082,6 +11315,7 @@ export type Database = {
           ai_job_last_error: string | null
           ai_job_lease_expires_at: string | null
           ai_marks_awarded: number | null
+          ai_math_result_json: Json | null
           ai_rubric_scores_json: Json
           assignment_id: string
           content_sha256: string | null
@@ -11089,6 +11323,7 @@ export type Database = {
           feedback_released: boolean
           file_url: string | null
           id: string
+          is_late: boolean | null
           is_latest: boolean
           marks_awarded: number | null
           marks_released: boolean
@@ -11840,6 +12075,85 @@ export type Database = {
       }
       run_retention_cleanup: { Args: { p_apply?: boolean }; Returns: Json }
       run_retention_cleanup_scheduled: { Args: never; Returns: Json }
+      save_assignment_distribution: {
+        Args: {
+          p_allow_late_submissions?: boolean
+          p_allow_resubmissions?: boolean
+          p_assignment_id: string
+          p_attachment_url: string
+          p_description: string
+          p_due_date: string
+          p_expected_revision?: number
+          p_grade: string
+          p_memo_url: string
+          p_rubric_json?: Json
+          p_status: Database["public"]["Enums"]["assignment_status"]
+          p_student_ids?: string[]
+          p_subject_id: string
+          p_title: string
+          p_total_marks?: number
+        }
+        Returns: {
+          allow_late_submissions: boolean
+          allow_resubmissions: boolean
+          attachment_url: string | null
+          available_from: string | null
+          client_request_id: string | null
+          create_request_fingerprint: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          due_date: string | null
+          grade: string | null
+          id: string
+          memo_url: string | null
+          organization_id: string
+          revision: number
+          rubric_json: Json
+          status: Database["public"]["Enums"]["assignment_status"]
+          subject_id: string | null
+          targeted_distribution: boolean
+          title: string
+          total_marks: number | null
+          work_type: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "assignments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      save_assignment_marking_review: {
+        Args: {
+          p_action: string
+          p_expected_revision: number
+          p_feedback?: string
+          p_reason?: string
+          p_scores?: Json
+          p_submission_id: string
+        }
+        Returns: {
+          action: string
+          actor_profile_id: string
+          created_at: string
+          feedback: string | null
+          max_total: number | null
+          original_ai: Json | null
+          percentage: number | null
+          raw_total: number | null
+          reason: string | null
+          scores: Json | null
+          submission_id: string
+          submission_revision: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "assignment_marking_reviews"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       save_learning_activity_draft: {
         Args: { p_activity_id?: string; p_payload: Json }
         Returns: string
@@ -12227,6 +12541,8 @@ export type Database = {
           p_title: string
         }
         Returns: {
+          allow_late_submissions: boolean
+          allow_resubmissions: boolean
           attachment_url: string | null
           available_from: string | null
           client_request_id: string | null
@@ -12243,7 +12559,9 @@ export type Database = {
           rubric_json: Json
           status: Database["public"]["Enums"]["assignment_status"]
           subject_id: string | null
+          targeted_distribution: boolean
           title: string
+          total_marks: number | null
           work_type: string
         }
         SetofOptions: {

@@ -89,12 +89,12 @@ test('public magic links never create an uninvited Auth identity', () => {
 });
 
 test('admin invite stamps role in trusted app metadata without discarding provider fields', () => {
-  assert.match(adminInviteFunction, /const userMetadata = \{ full_name: input\.fullName \}/);
+  assert.match(adminInviteFunction, /const userMetadata = \{ full_name: [^\n]+input\.fullName \}/);
   assert.doesNotMatch(adminInviteFunction, /const userMetadata = \{[^}]*role/);
-  assert.match(adminInviteFunction, /existingAppMetadata = data\.user\?\.app_metadata \?\? \{\}/);
+  assert.match(adminInviteFunction, /\.\.\.\(authResult\.data\.user\?\.app_metadata \?\? \{\}\)/);
   assert.match(
     adminInviteFunction,
-    /updateUserById\(userId,[\s\S]*app_metadata:\s*\{[\s\S]*\.\.\.existingAppMetadata,[\s\S]*onboarding_role:\s*input\.role/,
+    /updateUserById\(userId,[\s\S]*app_metadata:\s*\{[\s\S]*\.\.\.\(authResult\.data\.user\?\.app_metadata \?\? \{\}\),[\s\S]*onboarding_role:\s*input\.role/,
   );
 });
 

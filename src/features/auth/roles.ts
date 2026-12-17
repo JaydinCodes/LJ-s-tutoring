@@ -12,6 +12,14 @@ const DASHBOARD_PATHS: Record<SupportedDashboardRole, string> = {
   student: '/dashboard/student',
 };
 
+const DASHBOARD_PREFIXES: Record<SupportedDashboardRole, string> = {
+  admin: '/dashboard/admin',
+  ngo_partner: '/dashboard/ngo',
+  parent: '/dashboard/parent',
+  tutor: '/dashboard/tutor',
+  student: '/dashboard/student',
+};
+
 export function normalizeUserRole(value: unknown): SupportedDashboardRole | null {
   if (typeof value !== 'string') {
     return null;
@@ -30,4 +38,14 @@ export function getDashboardPath(role?: UserRole | null) {
 
 export function formatRoleList(roles: readonly SupportedDashboardRole[]) {
   return roles.map((role) => role.replace('_', ' ')).join(', ');
+}
+
+export function getPostLoginPath(role?: UserRole | null, requestedPath?: string | null) {
+  const destination = getDashboardPath(role);
+  const normalized = normalizeUserRole(role);
+  if (!normalized || !requestedPath) return destination;
+
+  const prefix = DASHBOARD_PREFIXES[normalized];
+  const allowed = requestedPath === prefix || requestedPath.startsWith(`${prefix}/`);
+  return allowed ? requestedPath : destination;
 }

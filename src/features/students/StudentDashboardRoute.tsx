@@ -15,11 +15,11 @@ import { LearningTimeline, SubjectProgressBands, TodayOdyssey } from './StudentD
 import { normalizeStudentData, selectDueTasks } from './studentData';
 import { selectTodayBattlePlan, type BattlePlanItem } from './studentBattlePlan';
 import { selectDailyInsight } from './studentDailyInsight';
-import { useStudentDashboardQuery } from './studentQueries';
+import { useStudentAssignedTutorsQuery, useStudentDashboardQuery } from './studentQueries';
 import { useDueRetentionStep, useLearnerMasterySummary, useNextLearningStep } from '../learning/studentLearningQueries';
 import { daysUntil } from '../assignments/assignmentStatus';
 import { formatDate } from '../../lib/utils/format';
-import type { Assignment, AssignmentSubmission, StudentDashboardView, StudentProgress } from '../../types/lms';
+import type { Assignment, AssignmentSubmission, StudentAssignedTutor, StudentDashboardView, StudentProgress } from '../../types/lms';
 import type { LearnerMasterySummary } from '../learning/studentLearningRepository';
 
 const masteryLabels: Record<LearnerMasterySummary['state'], string> = {
@@ -31,7 +31,8 @@ const masteryLabels: Record<LearnerMasterySummary['state'], string> = {
 };
 
 export function StudentDashboardRoute() {
-  const { data, loading, error, refetching, reload } = useStudentDashboardQuery();
+  const { data, loading, error, refetching, reload } = useStudentDashboardQuery(true);
+  const assignedTutors = useStudentAssignedTutorsQuery();
   const nextStepQuery = useNextLearningStep();
   const retentionQuery = useDueRetentionStep();
   const masteryQuery = useLearnerMasterySummary();
@@ -89,7 +90,7 @@ export function StudentDashboardRoute() {
                 nextStep={nextStep}
               />
             </div>
-            <NextSessionCard data={data} />
+            <NextSessionCard data={data} tutors={assignedTutors.data ?? data.assignedTutors ?? []} />
           </section>
 
           {needsAttentionItem ? (
@@ -109,13 +110,12 @@ export function StudentDashboardRoute() {
   );
 }
 
-function NextSessionCard({ data }: { data: StudentDashboardView }) {
+function NextSessionCard({ data, tutors }: { data: StudentDashboardView; tutors: StudentAssignedTutor[] }) {
   const sessions = [...data.sessions]
     .filter((session) => session.date)
     .sort((left, right) => `${left.date}T${left.start_time || '00:00'}`.localeCompare(`${right.date}T${right.start_time || '00:00'}`));
   const now = Date.now();
   const nextSession = sessions.find((session) => new Date(`${session.date}T${session.start_time || '00:00'}`).getTime() >= now) || sessions[0];
-  const tutor = data.assignedTutors?.[0];
 
   return (
     <article className="student-session-card relative min-h-[20rem] overflow-hidden rounded-sheet border border-academy-gold/70 bg-[#fffbf2] p-6 shadow-[0_12px_30px_rgba(15,23,42,0.055)] dark:border-academy-gold/30 dark:bg-slate-900 sm:p-8 xl:col-span-5">
@@ -124,6 +124,7 @@ function NextSessionCard({ data }: { data: StudentDashboardView }) {
         <div>
           <h2 className="font-display text-2xl font-semibold text-academy-navy dark:text-white sm:text-3xl">Next tutoring session</h2>
           <span className="mt-3 block h-0.5 w-8 bg-academy-gold" aria-hidden="true" />
+          {tutors.length ? <p className="mt-3 text-sm text-academy-muted">Assigned {tutors.length === 1 ? 'tutor' : 'tutors'} · {tutors.map((tutor) => tutor.full_name).join(', ')}</p> : null}
         </div>
         {nextSession ? (
           <div className="mt-7 flex flex-1 flex-col justify-between gap-6">
@@ -134,7 +135,6 @@ function NextSessionCard({ data }: { data: StudentDashboardView }) {
               <div className="min-w-0 pt-1">
                 <p className="font-display text-2xl font-semibold text-academy-navy dark:text-white">{formatSessionDate(nextSession.date)} · {nextSession.start_time?.slice(0, 5)}</p>
                 <p className="mt-1 text-lg text-academy-muted">{nextSession.mode || 'Tutoring'}</p>
-                {tutor?.full_name ? <p className="mt-1 text-sm text-academy-muted">with {tutor.full_name}</p> : null}
               </div>
             </div>
             <Link className="academy-btn academy-btn-outline w-full rounded-xl border-academy-aegean bg-white/90 sm:w-fit sm:min-w-64" to="/dashboard/student/sessions">

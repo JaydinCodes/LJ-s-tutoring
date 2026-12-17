@@ -10,6 +10,7 @@ test('student temporary passwords are set by an admin and replaced before portal
   const adminFunction = read('supabase/functions/admin-invite-user/index.ts');
   const completionFunction = read('supabase/functions/complete-temporary-password/index.ts');
   const studentRoute = read('src/features/admin/AdminStudentsRoute.tsx');
+  const accountRoute = read('src/features/admin/AdminAccountManagementRoute.tsx');
   const passwordGate = read('src/features/auth/TemporaryPasswordGate.tsx');
   const protectedRoute = read('src/features/auth/ProtectedRoute.tsx');
 
@@ -18,7 +19,8 @@ test('student temporary passwords are set by an admin and replaced before portal
   assert.match(adminFunction, /email_confirm: true/);
   assert.match(studentRoute, /mode: 'create'/);
   assert.match(studentRoute, /Temporary password/);
-  assert.match(studentRoute, /Reset temporary password/);
+  assert.match(studentRoute, /mode: 'reset_student_password'/);
+  assert.match(accountRoute, /Temporary password/);
   assert.match(completionFunction, /user\.app_metadata\?\.require_password_change !== true/);
   assert.match(completionFunction, /require_password_change: false/);
   assert.match(completionFunction, /check_and_record_edge_function_rate_limit/);

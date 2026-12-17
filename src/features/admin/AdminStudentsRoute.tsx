@@ -742,18 +742,10 @@ export function AdminStudentsRoute() {
             <h2 className="font-display text-2xl font-semibold text-academy-navy dark:text-white">Student &amp; guardian directory</h2>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className={financePrimary}
-              onClick={() => {
-                setShowCreateStudent((open) => !open);
-                setShowCreateGuardian(false);
-                setFormError('');
-              }}
-            >
+            <Link className={financePrimary} to="/dashboard/admin/users">
               <UserPlus className="h-4 w-4" />
-              {showCreateStudent ? 'Close student form' : 'New student'}
-            </button>
+              Manage student accounts
+            </Link>
             <button
               type="button"
               className={financeSecondary}
@@ -1451,27 +1443,12 @@ export function AdminStudentsRoute() {
                           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/5">
                             <h3 className="flex items-center gap-2 text-sm font-semibold text-academy-navy dark:text-white">
                               <KeyRound className="h-4 w-4" />
-                              Student account sign-in &amp; recovery
+                              Account access
                             </h3>
-                            <div className="mt-3 flex flex-wrap items-end gap-3">
-                              <button type="button" className={financeSecondary} disabled={submitting} onClick={() => void handleResendInvite()}>
-                                Copy fresh student sign-in link
-                              </button>
-                              <form className="flex flex-1 flex-wrap items-end gap-2" onSubmit={(event) => void handleResetStudentPassword(event)}>
-                                <div className="min-w-52 flex-1">
-                                  <FormField label="Temporary password">
-                                    <TextInput
-                                      placeholder="Leave blank to auto-generate"
-                                      value={resetPasswordInput}
-                                      onChange={(e) => setResetPasswordInput(e.target.value)}
-                                    />
-                                  </FormField>
-                                </div>
-                                <button type="submit" className={financeSecondary} disabled={submitting}>
-                                  Reset temporary password
-                                </button>
-                              </form>
-                            </div>
+                            <p className="mt-1 text-sm text-academy-muted">Invitations, linking, suspension, activation and password reset emails are managed centrally.</p>
+                            <Link className={`${financeSecondary} mt-3 inline-flex`} to="/dashboard/admin/users">
+                              Manage this account
+                            </Link>
                           </div>
                         </div>
                       ) : null}
@@ -1599,8 +1576,8 @@ export function AdminStudentsRoute() {
 
                       {workspaceTab === 'tutors' ? (
                         <div className="space-y-5">
-                          {studentDetail.loading ? <LoadingState title="Loading tutor allocations" /> : null}
-                          {studentDetail.error ? <ErrorState title="Allocations unavailable" description={studentDetail.error} onRetry={() => void studentDetail.reload()} /> : null}
+                          {studentDetail.loading ? < LoadingState title="Loading tutor allocations" /> : null}
+                          {studentDetail.error ? < ErrorState title="Allocations unavailable" description={studentDetail.error} onRetry={() => void studentDetail.reload()} /> : null}
                           {studentDetail.data ? (
                             <>
                               <div className="flex items-center justify-between">

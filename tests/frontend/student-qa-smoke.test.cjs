@@ -24,14 +24,14 @@ test('student smoke routes are registered in the React router', () => {
 });
 
 test('assignment upload validation covers client type, size, preview, and API failure states', () => {
-  const upload = read('src', 'features', 'students', 'StudentDashboardComponents.tsx');
+  const upload = read('src', 'features', 'students', 'AssignmentUploadPanel.tsx');
+  const files = read('src', 'features', 'assignments', 'submissionFiles.ts');
   const uploadTest = read('tests', 'frontend', 'student-assignment-upload.test.cjs');
 
-  assert.ok(upload.includes("allowedMime = ['application/pdf', 'image/jpeg', 'image/png']"), 'upload must allow only PDF/JPG/PNG MIME types');
-  assert.ok(upload.includes("allowedExt = ['pdf', 'jpg', 'jpeg', 'png']"), 'upload must validate file extensions before API calls');
-  assert.ok(upload.includes('maxUploadBytes = 5 * 1024 * 1024'), 'upload must enforce the 5 MiB backend limit');
-  assert.ok(upload.includes('getClientFileError(file)'), 'upload must validate the selected file before submitting');
-  assert.ok(upload.includes('toast.error(nextError)'), 'upload failures must surface through toast feedback');
+  assert.match(files, /'application\/pdf': \['\.pdf'\]/);
+  assert.match(files, /SUBMISSION_FILE_BYTES = 5 \* 1024 \* 1024/);
+  assert.match(upload, /validateSubmissionFiles\(next\)/);
+  assert.match(upload, /<InlineFeedback>Upload failed/);
   assert.ok(upload.includes('URL.createObjectURL(file)'), 'image previews must be created before upload');
   assert.ok(uploadTest.includes('validates file type and size before the API call'), 'upload validation must have a regression test');
 });

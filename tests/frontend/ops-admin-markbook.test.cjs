@@ -16,14 +16,14 @@ test('OPS-05 admin results route is a Supabase-backed markbook', () => {
 
   assert.match(app, /AdminResultsRoute/);
   assert.match(app, /path="\/dashboard\/admin\/results"/);
-  assert.match(route, /Admin Markbook/);
+  assert.match(route, /title="Results"/);
   assert.match(route, /Results filters/);
   assert.match(route, /Class or cohort/);
   assert.match(route, /Assignment/);
-  assert.match(route, /Markbook table/);
+  assert.match(route, /aria-label="Markbook"/);
   assert.match(route, /markSubmission\(\{ submissionId: selectedRow\.id, expectedRevision: selectedRow\.revision, marksAwarded, feedback, status, rubricScoresJson, marksReleased, feedbackReleased \}\)/);
 
-  assert.match(repository, /from\('assignment_submissions'\)\.select\('\*'\)/);
+  assert.match(repository, /from\('assignment_submissions'\)\.select\('\*(?:, assignment_marking_reviews\(submission_id\))?'\)/);
   assert.match(repository, /from\('class_enrollments'\)\.select\('\*'\)\.eq\('status', 'active'\)/);
   assert.match(repository, /class_ids:/);
   assert.match(repository, /subject_name:/);

@@ -111,11 +111,25 @@ test('tutor management and payroll handles profiles, availability, custom rates,
   await page.getByLabel('Custom rate (ZAR/h)').fill('400.00');
   await page.getByRole('button', { name: 'Save allocation' }).click();
   await expect(page.getByText('Student allocation saved.')).toBeVisible();
-  await expect(page.getByText(/400,00\/h \(custom\)/)).toBeVisible();
+  const currentAllocation = page.getByRole('row', { name: /Local Supabase Learner/ })
+    .filter({ has: page.getByRole('button', { name: 'Deactivate' }) });
+  await expect(currentAllocation).toContainText(/400,00\/h \(custom\)/);
 
-  // 2. Seed an isolated past Monday week with 2 approved sessions (90m + 45m = 135m = 2.25h @ R400/h = R900.00)
-  const weekMonday = pastMonday(5 + Math.floor(Math.random() * 40));
-  const weekStart = isoDate(weekMonday);
+  // The payroll fixture books historical sessions, so date the active allocation
+  // to cover them even when a previous test archived and restored the learner.
+  const weekStart = isoDate(pastMonday(5 + Math.floor(Math.random() * 40)));
+  await page.goto('/dashboard/admin/allocations');
+  const editAllocation = page.getByRole('row')
+    .filter({ hasText: 'Local Supabase Learner' })
+    .filter({ hasText: 'Local Supabase Tutor' })
+    .getByRole('button', { name: 'Edit', exact: true });
+  await editAllocation.click();
+  const allocationDialog = page.getByRole('dialog', { name: 'Edit allocation' });
+  await allocationDialog.getByLabel('Start date').fill(weekStart);
+  await allocationDialog.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('Allocation updated.', { exact: true })).toBeVisible();
+
+  // 2. Approve 90 min and 45 min sessions in the same week (2.25h at R400/h).
   const { admin } = await seedPayrollWeekSessions(weekStart);
 
   // 3. Run payroll workflow: bonus (+100), deduction (-40), voided bonus (+50) -> net R960.00

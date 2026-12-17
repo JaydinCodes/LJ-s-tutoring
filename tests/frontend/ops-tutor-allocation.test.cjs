@@ -20,9 +20,9 @@ test('admin allocation workflow is routed and supports assign update deactivate'
   assert.match(shell, /to: '\/dashboard\/admin\/allocations'/);
   assert.match(route, /Assign student to tutor/);
   assert.match(route, /deactivateTutorStudentAllocation/);
-  assert.match(mutations, /from\('tutor_student_allocations'\)/);
-  assert.match(mutations, /\.upsert\(allocationPayload\(input\), \{ onConflict: 'tutor_id,student_id' \}\)/);
-  assert.match(mutations, /status: 'inactive'/);
+  assert.match(mutations, /callRpc\(requireSupabase\(\), 'admin_save_tutor_allocation'/);
+  assert.match(mutations, /p_expected_updated_at: previous\?\.updated_at/);
+  assert.match(mutations, /callRpc\(requireSupabase\(\), 'admin_remove_tutor_allocation'/);
   assert.match(repository, /from\('tutor_student_allocations'\)\.select\('\*'\)/);
 });
 

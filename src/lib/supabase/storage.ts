@@ -18,7 +18,7 @@ export async function resolveSignedUrls(
   client: SupabaseClient<Database>,
   bucket: string,
   paths: Array<string | null | undefined>,
-  options: { onFailure?: SignedUrlFailureMode } = {},
+  options: { onFailure?: SignedUrlFailureMode; expiresIn?: number } = {},
 ): Promise<Map<string, string>> {
   const onFailure = options.onFailure || 'throw';
   const uniquePaths = Array.from(new Set(paths.filter((path): path is string => typeof path === 'string' && path.length > 0 && !isAlreadyUrl(path))));
@@ -26,7 +26,7 @@ export async function resolveSignedUrls(
     return new Map();
   }
 
-  const result = await client.storage.from(bucket).createSignedUrls(uniquePaths, SIGNED_URL_EXPIRY_SECONDS);
+  const result = await client.storage.from(bucket).createSignedUrls(uniquePaths, options.expiresIn ?? SIGNED_URL_EXPIRY_SECONDS);
   if (result.error) {
     if (onFailure === 'omit') return new Map();
     throw result.error;

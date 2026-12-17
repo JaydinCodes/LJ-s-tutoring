@@ -40,23 +40,24 @@ test('LAUNCH-05 critical assignment and release RPCs write audit events', () => 
 test('LAUNCH-05 admin and tutor mutation surfaces record audit events', () => {
   const assignmentMutations = read('src', 'features', 'assignments', 'assignmentMutations.ts');
   const assignmentPublication = read('supabase', 'migrations', '20260809162718_transactional_assignment_publication.sql');
-  const allocationMutations = read('src', 'features', 'admin', 'allocationManagementMutations.ts');
+  const allocationMigration = read('supabase', 'migrations', '20261217120000_preserve_tutor_allocation_history.sql');
   const guardianMutations = read('src', 'features', 'admin', 'guardianMutations.ts');
   const rosterMutations = read('src', 'features', 'admin', 'rosterMutations.ts');
   const userRoute = read('src', 'features', 'admin', 'AdminUsersRoute.tsx');
   const classMutations = read('src', 'features', 'admin', 'classManagementMutations.ts');
 
-  for (const source of [allocationMutations, guardianMutations, rosterMutations, userRoute, classMutations]) {
+  for (const source of [guardianMutations, rosterMutations, userRoute, classMutations]) {
     assert.match(source, /recordAuditEvent/);
   }
 
-  // Assignment publishing is now a trusted database transaction; its audit
-  // records are deliberately not a later best-effort browser RPC.
+  // Assignment publishing and tutor allocation mutations now record audit events
+  // transactionally inside Postgres RPCs rather than via best-effort browser calls.
   assert.doesNotMatch(assignmentMutations, /recordAuditEvent/);
   assert.match(assignmentPublication, /assignment\.created|assignment\.published/);
   assert.match(assignmentPublication, /assignment\.updated/);
   assert.match(assignmentPublication, /assignment\.attachment_replaced/);
-  assert.match(allocationMutations, /tutor_student_allocation\.upserted/);
+  assert.match(allocationMigration, /tutor_student_allocation\.created/);
+  assert.match(allocationMigration, /tutor_student_allocation\.deactivated/);
   assert.match(guardianMutations, /guardian_access\.upserted/);
   assert.match(rosterMutations, /user_profile\.created/);
   assert.match(userRoute, /user\.invited/);

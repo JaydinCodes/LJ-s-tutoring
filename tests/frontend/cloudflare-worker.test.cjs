@@ -31,6 +31,11 @@ test('Cloudflare Worker marks CSP-nonce-bearing HTML as non-cacheable', async ()
     );
 
     assert.equal(response.headers.get('Cache-Control'), 'no-store, max-age=0');
+    const policy = response.headers.get('Content-Security-Policy').split('; ');
+    const preview = 'https://*.supabase.co/storage/v1/object/sign/assignment-submissions/';
+    assert.ok(policy.includes(`frame-src 'self' ${preview}`));
+    assert.ok(policy.includes(`img-src 'self' data: blob: ${preview}`));
+    assert.ok(policy.includes("frame-ancestors 'none'"));
   } finally {
     global.fetch = originalFetch;
     global.HTMLRewriter = originalHtmlRewriter;

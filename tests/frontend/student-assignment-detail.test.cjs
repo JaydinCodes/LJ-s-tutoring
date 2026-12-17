@@ -25,7 +25,7 @@ test('student assignment detail route is registered for dashboard and short stud
 test('assignment detail page shows instructions, due date, topic, status, feedback, and history', () => {
   const detail = read('src', 'features', 'students', 'StudentAssignmentDetailRoute.tsx');
 
-  for (const label of ['Instructions', 'Due date', 'Subject', 'Status', 'feedback', 'Submission History']) {
+  for (const label of ['Instructions', 'Due date', 'Subject', 'getAssignmentStatusLabel(status)', 'feedback', 'Submission History']) {
     assert.ok(detail.includes(label), `${label} must appear on the detail page`);
   }
 
@@ -44,10 +44,10 @@ test('assignment upload workflow lives on detail page and disables closed or arc
   const list = read('src', 'features', 'students', 'StudentAssignmentsRoute.tsx');
   const cards = read('src', 'features', 'students', 'StudentDashboardComponents.tsx');
 
-  assert.ok(detail.includes('Upload Work'), 'detail page must own the upload section');
+  assert.ok(detail.includes('Submit work'), 'detail page must own the upload section');
   assert.ok(detail.includes('<AssignmentUploadPanel assignment={assignment} submission={submission} disabled={uploadDisabled} />'), 'detail page must render upload controls');
-  assert.ok(detail.includes("status === 'archived' || status === 'closed'"), 'archived and closed lifecycle statuses must disable upload');
-  assert.ok(detail.includes("assignment.status === 'archived' || assignment.status === 'closed'"), 'raw archived and closed assignment statuses must disable upload');
+  assert.ok(detail.includes("assignment.status !== 'published'"), 'closed and archived assignments must disable upload');
+  assert.ok(detail.includes('assignment.allow_resubmissions === false'), 'the assignment resubmission setting must disable repeated uploads');
   assert.ok(detail.includes('Back to assignment list'), 'student must be able to return to assignment list');
   assert.ok(!list.includes('AssignmentUploadPanel'), 'list route must not render upload controls');
   assert.ok(!cards.includes('<AssignmentUploadPanel assignment={assignment} submission={submission}'), 'list cards must not embed upload controls');

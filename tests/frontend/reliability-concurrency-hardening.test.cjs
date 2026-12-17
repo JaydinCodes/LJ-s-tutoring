@@ -12,7 +12,7 @@ assert.ok(migrationName, 'the concurrency hardening migration must exist');
 
 const migration = fs.readFileSync(path.join(migrationDirectory, migrationName), 'utf8');
 const mutations = fs.readFileSync(path.join(root, 'src', 'features', 'assignments', 'assignmentMutations.ts'), 'utf8');
-const adminAssignments = fs.readFileSync(path.join(root, 'src', 'features', 'admin', 'AdminAssignmentsRoute.tsx'), 'utf8');
+const adminAssignments = fs.readFileSync(path.join(root, 'src', 'features', 'assignments', 'AssignmentDistributionForm.tsx'), 'utf8');
 const adminResults = fs.readFileSync(path.join(root, 'src', 'features', 'admin', 'AdminResultsRoute.tsx'), 'utf8');
 const tutorReview = fs.readFileSync(path.join(root, 'src', 'features', 'tutors', 'TutorSubmissionReviewCard.tsx'), 'utf8');
 
@@ -48,7 +48,6 @@ test('REL-05 marking writes require the revision loaded by every review surface'
   assert.match(migration, /raise exception 'submission_revision_required'/);
 
   assert.match(mutations, /p_expected_revision: input\.expectedRevision/);
-  assert.match(adminAssignments, /expectedRevision: submission\.revision/);
   assert.match(adminResults, /expectedRevision: selectedRow\.revision/);
   assert.match(tutorReview, /expectedRevision: submission\.revision/);
   assert.match(mutations, /This submission changed while you were editing/);

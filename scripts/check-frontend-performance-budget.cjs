@@ -124,8 +124,8 @@ const motion = read('src', 'components', 'dashboard', 'DashboardDesignSystem.tsx
 const docs = read('docs', 'performance', 'frontend-dashboard-budget.md');
 
 assert(queries.includes('DEFAULT_STUDENT_STALE_TIME_MS = 60_000'), 'student queries must define a dashboard stale-time budget');
-assert(queries.includes('refetchOnWindowFocus: false'), 'student queries must avoid focus-triggered dashboard refetches');
-assert(queries.includes('refetchOnReconnect: false'), 'student queries must avoid reconnect-triggered dashboard refetches');
+assert(queries.includes("refetchOnWindowFocus: refreshAssignments ? 'always' : false"), 'student queries must default to avoiding focus-triggered dashboard refetches');
+assert(queries.includes('refetchOnReconnect: refreshAssignments'), 'student queries must default to avoiding reconnect-triggered dashboard refetches');
 assert(queries.includes('exact: true'), 'assignment mutations must invalidate only the affected dashboard query');
 // NOTE: the old Fastify API bounded result-list queries (LIMIT 24/100). The
 // Supabase-native dashboard queries have no equivalent .limit() call -- a

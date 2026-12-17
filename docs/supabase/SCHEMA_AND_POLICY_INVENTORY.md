@@ -153,6 +153,14 @@ The ordered, immutable migrations below are the canonical database and RLS polic
 | `20261216500000_academic_progress_and_reports.sql` | `21e5455b4ec61af8c027c3d1babf8d64d665475c0d7c9b9eec1f754124098ac1` |
 | `20261216600000_admin_executive_dashboard.sql` | `3d62d1938d1f5c72456e945236f68fd040cc56f285e61e629e89cf6f5dafad84` |
 | `20261216700000_production_readiness_indexes.sql` | `03ffa48c5b4af133bc9c42e5a330d81f456144db2f6f895386f6499007adb879` |
+| `20261217120000_preserve_tutor_allocation_history.sql` | `6276b592b70fe1bf5781339ca9eee1167517cc54078254678c5f1eb38a3f1117` |
+| `20261217130000_central_account_management.sql` | `259d5c4ec592d2ecd6a075349701eba8004a226c552c5625c94d7c32cef01fbb` |
+| `20261217140000_assignment_distribution.sql` | `9165134df23acdbc13f311dbef4ff230e522af25a4bdc3c6736ba3ff876a95a2` |
+| `20261217150000_student_assignment_submissions.sql` | `1802a701f5eeece1ef6873c9d382d7e4a42422ec09db4fdc887771ee66492436` |
+| `20261217160000_math_marking_engine.sql` | `3cda592df77a2bd1aae1030e434aab79967b06d334f1c595484d8b25b3e82af4` |
+| `20261217170000_assignment_marking_reviews.sql` | `c037777f7cb2659c442b7a9bf8df0449a414cd6b1743a388e389547f0350bf31` |
+| `20261217171000_assignment_marking_review_queue.sql` | `cc3ce99a26417d0d7ff8fa5f0f7acb1728d6940b34623e0f31d417291610ef9f` |
+| `20261217172000_fix_assignment_review_policy.sql` | `bbf3e7bd43e59066f6def19142de3fcc8aff3476018a35849a6b25aa5739e24b` |
 
 ## Regeneration
 

@@ -15,7 +15,7 @@ export type AssignmentLifecycleStatus =
 
 export interface AssignmentStatusInput {
   assignment: Pick<Assignment, 'status' | 'due_date'>;
-  submission?: Pick<AssignmentSubmission, 'status' | 'submitted_at' | 'marks_awarded' | 'feedback' | 'marks_released' | 'feedback_released' | 'released_at'> | null;
+  submission?: Pick<AssignmentSubmission, 'status' | 'submitted_at' | 'is_late' | 'marks_awarded' | 'feedback' | 'marks_released' | 'feedback_released' | 'released_at'> | null;
   now?: Date;
 }
 
@@ -47,7 +47,10 @@ export function calculateAssignmentStatus({
   const assignmentStatus = String(assignment.status || '').toLowerCase();
   const submissionStatus = String(submission?.status || '').toLowerCase();
   const dueInDays = daysUntil(assignment.due_date, now);
-  const isOverdue = dueInDays !== null && dueInDays < 0;
+  const deadline = parseDate(assignment.due_date);
+  const submittedAt = parseDate(submission?.submitted_at);
+  const isLate = submission?.is_late ?? Boolean(deadline && submittedAt && submittedAt > deadline);
+  const isOverdue = deadline !== null && deadline < now;
 
   if (assignmentStatus === 'draft') {
     return 'draft';
@@ -56,7 +59,7 @@ export function calculateAssignmentStatus({
     return 'archived';
   }
   if (assignmentStatus === 'closed' || assignmentStatus === 'cancelled') {
-    return submission ? normalizeSubmissionStatus(submissionStatus, submission, dueInDays) : 'closed';
+    return submission ? normalizeSubmissionStatus(submissionStatus, submission, dueInDays, isLate) : 'closed';
   }
 
   if (!submission) {
@@ -66,13 +69,14 @@ export function calculateAssignmentStatus({
     return dueInDays !== null && dueInDays <= 3 ? 'due_soon' : 'not_started';
   }
 
-  return normalizeSubmissionStatus(submissionStatus, submission, dueInDays);
+  return normalizeSubmissionStatus(submissionStatus, submission, dueInDays, isLate);
 }
 
 function normalizeSubmissionStatus(
   submissionStatus: string,
   submission: Pick<AssignmentSubmission, 'marks_awarded' | 'feedback' | 'marks_released' | 'feedback_released' | 'released_at'>,
   dueInDays: number | null,
+  isLate: boolean,
 ): AssignmentLifecycleStatus {
   const isOverdue = dueInDays !== null && dueInDays < 0;
   const hasReleasedResult = Boolean(
@@ -98,9 +102,9 @@ function normalizeSubmissionStatus(
     return 'under_review';
   }
   if (submissionStatus === 'submitted') {
-    return isOverdue ? 'late_submitted' : 'under_review';
+    return isLate ? 'late_submitted' : 'under_review';
   }
-  return isOverdue ? 'late_submitted' : 'submitted';
+  return isLate ? 'late_submitted' : 'submitted';
 }
 
 export function getAssignmentStatusLabel(status: AssignmentLifecycleStatus) {

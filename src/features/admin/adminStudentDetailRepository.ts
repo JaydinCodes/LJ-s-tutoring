@@ -1,3 +1,4 @@
+import { withSubmissionPages } from '../assignments/submissionFiles';
 import { isE2EAuthMockEnabled } from '../../lib/e2e/mockAuth';
 import { getE2EAdminStudentDetail } from '../../lib/e2e/mockRoleData';
 import { requireSupabase } from '../../lib/supabase/client';
@@ -122,7 +123,7 @@ export async function loadAdminStudentDetail(studentId: string): Promise<AdminSt
   }
 
   const allocations = (allocationsResult.data || []) as TutorStudentAllocation[];
-  const submissions = (submissionsResult.data || []) as AssignmentSubmission[];
+  const submissions = (submissionsResult.data ?? []).map(withSubmissionPages) as AssignmentSubmission[];
   const assignments = (assignmentsResult.data || []) as Assignment[];
   const subjects = (subjectsResult.data || []) as Subject[];
   const tutors = (tutorsResult.data || []) as Tutor[];

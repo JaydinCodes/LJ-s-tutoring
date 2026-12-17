@@ -422,6 +422,7 @@ select throws_ok(
 -- Storage manifest must be callable only through trusted worker and should be
 -- empty for this fixture because no Storage objects were created.
 set local role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 select is(
   (
     select count(*)

@@ -68,21 +68,15 @@ const navigation = {
   ],
   tutor: [
     {
-      label: 'Teaching day',
-      items: [
-        { to: '/dashboard/tutor', label: 'Today', icon: LayoutDashboard },
-        { to: '/dashboard/tutor/risk', label: 'Learners', icon: UsersRound },
-        { to: '/dashboard/tutor/sessions', label: 'Teach', icon: Clock },
-        { to: '/dashboard/tutor/submissions', label: 'Assess', icon: ScrollText },
-        { to: '/dashboard/tutor/learning', label: 'Learning evidence', icon: Brain },
-        { to: '/dashboard/tutor/reports', label: 'Insights', icon: TrendingUp },
-      ],
+      label: 'Overview',
+      items: [{ to: '/dashboard/tutor', label: 'Today', icon: LayoutDashboard }],
     },
     {
-      label: 'Workspace',
+      label: 'Teaching',
       items: [
-        { to: '/dashboard/tutor/classes', label: 'Classes', icon: BookOpen },
-        { to: '/dashboard/tutor/assignments', label: 'Assignments', icon: Target },
+        { to: '/dashboard/tutor/assignments', label: 'Assignments', icon: ClipboardList },
+        { to: '/dashboard/tutor/submissions', label: 'AI Marking', icon: Sparkles },
+        { to: '/dashboard/tutor/results', label: 'Results', icon: Trophy },
       ],
     },
     {
@@ -117,18 +111,15 @@ const navigation = {
         { to: '/dashboard/admin/students', label: 'Learners & guardians', shortLabel: 'Learners', icon: GraduationCap },
         { to: '/dashboard/admin/tutors', label: 'Tutors', icon: UsersRound },
         { to: '/dashboard/admin/allocations', label: 'Allocations', icon: Target },
-        { to: '/dashboard/admin/users', label: 'Account access', icon: UserPlus },
+        { to: '/dashboard/admin/users', label: 'Accounts', icon: UserPlus },
       ],
     },
     {
       label: 'Teaching',
       items: [
-        { to: '/dashboard/admin/results', label: 'Learning quality', shortLabel: 'Teaching', icon: Brain },
-        { to: '/dashboard/admin/learning-content', label: 'Learning content', icon: BookOpen },
-        { to: '/dashboard/admin/assessments', label: 'Assessments', icon: ClipboardList },
-        { to: '/dashboard/admin/classes', label: 'Classes', icon: BookOpen },
-        { to: '/dashboard/admin/approvals', label: 'Session approvals', icon: ShieldCheck },
-        { to: '/dashboard/admin/ai-grading', label: 'AI grading', icon: Sparkles },
+        { to: '/dashboard/admin/assignments', label: 'Assignments', icon: ClipboardList },
+        { to: '/dashboard/admin/ai-grading', label: 'AI Marking', icon: Sparkles },
+        { to: '/dashboard/admin/results', label: 'Results', icon: Trophy },
       ],
     },
     {
@@ -170,8 +161,8 @@ export type DashboardIdentity = {
 
 const mobilePrimaryLabels: Partial<Record<DashboardSection, string[]>> = {
   student: ['Today', 'Assignments', 'Learning', 'Results'],
-  tutor: ['Today', 'Learners', 'Teach', 'Assess'],
-  admin: ['Today', 'Learners & guardians', 'Learning quality', 'Finance'],
+  tutor: ['Today', 'Assignments', 'AI Marking', 'Results'],
+  admin: ['Today', 'Learners & guardians', 'Assignments', 'Finance'],
 };
 
 function flattenNavigation(groups: DashboardNavGroup[]) {

@@ -8,13 +8,14 @@ import {
   getAssignmentStatusLabel,
 } from '../assignments/assignmentStatus';
 import { parseLearningAction } from '../assignments/learningEvidence';
-import { AssignmentUploadPanel } from './StudentDashboardComponents';
+import { AssignmentUploadPanel } from './AssignmentUploadPanel';
+import { submissionFileLinks } from '../assignments/submissionFiles';
 import { normalizeStudentData } from './studentData';
 import { useStudentDashboardQuery } from './studentQueries';
 
 export function StudentAssignmentDetailRoute() {
   const { assignmentId } = useParams();
-  const { data, loading, error, reload } = useStudentDashboardQuery();
+  const { data, loading, error, reload } = useStudentDashboardQuery(true);
   const studentData = data ? normalizeStudentData(data) : null;
   const assignment = assignmentId ? studentData?.assignmentsById.get(assignmentId) : null;
   const submission = assignmentId ? studentData?.submissionsByAssignmentId.get(assignmentId) : undefined;
@@ -41,7 +42,7 @@ export function StudentAssignmentDetailRoute() {
           <p className="mt-2 text-sm text-academy-muted">This assignment may have been removed or may not be assigned to you.</p>
         </div>
       ) : null}
-      {assignment ? <AssignmentDetailWorkspace assignment={assignment} submission={submission} submissionHistory={submissionHistory} /> : null}
+      {assignment ? <AssignmentDetailWorkspace key={assignment.id} assignment={assignment} submission={submission} submissionHistory={submissionHistory} /> : null}
     </PageShell>
   );
 }
@@ -57,13 +58,12 @@ function AssignmentDetailWorkspace({
 }) {
   const status = calculateAssignmentStatus({ assignment, submission });
   const dueDelta = daysUntil(assignment.due_date);
-  const uploadDisabled = status === 'archived' || status === 'closed' || assignment.status === 'archived' || assignment.status === 'closed';
+  const deadlinePassed = Boolean(assignment.due_date && Date.parse(assignment.due_date) < Date.now());
+  const uploadDisabled = assignment.status !== 'published' || (deadlinePassed && !assignment.allow_late_submissions)
+    || (Boolean(submission) && assignment.allow_resubmissions === false);
   const canShowMark = Boolean(submission?.marks_released) && submission?.marks_awarded != null;
   const canShowFeedback = Boolean(submission?.feedback_released) && Boolean(submission?.feedback);
   const learningAction = canShowFeedback ? parseLearningAction(submission?.rubric_scores_json) : null;
-  const isReturned = status === 'marked';
-  const stage = isReturned ? 4 : submission ? 3 : 1;
-  const stages = ['Assigned', 'In progress', 'Submitted', 'Returned'];
 
   return (
     <article className="min-w-0 text-sm text-academy-ink dark:text-slate-100">
@@ -74,24 +74,11 @@ function AssignmentDetailWorkspace({
         <p className="mt-1 text-academy-muted">{assignment.subject || 'Subject not listed'}</p>
       </div>
 
-      <ol aria-label="Assignment progress" className="mt-3 grid grid-cols-4 gap-1 text-center text-[0.7rem] sm:text-xs">
-        {stages.map((label, index) => (
-          <li
-            key={label}
-            aria-current={index + 1 === stage ? 'step' : undefined}
-            className={`border-b-[5px] pb-2 ${index + 1 <= stage ? 'border-academy-aegean text-academy-navy dark:text-sky-300' : 'border-[#ded8cb] text-academy-muted dark:border-white/20'}`}
-          >{label}</li>
-        ))}
-      </ol>
-
       <dl className="mt-5 grid grid-cols-[minmax(7rem,11rem)_minmax(0,1fr)] gap-x-3 gap-y-2 leading-6">
-        <dt className="font-semibold">Title</dt><dd>{assignment.title}</dd>
-        <dt className="font-semibold">Subject</dt><dd>{assignment.subject || 'Subject not listed'}</dd>
-        <dt className="font-semibold">Created</dt><dd>{formatDate(assignment.created_at)}</dd>
         <dt className="font-semibold">Due date</dt><dd>{formatDueDate(assignment.due_date, dueDelta)}</dd>
-        <dt className="font-semibold">Status</dt><dd>{getAssignmentStatusLabel(status)}</dd>
-        <dt className="font-semibold">Submitted Date</dt><dd>{submission?.submitted_at ? formatDate(submission.submitted_at) : 'Not submitted'}</dd>
-        <dt className="font-semibold">Grade</dt><dd className="font-semibold">{canShowMark ? `${submission?.marks_awarded}%` : 'Not released'}</dd>
+        {assignment.total_marks != null ? <><dt className="font-semibold">Total marks</dt><dd>{assignment.total_marks}</dd></> : null}
+        <dt className="font-semibold">Submitted</dt><dd>{submission?.submitted_at ? formatSubmissionTime(submission.submitted_at) : 'Not submitted'}{submission?.is_late ? ' · Late' : null}</dd>
+        {canShowMark ? <><dt className="font-semibold">Mark</dt><dd className="font-semibold">{submission?.marks_awarded}%</dd></> : null}
       </dl>
 
       <section aria-labelledby="instructions-heading" className="mt-7">
@@ -101,23 +88,22 @@ function AssignmentDetailWorkspace({
         </p>
       </section>
 
-      <section aria-labelledby="resources-heading" className="mt-7">
-        <h3 id="resources-heading" className="border-b border-[#d9d2c5] pb-2 text-base font-semibold text-academy-navy dark:border-white/20 dark:text-white">Additional resources for assignment</h3>
-        <div className="mt-3">
-          {assignment.attachment_url ? (
-            <a className="font-semibold text-academy-aegean underline hover:text-academy-navy dark:text-sky-300" href={assignment.attachment_url} target="_blank" rel="noreferrer">
-              Open attached worksheet or instructions
-            </a>
-          ) : <p className="text-academy-muted">No additional resources attached.</p>}
-        </div>
+      {assignment.attachment_url ? <a className="academy-btn academy-btn-outline mt-3 w-full sm:w-auto" href={paperDownloadUrl(assignment.attachment_url)} target="_blank" rel="noreferrer" download>Download question paper</a> : null}
+
+      <section aria-labelledby="upload-heading" className="mt-5 border-t border-[#d9d2c5] pt-4 dark:border-white/20">
+        <h3 id="upload-heading" className="text-base font-semibold text-academy-navy dark:text-white">Submit work</h3>
+        {uploadDisabled ? <p className="mt-2 text-academy-muted">
+          {assignment.status === 'published' && !deadlinePassed ? 'This assignment accepts one submission only.' : 'This assignment no longer accepts submissions.'}
+        </p> : deadlinePassed ? <p className="mt-2 text-amber-800 dark:text-amber-300">You can still submit. Your work will be marked late.</p> : null}
+        <AssignmentUploadPanel assignment={assignment} submission={submission} disabled={uploadDisabled} />
       </section>
 
       <section aria-labelledby="submitted-heading" className="mt-7">
         <h3 id="submitted-heading" className="border-b border-[#d9d2c5] pb-2 text-base font-semibold text-academy-navy dark:border-white/20 dark:text-white">Submitted Attachments</h3>
         {submission ? (
           <div className="mt-3 space-y-2">
-            <p className="font-medium">Submission received {submission.submitted_at ? formatDate(submission.submitted_at) : ''}</p>
-            {submission.file_url ? <a className="inline-block break-all font-semibold text-academy-aegean underline dark:text-sky-300" href={submission.file_url} target="_blank" rel="noreferrer">{submission.original_filename || 'Open submitted file'}</a> : null}
+            <p className="font-medium">Submission received {submission.submitted_at ? formatSubmissionTime(submission.submitted_at) : ''}</p>
+            <SubmittedFiles submission={submission} />
             {submission.text_answer ? <p className="whitespace-pre-wrap leading-6">{submission.text_answer}</p> : null}
           </div>
         ) : <p className="mt-3 text-academy-muted">No submission uploaded yet.</p>}
@@ -143,12 +129,6 @@ function AssignmentDetailWorkspace({
           <p className="mt-3 text-academy-muted">Your submission history will appear here after you submit work.</p>}
       </section>
 
-      <section aria-labelledby="upload-heading" className="mt-7 border-t border-[#d9d2c5] pt-5 dark:border-white/20">
-        <h3 id="upload-heading" className="text-base font-semibold text-academy-navy dark:text-white">Upload Work</h3>
-        <p className="mt-1 text-academy-muted">Accepted files: PDF, JPG, PNG, or a written response. Maximum file size: 5 MiB.</p>
-        {uploadDisabled ? <p className="mt-3 font-medium text-amber-800 dark:text-amber-300">This assignment is closed or archived, so uploads are disabled.</p> : null}
-        <AssignmentUploadPanel assignment={assignment} submission={submission} disabled={uploadDisabled} />
-      </section>
     </article>
   );
 }
@@ -163,7 +143,7 @@ function SubmissionHistory({ submissions, assignment }: { submissions: Assignmen
             <div>
               <p className="font-medium">Version {item.version_number || 1} · {item.submitted_at ? formatDate(item.submitted_at) : 'Date unavailable'}{item.is_latest ? ' · Latest version' : ''}</p>
               <p className="mt-1 text-academy-muted">{item.original_filename || (item.text_answer ? 'Written response' : 'Submission')}</p>
-              {item.file_url ? <a className="mt-1 inline-block font-medium text-academy-aegean underline dark:text-sky-300" href={item.file_url} target="_blank" rel="noreferrer">Open submitted file</a> : null}
+              <SubmittedFiles submission={item} />
             </div>
             <div className="text-right">
               <p>{getAssignmentStatusLabel(status)}</p>
@@ -176,6 +156,24 @@ function SubmissionHistory({ submissions, assignment }: { submissions: Assignmen
   );
 }
 
+function SubmittedFiles({ submission }: { submission: AssignmentSubmission }) {
+  const files = submissionFileLinks(submission);
+  return files.length ? <ul>{files.map((file) => <li key={file.href}>
+    <a className="inline-flex min-h-9 items-center break-all font-semibold text-academy-aegean underline dark:text-sky-300" href={file.href} target="_blank" rel="noreferrer">{file.name}</a>
+  </li>)}</ul> : null;
+}
+
+function formatSubmissionTime(timestamp: string) {
+  return new Intl.DateTimeFormat('en-ZA', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(timestamp));
+}
+
+function paperDownloadUrl(href: string) {
+  if (!href.includes('/storage/v1/object/sign/')) return href;
+  const url = new URL(href);
+  url.searchParams.set('download', '');
+  return url.toString();
+}
+
 function compareSubmissionVersions(left: AssignmentSubmission, right: AssignmentSubmission) {
   if (left.is_latest && !right.is_latest) return -1;
   if (!left.is_latest && right.is_latest) return 1;
@@ -186,8 +184,11 @@ function compareSubmissionVersions(left: AssignmentSubmission, right: Assignment
 
 function formatDueDate(value?: string | null, delta?: number | null) {
   if (!value) return 'Due date pending';
-  if (delta === 0) return `Today, ${formatDate(value)}`;
+  const deadline = new Date(value);
+  if (!Number.isFinite(deadline.getTime())) return 'Due date pending';
+  const dateAndTime = new Intl.DateTimeFormat('en-ZA', { dateStyle: 'medium', timeStyle: 'short' }).format(deadline);
+  if (delta === 0) return `Today, ${new Intl.DateTimeFormat('en-ZA', { timeStyle: 'short' }).format(deadline)}`;
   if (typeof delta === 'number' && delta < 0) return `${Math.abs(delta)} day${Math.abs(delta) === 1 ? '' : 's'} overdue`;
-  if (typeof delta === 'number') return `${formatDate(value)} (${delta} day${delta === 1 ? '' : 's'} left)`;
-  return formatDate(value);
+  if (typeof delta === 'number') return `${dateAndTime} (${delta} day${delta === 1 ? '' : 's'} left)`;
+  return dateAndTime;
 }

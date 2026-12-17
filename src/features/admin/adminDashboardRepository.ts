@@ -1,3 +1,4 @@
+import { withSubmissionPages } from '../assignments/submissionFiles';
 import { isE2EAuthMockEnabled } from '../../lib/e2e/mockAuth';
 import { getE2EAdminDashboard } from '../../lib/e2e/mockRoleData';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase/client';
@@ -56,7 +57,7 @@ async function loadFromSupabase(): Promise<AdminDashboardView | null> {
   const studentGuardians = (studentGuardiansResult.data || []) as StudentGuardian[];
   const tutors = (tutorsResult.data || []) as Tutor[];
   const assignments = (assignmentsResult.data || []) as Assignment[];
-  const submissions = (submissionsResult.data || []) as AssignmentSubmission[];
+  const submissions = (submissionsResult.data ?? []).map(withSubmissionPages) as AssignmentSubmission[];
   const sessionsResult = await supabase.from('sessions').select('id, tutor_id, student_id, date, start_time, end_time, status, topics_covered').order('date', { ascending: true }).order('start_time', { ascending: true }).limit(50);
   if (sessionsResult.error) {
     throw sessionsResult.error;

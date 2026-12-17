@@ -1,7 +1,8 @@
+import { withSubmissionPages } from '../assignments/submissionFiles';
 import { isE2EAuthMockEnabled } from '../../lib/e2e/mockAuth';
 import { getE2ETutorDashboard } from '../../lib/e2e/mockRoleData';
 import { requireSupabase } from '../../lib/supabase/client';
-import { resolveSignedUrls } from '../../lib/supabase/storage';
+import { resolveSignedUrls, signedStorageHref } from '../../lib/supabase/storage';
 import type { Assignment, AssignmentSubmission, ClassRecord, Profile, Tutor, TutorDashboardView, TutorStudentAllocation } from '../../types/lms';
 import { loadTutorAllocatedStudents, loadTutorSessions, type TutorSession } from './tutorOperationsRepository';
 
@@ -72,13 +73,14 @@ export async function loadTutorDashboard(): Promise<TutorDashboardView> {
   if (assignmentIds.length) {
     const submissionsResult = await client
       .from('assignment_submissions')
-      .select('*')
+      .select('*, assignment_marking_reviews(submission_id)')
+      .limit(1, { referencedTable: 'assignment_marking_reviews' })
       .in('assignment_id', assignmentIds)
       .order('submitted_at', { ascending: false });
     if (submissionsResult.error) {
       throw submissionsResult.error;
     }
-    submissions = (submissionsResult.data || []) as AssignmentSubmission[];
+    submissions = (submissionsResult.data ?? []).map(withSubmissionPages) as AssignmentSubmission[];
   }
 
   const assignmentTitleById = new Map(assignments.map((assignment) => [assignment.id, assignment.title]));
@@ -91,15 +93,20 @@ export async function loadTutorDashboard(): Promise<TutorDashboardView> {
   // assignment-submissions is a private bucket -- resolve the stored path to a
   // short-lived signed URL so the tutor can actually open the file (see
   // src/lib/supabase/storage.ts).
-  const submissionUrlByPath = await resolveSignedUrls(client, 'assignment-submissions', submissions.map((submission) => submission.file_url));
+  const submissionUrlByPath = await resolveSignedUrls(client, 'assignment-submissions', submissions.flatMap((submission) => [
+    submission.file_url, ...(submission.additional_files ?? []).map((file) => file.storage_key),
+  ]), { onFailure: 'omit', expiresIn: 300 });
   const enrichedSubmissions = submissions.map((submission) => ({
     ...submission,
     assignment_title: assignmentTitleById.get(submission.assignment_id),
     assignment_rubric: assignments.find((assignment) => assignment.id === submission.assignment_id)?.rubric_json || null,
     student_label: studentLabelById.get(submission.student_id),
-    file_url: (submission.file_url && submissionUrlByPath.get(submission.file_url)) || submission.file_url,
+    file_url: signedStorageHref(submission.file_url, submissionUrlByPath),
+    additional_files: (submission.additional_files ?? []).map((file) => ({
+      ...file, file_url: signedStorageHref(file.storage_key, submissionUrlByPath),
+    })),
   }));
-  const markingQueue = enrichedSubmissions.filter((submission) => isNeedsMarking(submission));
+  const markingQueue = enrichedSubmissions.filter((submission) => submission.is_latest !== false && submission.status === 'submitted');
   const sessionRows = normalizeTutorSessions(sessionsResult.sessions);
 
   return {

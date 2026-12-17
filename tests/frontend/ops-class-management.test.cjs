@@ -14,10 +14,8 @@ test('admin class management route supports create edit archive and enrollment w
   const mutations = read('src/features/admin/classManagementMutations.ts');
   const repository = read('src/features/admin/classManagementRepository.ts');
   const app = read('src/app/App.tsx');
-  const shell = read('src/components/dashboard/DashboardShell.tsx');
 
   assert.match(app, /path="\/dashboard\/admin\/classes"/);
-  assert.match(shell, /to: '\/dashboard\/admin\/classes'/);
   assert.match(route, /Create class or cohort/);
   assert.match(route, /assignStudentToClass/);
   assert.match(route, /removeStudentFromClass/);

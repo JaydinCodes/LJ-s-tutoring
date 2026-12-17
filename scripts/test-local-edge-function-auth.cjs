@@ -79,12 +79,13 @@ async function edge(baseUrl, anonKey, name, token, body) {
 }
 
 async function expectEdgeStatus(baseUrl, anonKey, name, token, body, expectedStatus, description) {
+  const expectedStatuses = Array.isArray(expectedStatus) ? expectedStatus : [expectedStatus];
   const deadline = Date.now() + 10_000;
   let result;
   do {
     try {
       result = await edge(baseUrl, anonKey, name, token, body);
-      if (result.status === expectedStatus) return;
+      if (expectedStatuses.includes(result.status)) return;
       if (result.status < 500) break;
     } catch (error) {
       result = { status: 'network error', body: error instanceof Error ? error.message : String(error) };
@@ -143,18 +144,32 @@ async function main() {
     const forgedServiceRole = forgedJwt({ role: 'service_role', exp: Math.floor(Date.now() / 1000) + 3600 });
     const expiredToken = forgedJwt({ sub: 'stale-user', role: 'authenticated', exp: 1 });
 
+    const fixtureId = '00000000-0000-4000-8000-000000000110';
+    const gatewayChecked = {
+      'grade-submission': {},
+      'odie-careers-chat-stream': {},
+      'refresh-stale-weekly-reports': {},
+      'admin-invite-user': { mode: 'list' },
+    };
+    // These handlers validate JSON before forwarding the bearer to
+    // PostgREST. Valid request shapes let the checks reach that boundary.
+    const databaseChecked = {
+      'admin-finance': { requestId: fixtureId, action: 'record_expense', input: {} },
+      'admin-invoicing': { requestId: fixtureId, action: 'save_draft', input: {} },
+      'admin-payroll-payslip': { invoiceId: fixtureId },
+      'progress-report-pdf': { reportId: fixtureId },
+    };
     for (const token of [forgedServiceRole, expiredToken]) {
-      for (const name of [
-        'grade-submission',
-        'odie-careers-chat-stream',
-        'refresh-stale-weekly-reports',
-        'admin-finance',
-        'admin-invoicing',
-        'admin-payroll-payslip',
-        'progress-report-pdf',
-      ]) {
-        const result = await edge(local.API_URL, local.ANON_KEY, name, token, {});
-        if (result.status !== 401) throw new Error(`${name} must reject forged or expired tokens; received ${result.status}`);
+      for (const [name, body] of Object.entries({ ...gatewayChecked, ...databaseChecked })) {
+        await expectEdgeStatus(
+          local.API_URL,
+          local.ANON_KEY,
+          name,
+          token,
+          body,
+          Object.hasOwn(databaseChecked, name) ? [401, 403] : 401,
+          'must reject forged or expired tokens',
+        );
       }
     }
 
@@ -166,6 +181,15 @@ async function main() {
       { requestId: '00000000-0000-4000-8000-000000000111', action: 'record_expense', input: { amount: 100 } },
       403,
       'must reject a student JWT calling admin finance mutations',
+    );
+    await expectEdgeStatus(
+      local.API_URL,
+      local.ANON_KEY,
+      'admin-invite-user',
+      studentToken,
+      { mode: 'list' },
+      403,
+      'must reject a student JWT requesting the account directory',
     );
     await expectEdgeStatus(
       local.API_URL,

@@ -1,5 +1,5 @@
 import { requireSupabase } from '../../lib/supabase/client';
-import type { Profile, Student, Tutor, TutorStudentAllocation } from '../../types/lms';
+import type { TutorStudentAllocation } from '../../types/lms';
 
 export type AdminTutorStudentAllocation = TutorStudentAllocation & {
   tutor_name?: string;
@@ -8,7 +8,6 @@ export type AdminTutorStudentAllocation = TutorStudentAllocation & {
   student_name?: string;
   student_email?: string;
   student_grade?: string | null;
-  student_school?: string | null;
   subject_name?: string | null;
 };
 
@@ -18,76 +17,58 @@ export type AdminSubjectOption = {
   grade: string | null;
 };
 
-export type AdminAllocationManagementView = {
-  allocations: AdminTutorStudentAllocation[];
-  students: Array<Student & { full_name?: string; email?: string }>;
-  tutors: Array<Tutor & { full_name?: string; email?: string }>;
-  subjects: AdminSubjectOption[];
-};
+const pageSize = 250;
 
-export async function loadAdminAllocationManagement(): Promise<AdminAllocationManagementView> {
+async function loadPages<T>(fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>) {
+  const rows: T[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await fetchPage(from, from + pageSize - 1);
+    if (error) throw error;
+    rows.push(...(data ?? []));
+    if (!data || data.length < pageSize) return rows;
+  }
+}
+
+export type AdminAllocationManagementView = Awaited<ReturnType<typeof loadAdminAllocationManagement>>;
+
+export async function loadAdminAllocationManagement() {
   const client = requireSupabase();
-  const [allocationsResult, studentsResult, tutorsResult, subjectsResult] = await Promise.all([
-    client.from('tutor_student_allocations').select('*').order('created_at', { ascending: false }),
-    client.from('students').select('*').order('created_at', { ascending: false }),
-    client.from('tutors').select('*').order('created_at', { ascending: false }),
-    client.from('subjects').select('id, name, grade').order('name').order('grade'),
+  const [allocations, students, tutors, subjects] = await Promise.all([
+    loadPages((from, to) => client.from('tutor_student_allocations').select('*')
+      .order('created_at', { ascending: false }).order('id').range(from, to)),
+    loadPages((from, to) => client.from('students')
+      .select('id, grade, status, profiles!students_profile_id_fkey(full_name, email)')
+      .order('id').range(from, to)),
+    loadPages((from, to) => client.from('tutors')
+      .select('id, status, approval_status, hourly_rate, profiles!tutors_profile_id_fkey(full_name, email), tutor_vetting_records(status, expires_at)')
+      .order('id').range(from, to)),
+    loadPages((from, to) => client.from('subjects').select('id, name, grade').order('name').order('grade').order('id').range(from, to)),
   ]);
-
-  for (const result of [allocationsResult, studentsResult, tutorsResult, subjectsResult]) {
-    if (result.error) {
-      throw result.error;
-    }
-  }
-
-  const allocations = (allocationsResult.data || []) as TutorStudentAllocation[];
-  const students = (studentsResult.data || []) as Student[];
-  const tutors = (tutorsResult.data || []) as Tutor[];
-  const subjects = (subjectsResult.data || []) as AdminSubjectOption[];
   const subjectById = new Map(subjects.map((subject) => [subject.id, subject]));
-  const profileIds = Array.from(new Set([
-    ...students.map((student) => student.profile_id),
-    ...tutors.map((tutor) => tutor.profile_id),
-  ].filter(Boolean)));
-  const profilesResult = profileIds.length
-    ? await client.from('profiles').select('*').in('id', profileIds)
-    : { data: [], error: null };
-  if (profilesResult.error) {
-    throw profilesResult.error;
-  }
-
-  const profiles = (profilesResult.data || []) as Profile[];
-  const profileById = new Map(profiles.map((profile) => [profile.id, profile]));
   const studentById = new Map(students.map((student) => [student.id, student]));
   const tutorById = new Map(tutors.map((tutor) => [tutor.id, tutor]));
 
   return {
-    allocations: allocations.map((allocation) => {
+    allocations: allocations.map((allocation): AdminTutorStudentAllocation => {
       const student = studentById.get(allocation.student_id);
       const tutor = tutorById.get(allocation.tutor_id);
-      const studentProfile = student ? profileById.get(student.profile_id) : undefined;
-      const tutorProfile = tutor ? profileById.get(tutor.profile_id) : undefined;
       return {
         ...allocation,
-        tutor_name: tutorProfile?.full_name,
-        tutor_email: tutorProfile?.email,
+        tutor_name: tutor?.profiles?.full_name,
+        tutor_email: tutor?.profiles?.email,
         tutor_hourly_rate: tutor?.hourly_rate ?? null,
-        student_name: studentProfile?.full_name,
-        student_email: studentProfile?.email,
+        student_name: student?.profiles?.full_name,
+        student_email: student?.profiles?.email,
         student_grade: student?.grade,
-        student_school: student?.school,
         subject_name: allocation.subject_id ? subjectById.get(allocation.subject_id)?.name ?? null : null,
       };
     }),
-    students: students.map((student) => ({
-      ...student,
-      full_name: profileById.get(student.profile_id)?.full_name,
-      email: profileById.get(student.profile_id)?.email,
-    })),
-    tutors: tutors.map((tutor) => ({
+    students: students.map(({ profiles, ...student }) => ({ ...student, ...profiles })),
+    tutors: tutors.map(({ profiles, tutor_vetting_records: vetting, ...tutor }) => ({
       ...tutor,
-      full_name: profileById.get(tutor.profile_id)?.full_name,
-      email: profileById.get(tutor.profile_id)?.email,
+      ...profiles,
+      eligible: tutor.status === 'active' && tutor.approval_status === 'approved'
+        && vetting?.status === 'approved' && vetting.expires_at != null && Date.parse(vetting.expires_at) > Date.now(),
     })),
     subjects,
   };

@@ -92,7 +92,7 @@ test('assignment submission writes use RPC for versioning and marking', () => {
   assert.match(mutations, /rpc\('submit_assignment_submission'/);
   assert.match(mutations, /rpc\('mark_assignment_submission'/);
   assert.match(mutations, /rpc\('create_assignment_draft'/);
-  assert.match(mutations, /rpc\('finalize_assignment_publication'/);
+  assert.match(mutations, /rpc\('save_assignment_distribution'/);
   assert.doesNotMatch(mutations, /rpc\('create_assignment'\)/);
   assert.doesNotMatch(mutations, /rpc\('update_assignment'\)/);
   assert.doesNotMatch(mutations, /\.from\('assignments'\)[\s\S]*?\.insert\(/);
@@ -154,11 +154,15 @@ test('tutors can target only their allocated learners with individual assignment
     'utf8',
   );
   const assignmentForm = fs.readFileSync(
-    path.resolve(__dirname, '..', '..', 'src', 'features', 'admin', 'AdminAssignmentsRoute.tsx'),
+    path.resolve(__dirname, '..', '..', 'src', 'features', 'assignments', 'AssignmentDistributionForm.tsx'),
     'utf8',
   );
   const mutations = fs.readFileSync(
     path.resolve(__dirname, '..', '..', 'src', 'features', 'assignments', 'assignmentMutations.ts'),
+    'utf8',
+  );
+  const distribution = fs.readFileSync(
+    path.resolve(__dirname, '..', '..', 'supabase', 'migrations', '20261217140000_assignment_distribution.sql'),
     'utf8',
   );
 
@@ -166,14 +170,13 @@ test('tutors can target only their allocated learners with individual assignment
   assert.match(tutorAssignmentTargetMigration, /tutor_student_allocations tsa/);
   assert.match(tutorAssignmentTargetMigration, /tsa\.status = 'active'::public\.record_status/);
   assert.match(tutorAssignmentTargetMigration, /tutors_cannot_assign_to_classes/);
-  assert.match(tutorAssignments, /loadTutorAllocatedStudents/);
-  assert.match(assignmentForm, /Assign to specific learners/);
-  assert.match(mutations, /rpc\('set_assignment_targets'/);
-  assert.match(mutations, /p_student_ids: input\.studentIds/);
+  assert.match(tutorAssignments, /AssignmentWorkspace role="tutor"/);
+  assert.match(assignmentForm, /Recipients/);
+  assert.match(mutations, /rpc\('save_assignment_distribution'/);
+  assert.match(distribution, /perform public\.set_assignment_targets\(v_assignment\.id, v_class_ids, p_student_ids\)/);
   assert.match(tutorAssignmentTargetGradeMigration, /assignment_target_grade_mismatch/);
   assert.match(tutorAssignmentTargetGradeMigration, /s\.grade is distinct from v_assignment\.grade/);
-  assert.match(assignmentForm, /eligibleStudents/);
-  assert.match(assignmentForm, /Choose a grade first/);
+  assert.match(assignmentForm, /learner\.organization_id === organizationId && learner\.grade === grade/);
 });
 
 test('students cannot update review fields directly through submission policies', () => {

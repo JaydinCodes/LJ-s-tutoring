@@ -2,7 +2,9 @@ import { isE2EAuthMockEnabled } from '../../lib/e2e/mockAuth';
 import { markE2ESubmission, submitE2EAssignment } from '../../lib/e2e/mockRoleData';
 import { captureAppError } from '../../lib/monitoring/errorReporting';
 import { requireSupabase } from '../../lib/supabase/client';
-import type { Assignment, AssignmentStatus, AssignmentSubmission, Profile, Student, Subject } from '../../types/lms';
+import { assignmentDocuments, assignmentDocumentType, type AssignmentDocument } from './assignmentDocuments';
+import { SUBMISSION_ANSWER_LIMIT, validateSubmissionFiles } from './submissionFiles';
+import type { Assignment, AssignmentStatus, AssignmentSubmission, AssignmentSubmissionPage, Profile, Student, Subject } from '../../types/lms';
 
 export interface CreateAssignmentInput {
   title: string;
@@ -12,6 +14,10 @@ export interface CreateAssignmentInput {
   curriculum?: string;
   dueDate?: string;
   attachment?: File | null;
+  memorandum?: File | null;
+  totalMarks?: number;
+  allowResubmissions?: boolean;
+  allowLateSubmissions?: boolean;
   rubricJson?: string;
   organizationId?: string;
   studentIds?: string[];
@@ -23,6 +29,7 @@ export interface SubmitAssignmentInput {
   submissionId: string;
   textAnswer?: string;
   file?: File | null;
+  files?: File[];
 }
 
 export interface SubmitAssignmentResult {
@@ -46,6 +53,12 @@ export interface UpdateAssignmentInput {
   dueDate?: string;
   status: AssignmentStatus;
   attachment?: File | null;
+  memorandum?: File | null;
+  removeMemorandum?: boolean;
+  totalMarks?: number;
+  allowResubmissions?: boolean;
+  allowLateSubmissions?: boolean;
+  studentIds?: string[];
   rubricJson?: string;
 }
 
@@ -86,6 +99,7 @@ type SubmissionAttemptLedgerEntry = {
   sizeBytes: number | null;
   contentSha256: string | null;
   textAnswerSha256: string | null;
+  additionalFiles?: AssignmentSubmissionPage[];
   createdAt: string;
 };
 
@@ -114,6 +128,7 @@ type BeginSubmissionAttemptRpcArgs = {
   p_content_sha256: string | null;
   p_text_answer: string | null;
   p_text_answer_sha256: string | null;
+  p_additional_files?: AssignmentSubmissionPage[];
 };
 
 const SUBMISSION_ATTEMPT_LEDGER_PREFIX = 'odysseus:submission-attempt:v1';
@@ -254,11 +269,21 @@ async function getAssignmentCreateAttempt(
 }
 
 function sameSubmissionPayload(left: SubmissionAttemptLedgerEntry, right: SubmissionAttemptLedgerEntry) {
+  const leftPages = left.additionalFiles ?? [];
+  const rightPages = right.additionalFiles ?? [];
   return left.contentSha256 === right.contentSha256
     && left.textAnswerSha256 === right.textAnswerSha256
     && left.originalFilename === right.originalFilename
     && left.mimeType === right.mimeType
-    && left.sizeBytes === right.sizeBytes;
+    && left.sizeBytes === right.sizeBytes
+    && leftPages.length === rightPages.length
+    && leftPages.every((page, index) => {
+      const next = rightPages[index];
+      return page.storage_key.split('/').slice(-2).join('/') === next.storage_key.split('/').slice(-2).join('/')
+        && page.original_filename === next.original_filename
+        && page.mime_type === next.mime_type
+        && page.size_bytes === next.size_bytes;
+    });
 }
 
 function submissionAttemptRpcArgs(entry: SubmissionAttemptLedgerEntry, textAnswer: string | null): SubmissionAttemptRpcArgs {
@@ -280,6 +305,10 @@ function mutationError(error: unknown, fallback: string) {
     : typeof error === 'object' && error !== null && 'message' in error
       ? String(error.message)
       : '';
+  if (message.includes('assignment_resubmissions_disabled')) return new Error('This assignment accepts one submission only.');
+  if (message.includes('assignment_not_open_for_submission')) return new Error('This assignment no longer accepts submissions.');
+  if (message.includes('submission_file_not_found')) return new Error('Some files did not finish uploading. Retry with the same files.');
+  if (message.includes('submission_attempt_expired')) return new Error('This upload expired. Select your files again to start a new submission.');
   if (message.includes('submission_revision_conflict') || message.includes('submission_revision_required')) {
     return new Error('This submission changed while you were editing. Reload it before saving your review.');
   }
@@ -291,6 +320,20 @@ function mutationError(error: unknown, fallback: string) {
   }
   if (message.includes('assignment_create_request_id_required')) {
     return new Error('Assignment creation needs the latest app version. Reload and try again.');
+  }
+  const assignmentErrors = new Map([
+    ['assignment_target_not_allocated_to_tutor', 'One or more learners are no longer allocated to you. Reopen the assignment and review its recipients.'],
+    ['assignment_target_organization_forbidden', 'All recipients must belong to the assignment’s organisation.'],
+    ['assignment_target_grade_mismatch', 'All recipients must be in the assignment’s grade.'],
+    ['assignment_recipients_required_for_grade_change', 'Choose recipients in the new grade before saving.'],
+    ['assignment_recipients_required', 'Choose at least one recipient before publishing.'],
+    ['assignment_recipients_invalid', 'Choose up to 250 active learners.'],
+    ['assignment_publication_details_required', 'Add a subject, instructions, deadline and total marks before publishing.'],
+    ['assignment_deadline_must_be_future', 'Choose a deadline in the future.'],
+    ['assignment_rubric_total_mismatch', 'Total marks must match the existing rubric.'],
+  ]);
+  for (const [code, description] of assignmentErrors) {
+    if (message.includes(code)) return new Error(description);
   }
   if (message) {
     return error instanceof Error ? error : new Error(message);
@@ -387,13 +430,14 @@ async function beginSubmissionAttempt(
     p_content_sha256: entry.contentSha256,
     p_text_answer: textAnswer,
     p_text_answer_sha256: entry.textAnswerSha256,
+    p_additional_files: entry.additionalFiles,
   };
   const begun = await (client as unknown as {
     rpc: (
-      name: 'begin_assignment_submission_attempt',
+      name: 'begin_assignment_submission_pages',
       rpcArgs: BeginSubmissionAttemptRpcArgs,
     ) => Promise<{ data: SubmitAssignmentRpcResult[] | SubmitAssignmentRpcResult | null; error: Error | null }>;
-  }).rpc('begin_assignment_submission_attempt', args);
+  }).rpc('begin_assignment_submission_pages', args);
   if (begun.error) {
     throw mutationError(begun.error, 'Could not reserve this submission attempt.');
   }
@@ -504,31 +548,6 @@ function safeFileName(file: File) {
   return file.name.replace(/[^a-zA-Z0-9._-]/g, '-').slice(0, 120);
 }
 
-const MAX_SUBMISSION_FILE_BYTES = 5 * 1024 * 1024;
-const SUBMISSION_FILE_TYPES: Record<string, string[]> = {
-  'application/pdf': ['pdf'],
-  'image/jpeg': ['jpg', 'jpeg'],
-  'image/png': ['png'],
-  'image/webp': ['webp'],
-  'text/plain': ['txt'],
-  'text/markdown': ['md', 'markdown'],
-  'text/csv': ['csv'],
-  'application/json': ['json'],
-  'application/xml': ['xml'],
-  'text/xml': ['xml'],
-};
-
-function validateSubmissionFile(file: File) {
-  const extension = file.name.split('.').pop()?.toLowerCase() || '';
-  const mimeType = file.type.split(';')[0].toLowerCase();
-  if (!mimeType || !SUBMISSION_FILE_TYPES[mimeType]?.includes(extension)) {
-    throw new Error('Use a PDF, JPG, PNG, WebP, TXT, Markdown, CSV, JSON, or XML file with a matching file extension.');
-  }
-  if (file.size < 1 || file.size > MAX_SUBMISSION_FILE_BYTES) {
-    throw new Error('Submission files must be between 1 byte and 5 MiB.');
-  }
-}
-
 export function createSubmissionAttemptId() {
   if (globalThis.crypto?.randomUUID) {
     return globalThis.crypto.randomUUID();
@@ -572,11 +591,15 @@ type AssignmentFinalizePayload = {
   p_memo_url: string | null;
   p_expected_revision: number;
   p_rubric_json: unknown;
+  p_total_marks?: number;
+  p_allow_resubmissions?: boolean;
+  p_allow_late_submissions?: boolean;
+  p_student_ids?: string[];
 };
 
 type AssignmentPublishClient = {
   rpc: (
-    name: 'create_assignment_draft' | 'finalize_assignment_publication' | 'discard_assignment_staged_assets',
+    name: 'create_assignment_draft' | 'save_assignment_distribution',
     args: Record<string, unknown>,
   ) => Promise<{ data: unknown; error: Error | null }>;
 };
@@ -612,54 +635,66 @@ function sameTimestamp(left: string | null | undefined, right: string | null): b
   return Date.parse(left) === Date.parse(right);
 }
 
-function assignmentAssetPath(assignmentId: string, uploadId: string, label: 'attachment', file: File) {
-  return `${assignmentId}/staging/${uploadId}/${label}-${safeFileName(file)}`;
-}
+type StagedAssignmentAsset = { kind: AssignmentDocument; path: string };
 
-async function uploadAssignmentAsset(
+async function stageAssignmentDocument(
   client: ReturnType<typeof requireSupabase>,
-  bucket: 'assignment-files',
-  path: string,
+  assignmentId: string,
+  kind: AssignmentDocument,
   file: File,
+  staged: StagedAssignmentAsset[],
 ) {
-  const uploaded = await client.storage.from(bucket).upload(path, file, {
+  const document = assignmentDocuments[kind];
+  const path = `${assignmentId}/staging/${createSubmissionAttemptId()}/${document.prefix}-${safeFileName(file)}`;
+  // Remember the path before the request in case storage accepts the upload but the response is lost.
+  staged.push({ kind, path });
+  const uploaded = await client.storage.from(document.bucket).upload(path, file, {
     upsert: false,
-    contentType: file.type || undefined,
+    contentType: assignmentDocumentType(file, kind),
   });
-  if (uploaded.error) {
-    throw uploaded.error;
-  }
-  if (uploaded.data.path !== path) {
-    throw new Error('Assignment asset upload returned an unexpected storage path.');
-  }
-  return uploaded.data.path;
+  if (uploaded.error) throw uploaded.error;
+  if (uploaded.data.path !== path) throw new Error('Upload returned an unexpected storage path.');
+  return path;
 }
 
 async function discardStagedAssignmentAssets(
   client: ReturnType<typeof requireSupabase>,
   assignmentId: string,
-  attachmentPath: string | null,
+  staged: StagedAssignmentAsset[],
 ) {
-  const discarded = await (client as unknown as AssignmentPublishClient).rpc('discard_assignment_staged_assets', {
-    p_assignment_id: assignmentId,
-    p_attachment_url: attachmentPath,
-    p_memo_url: null,
-  });
-  if (discarded.error) {
-    captureAssignmentError('assignment.staged_asset_cleanup_failed', discarded.error, { assignment_id: assignmentId });
+  await Promise.all(staged.map(async ({ kind, path }) => {
+    try {
+      // RLS allows removal only while the object has no assignment or grading reference.
+      const { error } = await client.storage.from(assignmentDocuments[kind].bucket).remove([path]);
+      if (error) throw error;
+    } catch (error) {
+      captureAssignmentError('assignment.staged_asset_cleanup_failed', error, { assignment_id: assignmentId });
+    }
+  }));
+}
+
+function validateAssignmentDocuments(input: Pick<CreateAssignmentInput, 'attachment' | 'memorandum' | 'totalMarks'>) {
+  if (input.totalMarks != null && (!Number.isInteger(input.totalMarks) || input.totalMarks < 1 || input.totalMarks > 1000)) {
+    throw new Error('Total marks must be a whole number between 1 and 1000.');
   }
+  if (input.attachment) assignmentDocumentType(input.attachment, 'paper');
+  if (input.memorandum) assignmentDocumentType(input.memorandum, 'marking');
 }
 
 async function confirmAssignmentFinalization(
   client: ReturnType<typeof requireSupabase>,
   payload: AssignmentFinalizePayload,
 ) {
-  const confirmed = await client.from('assignments').select('*').eq('id', payload.p_assignment_id).maybeSingle();
-  if (confirmed.error || !confirmed.data) {
+  const confirmed = await client.rpc('get_assignment_distribution_library', { p_assignment_id: payload.p_assignment_id }).maybeSingle();
+  if (confirmed.error || !confirmed.data) return null;
+  const assignment = confirmed.data.assignment as Assignment;
+  if (payload.p_student_ids && canonicalJson([...confirmed.data.student_ids].sort()) !== canonicalJson([...new Set(payload.p_student_ids)].sort())) {
     return null;
   }
-  const assignment = confirmed.data as Assignment;
-  return assignment.status === payload.p_status
+  return (payload.p_total_marks === undefined || assignment.total_marks === payload.p_total_marks)
+    && (payload.p_allow_resubmissions == null || assignment.allow_resubmissions === payload.p_allow_resubmissions)
+    && (payload.p_allow_late_submissions == null || assignment.allow_late_submissions === payload.p_allow_late_submissions)
+    && assignment.status === payload.p_status
     && assignment.attachment_url === payload.p_attachment_url
     && assignment.memo_url === payload.p_memo_url
     && assignment.title === payload.p_title
@@ -684,124 +719,86 @@ export async function createAssignment(input: CreateAssignmentInput) {
 
   const title = input.title.trim();
   const grade = input.grade.trim();
-  if (!title) {
-    throw new Error('Assignment title is required.');
+  if (!title || !input.subjectName.trim() || !grade) {
+    throw new Error('Enter the assignment title, subject and grade.');
   }
-  if (!input.subjectName.trim()) {
-    throw new Error('Subject is required.');
-  }
-  if (!grade) {
-    throw new Error('Grade is required.');
-  }
-
+  validateAssignmentDocuments(input);
   const rubricJson = parseJsonField(input.rubricJson, [], 'Rubric');
   const subject = await findOrCreateSubject(input);
+  const description = input.description?.trim() || null;
+  const dueDate = input.dueDate ? new Date(input.dueDate).toISOString() : null;
+  const status = input.publish === false ? 'draft' : 'published';
+  const studentIds = input.studentIds === undefined ? undefined : [...new Set(input.studentIds)].sort();
+  const [paperHash, memoHash] = await Promise.all([
+    input.attachment ? sha256Hex(input.attachment) : null,
+    input.memorandum ? sha256Hex(input.memorandum) : null,
+  ]);
   const createAttempt = await getAssignmentCreateAttempt(profile.id, {
     organizationId: input.organizationId ?? null,
-    title,
-    description: input.description?.trim() || null,
-    subjectId: subject.id,
-    grade,
-    dueDate: input.dueDate ? new Date(input.dueDate).toISOString() : null,
-    rubricJson,
+    title, description, subjectId: subject.id, grade, dueDate, rubricJson, status,
+    totalMarks: input.totalMarks, studentIds, paperHash, memoHash,
+    allowResubmissions: input.allowResubmissions, allowLateSubmissions: input.allowLateSubmissions,
   });
   const drafted = await (client as unknown as AssignmentPublishClient).rpc('create_assignment_draft', {
     p_organization_id: input.organizationId ?? null,
     p_title: title,
-    p_description: input.description?.trim() || null,
+    p_description: description,
     p_subject_id: subject.id,
     p_grade: grade,
-    p_due_date: input.dueDate ? new Date(input.dueDate).toISOString() : null,
+    p_due_date: dueDate,
     p_rubric_json: rubricJson,
     p_client_request_id: createAttempt.requestId,
   });
-
   if (drafted.error) {
-    captureAssignmentError('assignment.draft_create_failed', drafted.error, {
-      role: profile.role,
-      has_attachment: Boolean(input.attachment),
-    });
-    throw drafted.error;
+    captureAssignmentError('assignment.draft_create_failed', drafted.error, { role: profile.role });
+    throw mutationError(drafted.error, 'Could not create the assignment draft.');
   }
-
   const draft = assignmentFromRpc(drafted.data, 'Assignment draft creation did not return an assignment.');
-  // A refreshed page can replay a request whose publish committed just before
-  // its response was lost. Do not upload or finalize that assignment again.
-  if (draft.status === 'published') {
+  if (draft.status === 'published' || (draft.status === 'draft' && draft.revision > 1)) {
     clearAssignmentCreateAttemptLedger(createAttempt);
     return draft;
   }
-  if (draft.status !== 'draft') {
-    throw new Error('This assignment creation is no longer a draft. Reload the assignments list before retrying.');
+  if (draft.status !== 'draft' || !Number.isInteger(draft.revision) || draft.revision < 1) {
+    throw new Error('This assignment changed. Reopen it from the assignment library.');
   }
-  if (!Number.isInteger(draft.revision) || draft.revision < 1) {
-    throw new Error('Assignment revision is unavailable. Reload after maintenance before publishing.');
-  }
-  if (input.studentIds?.length) {
-    const targets = await client.rpc('set_assignment_targets', {
-      p_assignment_id: draft.id,
-      p_class_ids: [],
-      p_student_ids: input.studentIds,
-    });
-    if (targets.error) throw mutationError(targets.error, 'Could not assign this work to the selected learners.');
-  }
-  const uploadId = createSubmissionAttemptId();
-  let attachmentPath: string | null = null;
 
+  const staged: StagedAssignmentAsset[] = [];
   try {
-    if (input.attachment) {
-      attachmentPath = await uploadAssignmentAsset(
-        client,
-        'assignment-files',
-        assignmentAssetPath(draft.id, uploadId, 'attachment', input.attachment),
-        input.attachment,
-      );
-    }
-    const finalized = await (client as unknown as AssignmentPublishClient).rpc('finalize_assignment_publication', {
+    const attachmentPath = input.attachment ? await stageAssignmentDocument(client, draft.id, 'paper', input.attachment, staged) : null;
+    const memoPath = input.memorandum ? await stageAssignmentDocument(client, draft.id, 'marking', input.memorandum, staged) : null;
+    const assignment = await finalizeDistribution(client, {
       p_assignment_id: draft.id,
       p_title: title,
-      p_description: input.description?.trim() || null,
+      p_description: description,
       p_subject_id: subject.id,
       p_grade: grade,
-      p_due_date: input.dueDate ? new Date(input.dueDate).toISOString() : null,
-      p_status: input.publish === false ? 'draft' : 'published',
+      p_due_date: dueDate,
+      p_status: status,
       p_attachment_url: attachmentPath,
-      p_memo_url: null,
+      p_memo_url: memoPath,
       p_expected_revision: draft.revision,
       p_rubric_json: rubricJson,
-    } satisfies AssignmentFinalizePayload);
-    if (!finalized.error) {
-      const assignment = assignmentFromRpc(finalized.data, 'Assignment publication did not return an assignment.');
-      clearAssignmentCreateAttemptLedger(createAttempt);
-      return assignment;
-    }
-
-    const confirmed = await confirmAssignmentFinalization(client, {
-      p_assignment_id: draft.id,
-      p_title: title,
-      p_description: input.description?.trim() || null,
-      p_subject_id: subject.id,
-      p_grade: grade,
-      p_due_date: input.dueDate ? new Date(input.dueDate).toISOString() : null,
-      p_status: input.publish === false ? 'draft' : 'published',
-      p_attachment_url: attachmentPath,
-      p_memo_url: null,
-      p_expected_revision: draft.revision,
-      p_rubric_json: rubricJson,
+      p_total_marks: input.totalMarks,
+      p_allow_resubmissions: input.allowResubmissions,
+      p_allow_late_submissions: input.allowLateSubmissions,
+      p_student_ids: studentIds,
     });
-    if (confirmed) {
-      clearAssignmentCreateAttemptLedger(createAttempt);
-      return confirmed;
-    }
-    throw finalized.error;
+    clearAssignmentCreateAttemptLedger(createAttempt);
+    return assignment;
   } catch (error) {
-    await discardStagedAssignmentAssets(client, draft.id, attachmentPath);
-    captureAssignmentError('assignment.publish_failed', error, {
-      assignment_id: draft.id,
-      has_attachment: Boolean(input.attachment),
-    });
-    throw mutationError(error, 'Could not publish assignment.');
+    await discardStagedAssignmentAssets(client, draft.id, staged);
+    captureAssignmentError('assignment.publish_failed', error, { assignment_id: draft.id });
+    const failure = mutationError(error, 'Could not save the assignment.');
+    throw new Error(`${failure.message} Your draft is in the assignment library.`);
   }
+}
+
+async function finalizeDistribution(client: ReturnType<typeof requireSupabase>, payload: AssignmentFinalizePayload) {
+  const finalized = await (client as unknown as AssignmentPublishClient).rpc('save_assignment_distribution', payload);
+  if (!finalized.error) return assignmentFromRpc(finalized.data, 'Assignment save did not return an assignment.');
+  const confirmed = await confirmAssignmentFinalization(client, payload);
+  if (confirmed) return confirmed;
+  throw finalized.error;
 }
 
 export async function updateAssignment(input: UpdateAssignmentInput) {
@@ -812,66 +809,41 @@ export async function updateAssignment(input: UpdateAssignmentInput) {
     captureAssignmentError('assignment.update_permission_denied', error, { role: profile.role });
     throw error;
   }
-
   const title = input.title.trim();
-  if (!title) {
-    throw new Error('Assignment title is required.');
-  }
+  if (!title) throw new Error('Assignment title is required.');
   if (!Number.isInteger(input.expectedRevision) || input.expectedRevision < 1) {
     throw new Error('Assignment revision is unavailable. Reload before saving.');
   }
+  validateAssignmentDocuments(input);
 
   const existing = await client.from('assignments').select('*').eq('id', input.assignmentId).single();
   if (existing.error) {
-    captureAssignmentError('assignment.load_for_update_failed', existing.error, {
-      assignment_id: input.assignmentId,
-    });
+    captureAssignmentError('assignment.load_for_update_failed', existing.error, { assignment_id: input.assignmentId });
     throw existing.error;
   }
-  const current = existing.data as Assignment | null;
-  if (!current) {
-    throw new Error('Assignment could not be found.');
-  }
+  const current = existing.data as Assignment;
   if (current.revision !== input.expectedRevision) {
-    throw new Error('This assignment changed while you were editing. Reload it before saving again.');
+    throw new Error('This assignment changed while you were editing. Reopen it before saving again.');
   }
-
   if (profile.role === 'tutor' && current.created_by !== profile.id) {
-    const error = new Error('Tutors can only update assignments they created.');
-    captureAssignmentError('assignment.update_permission_denied', error, {
-      role: profile.role,
-      assignment_id: input.assignmentId,
-    });
-    throw error;
+    throw new Error('Tutors can only update assignments they created.');
   }
 
-  let subjectId = current.subject_id || null;
-  const subjectName = input.subjectName?.trim();
   const grade = input.grade?.trim() || current.grade || '';
-  if (subjectName) {
-    const subject = await findOrCreateSubject({ subjectName, grade, curriculum: input.curriculum });
-    subjectId = subject.id;
-  }
-
+  const subjectName = input.subjectName?.trim();
+  const subjectId = subjectName
+    ? (await findOrCreateSubject({ subjectName, grade, curriculum: input.curriculum })).id
+    : current.subject_id ?? null;
   const rubricJson = parseJsonField(input.rubricJson, current.rubric_json || [], 'Rubric');
-
-  const uploadId = createSubmissionAttemptId();
-  let attachmentPath = current.attachment_url || null;
-  // Legacy memo paths are retained but cannot be changed through this workflow.
-  const memoPath = current.memo_url || null;
-  let stagedAttachmentPath: string | null = null;
-
+  const staged: StagedAssignmentAsset[] = [];
   try {
-    if (input.attachment) {
-      stagedAttachmentPath = await uploadAssignmentAsset(
-        client,
-        'assignment-files',
-        assignmentAssetPath(input.assignmentId, uploadId, 'attachment', input.attachment),
-        input.attachment,
-      );
-      attachmentPath = stagedAttachmentPath;
-    }
-    const payload: AssignmentFinalizePayload = {
+    const attachmentPath = input.attachment
+      ? await stageAssignmentDocument(client, input.assignmentId, 'paper', input.attachment, staged)
+      : current.attachment_url ?? null;
+    const memoPath = input.memorandum
+      ? await stageAssignmentDocument(client, input.assignmentId, 'marking', input.memorandum, staged)
+      : input.removeMemorandum ? null : current.memo_url ?? null;
+    const saved = await finalizeDistribution(client, {
       p_assignment_id: input.assignmentId,
       p_title: title,
       p_description: input.description?.trim() || null,
@@ -883,24 +855,23 @@ export async function updateAssignment(input: UpdateAssignmentInput) {
       p_memo_url: memoPath,
       p_expected_revision: input.expectedRevision,
       p_rubric_json: rubricJson,
-    };
-    const finalized = await (client as unknown as AssignmentPublishClient).rpc('finalize_assignment_publication', payload);
-    if (!finalized.error) {
-      return assignmentFromRpc(finalized.data, 'Assignment update did not return an assignment.');
-    }
-
-    const confirmed = await confirmAssignmentFinalization(client, payload);
-    if (confirmed) {
-      return confirmed;
-    }
-    throw finalized.error;
-  } catch (error) {
-    await discardStagedAssignmentAssets(client, input.assignmentId, stagedAttachmentPath);
-    captureAssignmentError('assignment.update_failed', error, {
-      assignment_id: input.assignmentId,
-      status: input.status,
-      has_attachment: Boolean(input.attachment),
+      p_total_marks: input.totalMarks,
+      p_allow_resubmissions: input.allowResubmissions,
+      p_allow_late_submissions: input.allowLateSubmissions,
+      p_student_ids: input.studentIds,
     });
+    const replaced: StagedAssignmentAsset[] = [];
+    if (current.attachment_url?.includes('/staging/') && current.attachment_url !== attachmentPath) {
+      replaced.push({ kind: 'paper', path: current.attachment_url });
+    }
+    if (current.memo_url?.includes('/staging/') && current.memo_url !== memoPath) {
+      replaced.push({ kind: 'marking', path: current.memo_url });
+    }
+    await discardStagedAssignmentAssets(client, input.assignmentId, replaced);
+    return saved;
+  } catch (error) {
+    await discardStagedAssignmentAssets(client, input.assignmentId, staged);
+    captureAssignmentError('assignment.update_failed', error, { assignment_id: input.assignmentId, status: input.status });
     throw mutationError(error, 'Could not update assignment.');
   }
 }
@@ -911,8 +882,13 @@ export async function submitAssignment(input: SubmitAssignmentInput): Promise<Su
     throw new Error('A valid submission attempt ID is required.');
   }
 
+  const files = input.files ?? (input.file ? [input.file] : []);
+  const textAnswer = input.textAnswer?.trim() || null;
+  validateSubmissionFiles(files);
+  if (!files.length && !textAnswer) throw new Error('Add a file or a written answer before submitting.');
+  if (textAnswer && textAnswer.length > SUBMISSION_ANSWER_LIMIT) throw new Error('Keep your written answer under 20,000 characters.');
   if (isE2EAuthMockEnabled()) {
-    return submitE2EAssignment({ ...input, submissionId: proposedSubmissionId });
+    return submitE2EAssignment({ ...input, file: files[0], files, submissionId: proposedSubmissionId });
   }
 
   const client = requireSupabase();
@@ -923,42 +899,30 @@ export async function submitAssignment(input: SubmitAssignmentInput): Promise<Su
     throw error;
   }
 
-  const textAnswer = input.textAnswer?.trim() || null;
-  if (!input.file && !textAnswer) {
-    throw new Error('Add a file or a written answer before submitting.');
-  }
-
   const student = await getCurrentStudent(profile.id);
-
-  let contentSha256: string | null = null;
-  let originalFilename: string | null = null;
-  let mimeType: string | null = null;
-  let sizeBytes: number | null = null;
-
-  if (input.file) {
-    validateSubmissionFile(input.file);
-    contentSha256 = await sha256Hex(input.file);
-    originalFilename = safeFileName(input.file);
-    mimeType = input.file.type || null;
-    sizeBytes = input.file.size;
-  }
+  const hashes: string[] = [];
+  for (const file of files) hashes.push(await sha256Hex(file));
+  if (new Set(hashes).size !== hashes.length) throw new Error('Remove duplicate files before submitting.');
   const textAnswerSha256 = textAnswer ? await sha256Hex(textAnswer) : null;
 
   const buildEntry = (submissionId: string): SubmissionAttemptLedgerEntry => {
-    const ext = input.file?.name.split('.').pop()?.toLowerCase() || null;
-    const storageKey = input.file && contentSha256 && ext
-      ? `${student.id}/${input.assignmentId}/${submissionId}/${contentSha256}/submission.${ext}`
-      : null;
+    const [first, ...additionalFiles] = files.map((file, index): AssignmentSubmissionPage => ({
+      storage_key: `${student.id}/${input.assignmentId}/${submissionId}/${hashes[index]}/submission.${file.name.split('.').at(-1)?.toLowerCase()}`,
+      original_filename: safeFileName(file),
+      mime_type: file.type,
+      size_bytes: file.size,
+    }));
     return {
       version: 1,
       assignmentId: input.assignmentId,
       studentId: student.id,
       submissionId,
-      storageKey,
-      originalFilename,
-      mimeType,
-      sizeBytes,
-      contentSha256,
+      storageKey: first?.storage_key ?? null,
+      originalFilename: first?.original_filename ?? null,
+      mimeType: first?.mime_type ?? null,
+      sizeBytes: first?.size_bytes ?? null,
+      contentSha256: hashes[0] ?? null,
+      additionalFiles,
       textAnswerSha256,
       createdAt: new Date().toISOString(),
     };
@@ -980,7 +944,7 @@ export async function submitAssignment(input: SubmitAssignmentInput): Promise<Su
       });
       throw confirmationError;
     }
-    if (sameSubmissionPayload(pendingEntry, entry)) {
+    if (Date.now() - Date.parse(pendingEntry.createdAt) < 24 * 60 * 60 * 1000 && sameSubmissionPayload(pendingEntry, entry)) {
       entry = pendingEntry;
     } else {
       clearSubmissionAttemptLedger(pendingEntry);
@@ -1003,33 +967,28 @@ export async function submitAssignment(input: SubmitAssignmentInput): Promise<Su
   } catch (confirmationError) {
     captureAssignmentError('assignment_submission.confirm_failed', confirmationError, {
       assignment_id: input.assignmentId,
-      has_file: Boolean(input.file),
+      has_file: files.length > 0,
       has_text_answer: Boolean(textAnswer),
     });
     throw confirmationError;
   }
 
-  if (input.file) {
-    const uploaded = await client.storage.from('assignment-submissions').upload(rpcArgs.p_storage_key!, input.file, {
+  // Upload in order and keep each path immutable. The final RPC verifies
+  // every reserved object, including any already accepted during a retry.
+  for (const [index, file] of files.entries()) {
+    const path = index === 0 ? entry.storageKey! : entry.additionalFiles![index - 1].storage_key;
+    const uploaded = await client.storage.from('assignment-submissions').upload(path, file, {
       upsert: false,
-      contentType: input.file.type || undefined,
-      metadata: { original_filename: originalFilename!, sha256: entry.contentSha256! },
+      contentType: file.type,
+      metadata: { original_filename: safeFileName(file), sha256: hashes[index] },
     });
     if (uploaded.error) {
       captureAssignmentError('assignment_submission.upload_failed', uploaded.error, {
-        assignment_id: input.assignmentId,
-        upload_size_bytes: input.file.size,
-        mime_type: input.file.type || null,
+        assignment_id: input.assignmentId, upload_size_bytes: file.size, mime_type: file.type,
       });
-      // The immutable object may already exist because a prior upload response
-      // was lost. Continue to the RPC, which verifies its metadata and digest.
-    } else if (uploaded.data.path !== rpcArgs.p_storage_key) {
+    } else if (uploaded.data.path !== path) {
       throw new Error('Submission upload returned an unexpected storage path.');
     }
-  }
-
-  if (!textAnswer && !rpcArgs.p_file_url) {
-    throw new Error('Add a file or a written answer before submitting.');
   }
 
   const submitted = await (client as unknown as {
@@ -1042,7 +1001,7 @@ export async function submitAssignment(input: SubmitAssignmentInput): Promise<Su
   if (submitted.error) {
     captureAssignmentError('assignment_submission.rpc_failed', submitted.error, {
       assignment_id: input.assignmentId,
-      has_file: Boolean(input.file),
+      has_file: files.length > 0,
       has_text_answer: Boolean(textAnswer),
     });
 

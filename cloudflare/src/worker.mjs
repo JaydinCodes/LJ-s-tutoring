@@ -25,13 +25,16 @@ function createNonce() {
     .replaceAll('=', '');
 }
 
+const submissionPreviewSource = 'https://*.supabase.co/storage/v1/object/sign/assignment-submissions/';
+
 function contentSecurityPolicy(nonce) {
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}'`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
-    "img-src 'self' data: blob:",
+    `img-src 'self' data: blob: ${submissionPreviewSource}`,
+    `frame-src 'self' ${submissionPreviewSource}`,
     "connect-src 'self' https://formspree.io https://*.supabase.co https://*.ingest.sentry.io https://*.ingest.us.sentry.io",
     "object-src 'none'",
     "base-uri 'self'",

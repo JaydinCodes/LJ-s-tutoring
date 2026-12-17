@@ -4,8 +4,8 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Card } from '../../components/ui/Card';
 import { FormField, TextInput } from '../../components/ui/FormField';
 import { useAuth } from './AuthProvider';
-import { getDashboardPath, sendMagicLink, signInWithPassword, signOut } from './authService';
-import { normalizeUserRole } from './roles';
+import { getDashboardPath, sendMagicLink, signInWithPassword, signOut, updateRecoveredPassword } from './authService';
+import { getPostLoginPath } from './roles';
 
 export function LoginRoute() {
   const auth = useAuth();
@@ -16,26 +16,30 @@ export function LoginRoute() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [recoveryPassword, setRecoveryPassword] = useState('');
+  const [recoveryConfirmation, setRecoveryConfirmation] = useState('');
+
+  const [isRecoveryFlow] = useState(() =>
+    new URLSearchParams(window.location.search).has('recovery') || window.location.hash.includes('type=recovery')
+  );
 
   const requestedPath = typeof location.state === 'object' && location.state && 'from' in location.state
     ? String(location.state.from)
     : null;
 
-  const currentRole = auth.profile ? normalizeUserRole(auth.profile.role) : null;
   const isOperationalBlocked = Boolean(
     auth.profile &&
-    (currentRole === 'student' || currentRole === 'tutor') &&
     auth.operationalAccess === 'blocked'
   );
 
   useEffect(() => {
-    if (auth.profile && !isOperationalBlocked) {
-      void navigate(requestedPath || getDashboardPath(auth.profile.role), { replace: true });
+    if (auth.profile && !isOperationalBlocked && !isRecoveryFlow) {
+      void navigate(getPostLoginPath(auth.profile.role, requestedPath), { replace: true });
     }
-  }, [auth.profile, isOperationalBlocked, navigate, requestedPath]);
+  }, [auth.profile, isOperationalBlocked, isRecoveryFlow, navigate, requestedPath]);
 
-  if (auth.profile && !isOperationalBlocked) {
-    return <Navigate to={requestedPath || getDashboardPath(auth.profile.role)} replace />;
+  if (auth.profile && !isOperationalBlocked && !isRecoveryFlow) {
+    return <Navigate to={getPostLoginPath(auth.profile.role, requestedPath)} replace />;
   }
 
   async function submitPassword(event: FormEvent<HTMLFormElement>) {
@@ -46,7 +50,7 @@ export function LoginRoute() {
     try {
       const result = await signInWithPassword(email.trim(), password);
       await auth.refresh();
-      await navigate(requestedPath || getDashboardPath(result.profile?.role), { replace: true });
+      await navigate(getPostLoginPath(result.profile?.role, requestedPath), { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not sign in.');
     } finally {
@@ -68,6 +72,30 @@ export function LoginRoute() {
     }
   }
 
+  async function submitRecovery(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (recoveryPassword.length < 10) {
+      setError('Use at least 10 characters for your new password.');
+      return;
+    }
+    if (recoveryPassword !== recoveryConfirmation) {
+      setError('The passwords do not match.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await updateRecoveredPassword(recoveryPassword);
+      await auth.refresh();
+      window.history.replaceState({}, '', '/dashboard/login/');
+      void navigate(getDashboardPath(auth.profile?.role), { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update your password.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <main className="min-h-screen bg-slate-950 px-4 py-10 text-white">
       <div className="mx-auto grid min-h-[calc(100vh-5rem)] max-w-5xl content-center gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
@@ -79,7 +107,21 @@ export function LoginRoute() {
           </p>
         </section>
         <Card className="text-slate-950 dark:!border-white/20 dark:!bg-white/[0.94] dark:!text-slate-950 dark:[&_input]:!border-brand-marble dark:[&_input]:!bg-white dark:[&_input]:!text-brand-obsidian dark:[&_label>span]:!text-slate-800">
-          {isOperationalBlocked ? (
+          {isRecoveryFlow ? (
+            <div>
+              <h2 className="text-2xl font-semibold tracking-tight">Set a new password</h2>
+              <p className="mt-3 text-sm leading-6 text-slate-700">Choose a new password for this account. This secure link can only be used once.</p>
+              {!auth.session && auth.loading ? <p className="mt-5 text-sm text-slate-600">Completing secure sign-in…</p> : null}
+              {auth.session ? (
+                <form className="mt-5 grid gap-4" onSubmit={(event) => void submitRecovery(event)}>
+                  <FormField label="New password"><TextInput autoComplete="new-password" minLength={10} required type="password" value={recoveryPassword} onChange={(event) => setRecoveryPassword(event.target.value)} /></FormField>
+                  <FormField label="Confirm new password"><TextInput autoComplete="new-password" minLength={10} required type="password" value={recoveryConfirmation} onChange={(event) => setRecoveryConfirmation(event.target.value)} /></FormField>
+                  <button disabled={busy} className="rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" type="submit">{busy ? 'Saving…' : 'Update password'}</button>
+                </form>
+              ) : null}
+              {error || auth.error ? <p className="mt-4 text-sm font-semibold text-red-700">{error || auth.error}</p> : null}
+            </div>
+          ) : isOperationalBlocked ? (
             <div>
               <h2 className="text-2xl font-semibold tracking-tight">Account access restricted</h2>
               <p className="mt-3 text-sm leading-6 text-slate-700">

@@ -8,6 +8,7 @@ const migration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '202
 const scheduler = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20260809182502_schedule_submission_orphan_cleanup.sql'), 'utf8');
 const worker = fs.readFileSync(path.join(root, 'supabase', 'functions', 'cleanup-submission-assets', 'index.ts'), 'utf8');
 const mutations = fs.readFileSync(path.join(root, 'src', 'features', 'assignments', 'assignmentMutations.ts'), 'utf8');
+const submissionFiles = fs.readFileSync(path.join(root, 'src', 'features', 'assignments', 'submissionFiles.ts'), 'utf8');
 
 test('REL-01 validates file metadata against the stored Storage object', () => {
   assert.match(migration, /file_size_limit = 5242880/);
@@ -17,8 +18,8 @@ test('REL-01 validates file metadata against the stored Storage object', () => {
   assert.match(migration, /submission_file_not_found/);
   assert.match(migration, /submission_file_metadata_mismatch/);
   assert.match(migration, /private\.verify_assignment_submission_storage_object/);
-  assert.match(mutations, /validateSubmissionFile/);
-  assert.match(mutations, /MAX_SUBMISSION_FILE_BYTES/);
+  assert.match(mutations, /validateSubmissionFiles/);
+  assert.match(submissionFiles, /SUBMISSION_FILE_BYTES = 5 \* 1024 \* 1024/);
 });
 
 test('REL-01 cleans orphan objects through the Storage API on a schedule', () => {

@@ -22,13 +22,13 @@ async function expectNoHorizontalPageOverflow(page: Page) {
 
 const table = (page: Page) => page.getByRole('table');
 
-test('desktop LMS shows a six-column assignment table and navigates through its title', async ({ page }) => {
+test('desktop LMS shows a five-column assignment table and navigates through its title', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await loginAsStudent(page);
 
   const list = table(page);
   await expect(list).toBeVisible();
-  for (const name of ['Assignment Title', 'Status', 'Posted', 'Due Date', 'Submitted Date', 'Grade']) {
+  for (const name of ['Assignment Title', 'Status', 'Due Date', 'Submitted Date', 'Grade']) {
     await expect(list.getByRole('columnheader', { name })).toBeVisible();
   }
   await expect(list.getByRole('link', { name: 'Algebra diagnostic corrections' })).toBeVisible();

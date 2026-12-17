@@ -23,7 +23,7 @@ export function getAiGradingPrefill(submission: AssignmentSubmission): AiGrading
   return {
     marksAwarded: hasHumanMark
       ? String(submission.marks_awarded)
-      : isAiDraft
+      : isAiDraft && !submission.ai_math_result_json?.requiresAttention
         ? String(submission.ai_marks_awarded)
         : '',
     feedback: hasHumanMark
