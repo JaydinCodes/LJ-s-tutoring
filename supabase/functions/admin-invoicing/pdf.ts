@@ -48,7 +48,7 @@ export async function renderInvoiceDocument(record: InvoiceDocument) {
   const right = pageWidth - left;
   const width = right - left;
   const kind = record.kind === 'invoice' ? 'Invoice' : 'Payment receipt';
-  let page: PDFPage;
+  let page: PDFPage = document.addPage([pageWidth, pageHeight]);
   let y = 0;
 
   const clean = (value: string) => [...value.normalize('NFC')].map((char) => {
@@ -95,8 +95,7 @@ export async function renderInvoiceDocument(record: InvoiceDocument) {
     return result;
   }
 
-  function addPage() {
-    page = document.addPage([pageWidth, pageHeight]);
+  function drawPageHeader() {
     page.drawRectangle({ x: 0, y: pageHeight - 8, width: pageWidth, height: 8, color: gold });
     page.drawRectangle({ x: left, y: pageHeight - 92, width, height: 60, color: navy });
     const logoSize = logo.scaleToFit(52, 52);
@@ -106,6 +105,11 @@ export async function renderInvoiceDocument(record: InvoiceDocument) {
     text(record.number, left, pageHeight - 149, 11, muted, boldFont);
     if (record.state !== 'original') alignRight(record.state.toUpperCase(), right, pageHeight - 123, 13, red, boldFont);
     y = pageHeight - 182;
+  }
+
+  function addPage() {
+    page = document.addPage([pageWidth, pageHeight]);
+    drawPageHeader();
   }
 
   function paragraph(lines: string[], x: number, start: number, size = 10) {
@@ -126,7 +130,7 @@ export async function renderInvoiceDocument(record: InvoiceDocument) {
     y -= 30;
   }
 
-  addPage();
+  drawPageHeader();
   text('ISSUED BY', left, y, 9, muted, boldFont);
   const issuer = [record.issuer.company_name, record.issuer.address, record.issuer.email, record.issuer.registration]
     .flatMap((part) => part ? wrap(part, width / 2 - 22) : []);

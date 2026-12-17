@@ -112,7 +112,7 @@ export async function renderProgressReportDocument(record: ProgressReportDocumen
   const left = 42;
   const right = pageWidth - left;
   const width = right - left;
-  let page: PDFPage;
+  let page: PDFPage = document.addPage([pageWidth, pageHeight]);
   let y = 0;
 
   const clean = (value: string) => [...value.normalize('NFC')].map((char) => {
@@ -159,8 +159,7 @@ export async function renderProgressReportDocument(record: ProgressReportDocumen
     return result;
   }
 
-  function addPage(continued = false) {
-    page = document.addPage([pageWidth, pageHeight]);
+  function drawPageHeader(continued = false) {
     page.drawRectangle({ x: 0, y: pageHeight - 86, width: pageWidth, height: 86, color: navy });
     page.drawRectangle({ x: 0, y: pageHeight - 90, width: pageWidth, height: 4, color: gold });
     page.drawImage(logo, { x: left, y: pageHeight - 66, width: 42, height: 42 });
@@ -170,6 +169,11 @@ export async function renderProgressReportDocument(record: ProgressReportDocumen
     alignRight(record.report_number, right, pageHeight - 38, 12, white, boldFont);
     alignRight(continued ? `${record.student.full_name} (continued)` : record.period_label, right, pageHeight - 55, 9, pale, font);
     y = pageHeight - 112;
+  }
+
+  function addPage(continued = false) {
+    page = document.addPage([pageWidth, pageHeight]);
+    drawPageHeader(continued);
   }
 
   function ensureSpace(required: number) {
@@ -185,7 +189,7 @@ export async function renderProgressReportDocument(record: ProgressReportDocumen
     y -= 20;
   }
 
-  addPage(false);
+  drawPageHeader(false);
 
   // Learner & reporting period card
   const guardianNames = record.guardians.map((g) => `${g.full_name} (${g.relationship_type})`).join(', ');

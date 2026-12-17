@@ -31,13 +31,12 @@ jobs:
       - name: Install dependencies
         env:
           PUPPETEER_SKIP_DOWNLOAD: "true"
-        run: HUSKY=0 npm ci
+        run: HUSKY=0 npm ci --no-audit --no-fund
 
       - name: Rollback plan check
         run: |
           node scripts/generate-rollback-plan.js
           node scripts/check-rollback-plan.js
-        run: HUSKY=0 npm ci --no-audit --no-fund
 
       - name: Lint
         run: npm run lint

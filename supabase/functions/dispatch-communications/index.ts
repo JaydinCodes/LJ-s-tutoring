@@ -3,6 +3,13 @@ import { renderInvoiceDocument, type InvoiceDocument } from '../admin-invoicing/
 import { renderProgressReportDocument, type ProgressReportDocument } from '../progress-report-pdf/pdf.ts';
 import { isTrustedServiceWorkerToken } from '../_shared/trusted-worker.ts';
 
+// Infer from the configured client instance rather than the generic createClient
+// function, whose unconstrained schema parameters can resolve table results to never.
+function createAdminClient(url: string, serviceRoleKey: string) {
+  return createClient(url, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
+}
+
+type AdminClient = ReturnType<typeof createAdminClient>;
 type Json = Record<string, unknown>;
 type ClaimedMessage = {
   id: string;
@@ -89,7 +96,7 @@ function base64(bytes: Uint8Array) {
   return btoa(binary);
 }
 
-async function buildDocument(admin: ReturnType<typeof createClient>, message: ClaimedMessage) {
+async function buildDocument(admin: AdminClient, message: ClaimedMessage) {
   if (!message.document_kind || !message.document_id) return null;
 
   if (message.document_kind === 'progress_report') {
@@ -210,7 +217,7 @@ async function buildDocument(admin: ReturnType<typeof createClient>, message: Cl
   return { filename, bytes };
 }
 
-async function sendEmail(admin: ReturnType<typeof createClient>, message: ClaimedMessage, recipient: ReturnType<typeof effectiveRecipient>) {
+async function sendEmail(admin: AdminClient, message: ClaimedMessage, recipient: ReturnType<typeof effectiveRecipient>) {
   const apiKey = Deno.env.get('RESEND_API_KEY');
   const from = Deno.env.get('COMMUNICATION_FROM_EMAIL');
   if (!apiKey || !from) throw new DispatchError('email_provider_not_configured', false);
@@ -299,7 +306,7 @@ Deno.serve(async (request) => {
   if (!isTrustedServiceWorkerToken(readBearer(request), serviceRoleKey)) return json({ error: 'service_role_required' }, 401);
   const input = await request.json().catch(() => ({})) as Json;
   const maxJobs = Math.min(100, Math.max(1, Number.isInteger(input.maxJobs) ? Number(input.maxJobs) : 25));
-  const admin = createClient(url, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
+  const admin = createAdminClient(url, serviceRoleKey);
   let scheduled = 0;
   let dispatched = 0;
   let failed = 0;

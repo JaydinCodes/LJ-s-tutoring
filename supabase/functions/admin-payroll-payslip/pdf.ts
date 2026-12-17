@@ -62,7 +62,7 @@ export async function renderPayslipDocument(record: PayslipDocument) {
   const left = 42;
   const right = pageWidth - left;
   const width = right - left;
-  let page: PDFPage;
+  let page: PDFPage = document.addPage([pageWidth, pageHeight]);
   let y = 0;
 
   const clean = (value: string) => [...value.normalize('NFC')].map((char) => {
@@ -118,8 +118,7 @@ export async function renderPayslipDocument(record: PayslipDocument) {
     return baseline;
   }
 
-  function addPage() {
-    page = document.addPage([pageWidth, pageHeight]);
+  function drawPageHeader() {
     page.drawRectangle({ x: 0, y: pageHeight - 8, width: pageWidth, height: 8, color: gold });
     page.drawRectangle({ x: left, y: pageHeight - 92, width, height: 60, color: navy });
     const logoSize = logo.scaleToFit(52, 52);
@@ -132,6 +131,11 @@ export async function renderPayslipDocument(record: PayslipDocument) {
     y = pageHeight - 180;
   }
 
+  function addPage() {
+    page = document.addPage([pageWidth, pageHeight]);
+    drawPageHeader();
+  }
+
   function tableHeader() {
     page.drawRectangle({ x: left, y: y - 10, width, height: 24, color: pale });
     text('ITEM', left + 8, y, 9, muted, boldFont);
@@ -141,7 +145,7 @@ export async function renderPayslipDocument(record: PayslipDocument) {
     y -= 30;
   }
 
-  addPage();
+  drawPageHeader();
   text('ISSUED BY', left, y, 9, muted, boldFont);
   const issuerLines = [record.issuer.company_name, record.issuer.address, record.issuer.email, record.issuer.registration]
     .flatMap((part) => part ? wrap(part, width / 2 - 22) : []);
