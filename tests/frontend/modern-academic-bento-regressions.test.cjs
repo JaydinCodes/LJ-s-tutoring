@@ -23,7 +23,7 @@ test('all role shells use a five-destination mobile nav with an accessible More 
   assert.match(shell, /admin: \['Today', 'Learners & guardians', 'Learning quality', 'Finance'\]/);
   assert.match(shell, /aria-haspopup="dialog"/);
   assert.match(shell, /aria-expanded=\{open\}/);
-  assert.match(shell, /useModalDialog\(\{ dialogRef, onClose: \(\) => setOpen\(false\), open \}\)/);
+  assert.match(shell, /useModalDialog\(\{ dialogRef, onClose: \(\) => onOpenChange\(false\), open \}\)/);
   assert.match(shell, /env\(safe-area-inset-bottom\)/);
 });
 
@@ -54,7 +54,13 @@ test('public tutor bios have an explicit touch and keyboard control', () => {
   assert.match(publicRoutes, /aria-controls=\{bioId\}/);
   assert.match(publicRoutes, /aria-expanded=\{isBioVisible\}/);
   assert.match(publicRoutes, /Read tutor bio/);
-  assert.match(publicRoutes, /group-focus-within:pointer-events-auto/);
+  assert.match(publicRoutes, /id=\{bioId\} hidden=\{!isBioVisible\}/);
+});
+
+test('public hero loads a local, high-priority image on mobile and desktop', () => {
+  const publicRoutes = read('src', 'app', 'routes', 'PublicRoutes.tsx');
+  assert.match(publicRoutes, /src="\/images\/pexels-7495319\.webp"[^>]+fetchPriority="high"[^>]+alt="[^"]+"/);
+  assert.ok(fs.existsSync(path.join(root, 'images', 'pexels-7495319.webp')));
 });
 
 test('route lazy loading uses the branded shell skeleton instead of raw loading copy', () => {

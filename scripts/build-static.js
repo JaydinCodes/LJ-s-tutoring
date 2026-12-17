@@ -167,14 +167,14 @@ function publicPrerender(route) {
     '': `
       <main data-prerendered-page="home">
         <section>
-          <p>Grade 8-12 CAPS tutoring and learning intelligence</p>
-          <h1>Tutoring that understands more than the mark.</h1>
+          <p>Grades 8–12 · CAPS tutoring in Cape Town</p>
+          <h1>Great minds aren’t born. They’re developed.</h1>
           <p>CAPS-aligned Mathematics, Mathematical Literacy, and Physical Sciences tutoring that helps learners build confidence, close gaps, and know what to work on next.</p>
-          <p><a href="#enquiry">Ask about tutoring</a> <a href="#tutors">Meet our tutors</a></p>
+          <p><a href="#enquiry">Start your learning journey</a> <a href="#tutors">Meet our tutors</a></p>
         </section>
         <section>
-          <h2>Focused support for the work that matters next.</h2>
-          <p>We combine clear human teaching, targeted practice, and a simple view of learner progress so each session can stay focused on what needs attention.</p>
+          <h2>More than tutoring. Progress you can see.</h2>
+          <p>All six parents or guardians in our 2026 survey reported improvement in subject understanding.</p>
         </section>
         <section id="tutors">
           <h2>Meet the tutors</h2>
@@ -188,15 +188,29 @@ function publicPrerender(route) {
           <p>In-person tutoring is the main offer, with online sessions available when needed.</p>
         </section>
         <section id="enquiry">
-          <h2>Start with a focused learner conversation</h2>
+          <h2>Plan your child’s 2027 school year.</h2>
           <p>Tell us what support the learner needs and we will reply with the next practical step.</p>
           <p><a href="mailto:projectodysseus.maths@gmail.com">Email Project Odysseus</a></p>
         </section>
       </main>`,
     about: `
       <main data-prerendered-page="about">
-        <h1>Focused tutoring built around each learner</h1>
-        <p>Project Odysseus helps Grade 8-12 learners strengthen foundations, prepare for assessments, and approach difficult work with a clearer plan.</p>
+        <h1>Understand. Apply. Empower.</h1>
+        <p>Project Odysseus is a community-rooted education organisation dedicated to advancing academic understanding, independent thinking and knowledge-sharing among the youth of Mitchell’s Plain.</p>
+        <h2>Our mission</h2>
+        <p>To provide accessible, structured and high-quality education through dedicated tutors, effective learning resources and meaningful community partnerships.</p>
+        <h2>Our vision</h2>
+        <p>To establish a lasting educational institution in Mitchell’s Plain that empowers generations of young people to understand, apply and share knowledge.</p>
+        <h2>Our educational philosophy</h2>
+        <p>We do not require learners to fall in love with a subject. We seek to equip them with the understanding, competence and independence to apply what they learn and pass that knowledge on to others.</p>
+        <p>Learn → Understand → Apply → Teach</p>
+        <h2>Our core values</h2>
+        <ul><li>Understanding</li><li>Independence</li><li>Knowledge-sharing</li><li>Accessibility</li><li>Integrity</li><li>Community</li><li>Stewardship</li></ul>
+        <h2>Our commitment to Mitchell’s Plain</h2>
+        <p>Affordable education, university student employment, school partnerships, community programmes and educational accessibility.</p>
+        <h2>Vision 2035</h2>
+        <p>Our long-term ambition is to establish an Odysseus Education Centre in Mitchell’s Plain, with classrooms, study spaces, educational resources and community learning programmes. This is a future ambition, not an existing facility.</p>
+        <p><a href="/#enquiry">Parents and guardians: enquire about tutoring</a> · <a href="mailto:projectodysseus.maths@gmail.com?subject=Prospective%20tutor%20enquiry">Prospective tutors</a> · <a href="mailto:projectodysseus.maths@gmail.com?subject=Community%20partnership%20enquiry">Community partners</a></p>
       </main>`,
     programs: `
       <main data-prerendered-page="programs">
@@ -208,6 +222,12 @@ function publicPrerender(route) {
         <p>Build confidence with functions, trigonometry, analytical geometry, and exam-style application.</p>
         <h2>Grade 12 exam preparation</h2>
         <p>Target weak topics, sharpen exam technique, and practise under realistic time pressure.</p>
+        <h2>Where</h2>
+        <p>In-person tutoring in Cape Town, usually at a home or study space.</p>
+        <h2>When</h2>
+        <p>Monday to Sunday, subject to tutor availability.</p>
+        <h2>Fees and packages</h2>
+        <p>Contact us for current pricing and package options.</p>
       </main>`,
     privacy: `
       <main data-prerendered-page="privacy">
@@ -265,6 +285,7 @@ function reactShell(route) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${title} | Project Odysseus</title>
 ${description}${robots}${canonical}${openGraph}    <meta name="theme-color" content="#0f172a">
+    <meta name="po-release" content="${safeBuildVersion}">
     <!--
       Partial CSP via meta: App Platform's static_sites component has no app
       spec mechanism to send this (or X-Frame-Options / X-Content-Type-Options /
@@ -278,6 +299,9 @@ ${description}${robots}${canonical}${openGraph}    <meta name="theme-color" cont
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <style>#root.app-booting { opacity: 0; }</style>
+    ${route === '' ? '<link rel="preload" as="image" href="/images/pexels-7495319.webp" fetchpriority="high">' : ''}
+    ${route === 'about' ? '<link rel="preload" as="image" href="/images/pexels-5905494.webp" fetchpriority="high">' : ''}
+    ${meta ? `<link rel="preload" as="style" href="/react-app-dist/PublicRoutes.css?v=${safeBuildVersion}">` : ''}
     <link rel="stylesheet" href="/react-app-dist/${reactAppCssFile}">
 ${publicScripts}
   </head>

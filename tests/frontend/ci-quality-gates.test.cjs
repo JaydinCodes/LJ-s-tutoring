@@ -208,8 +208,8 @@ test('Lighthouse and release workflows use the same pinned package commands', ()
     assert.match(releaseWorkflow, new RegExp(`npm run ${command.replaceAll(':', '\\:')}`));
   }
   assert.ok(
-    releaseWorkflow.indexOf('npm run test:rls:runtime') < releaseWorkflow.indexOf('npm run test:e2e'),
-    'runtime database authorization must pass before browser gates',
+    releaseWorkflow.indexOf('npm run test:rls:runtime') < releaseWorkflow.indexOf('npm run test:e2e:supabase'),
+    'runtime database authorization must pass before real-auth browser journeys',
   );
   assert.ok(
     releaseWorkflow.indexOf('npm run supabase:types:check') < releaseWorkflow.indexOf('npm run test:e2e:supabase'),
@@ -298,4 +298,50 @@ test('service worker rejects incomplete or mis-typed app shells and bounds navig
   assert.doesNotMatch(worker, /Promise\.allSett.../);
   assert.match(workerRegistration, /navigator\.serviceWorker/);
   assert.match(staticBuild, /copyTargets/);
+});
+
+
+test('parallel release gates fail closed and reuse the React build for static QA', () => {
+  const workflow = read('.github/workflows/release-gates.yml');
+  const packageJson = JSON.parse(read('package.json'));
+  const aggregate = workflow.slice(workflow.indexOf('\n  gates:'));
+  const staticQa = workflow.slice(workflow.indexOf('\n  static-qa:'), workflow.indexOf('\n  mock-browser:'));
+
+  assert.match(aggregate, /needs: \[quality, database-runtime, static-qa, lighthouse, mock-browser\]/);
+  assert.match(aggregate, /always\(\) && !cancelled\(\)/);
+  for (const lane of ['quality', 'database-runtime', 'static-qa', 'lighthouse', 'mock-browser']) {
+    assert.ok(aggregate.includes('needs.' + lane + '.result'), lane + ' must be checked before collecting evidence');
+  }
+  assert.match(aggregate, /if \[ "\$result" != success \]/);
+  assert.ok(aggregate.indexOf('Require successful results') < aggregate.indexOf('Collect release evidence'));
+  assert.doesNotMatch(workflow, /continue-on-error/);
+  assert.equal((staticQa.match(/npm run build:react/g) || []).length, 1);
+  assert.ok(staticQa.indexOf('npm test') < staticQa.indexOf('npm run build:assemble'));
+  assert.equal(packageJson.scripts.build, 'npm run build:react && npm run build:assemble');
+  assert.equal(packageJson.scripts['build:assemble'], 'npm run build:static && npm run build:css && npm run inject:config && npm run verify:static-assets');
+});
+
+// Only the consolidated release workflow should run the unit/QA suites automatically.
+test('daily CI runs one automatic release pipeline and keeps diagnostics available manually', () => {
+  const release = read('.github/workflows/release-gates.yml');
+  for (const file of ['app-ci.yml', 'qa.yml', 'lighthouse-ci.yml']) {
+    const triggers = read('.github/workflows/' + file).split('\non:\n')[1].split('\nconcurrency:')[0];
+    assert.match(triggers, /workflow_dispatch:/);
+    assert.doesNotMatch(triggers, /^  (pull_request|push):/m);
+  }
+  assert.equal((release.match(/run: npm test\b/g) || []).length, 1);
+  const jobSection = release.split('\njobs:\n')[1];
+  assert.deepEqual([...jobSection.matchAll(/^  ([a-z-]+):$/gm)].map(match => match[1]),
+    ['quality', 'database-runtime', 'static-qa', 'lighthouse', 'mock-browser', 'gates']);
+  for (const command of ['assessment:content:qa', 'qa:grade9-term1-content', 'qa:grade9-term1-assessment-forms']) {
+    assert.ok(release.includes('npm run ' + command), command + ' must remain in the required release gate');
+  }
+  assert.match(release, /if-no-files-found: error/);
+  assert.match(release, /release-static-qa-reports/);
+  assert.match(release, /static-qa:\n    name: qa\n/);
+  assert.match(release, /lighthouse:\n    needs: static-qa/);
+  assert.match(release, /npm run perf:lighthouse\n +echo "lighthouse=passed"/);
+  assert.ok(release.includes('needs.static-qa.outputs.lighthouse'));
+  assert.ok(release.includes('test "$LIGHTHOUSE" = passed'));
+  assert.match(read('.github/workflows/security-stack.yml'), /pull_request:/);
 });

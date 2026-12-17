@@ -8,9 +8,7 @@
 # Focuses on PERFORMANCE (not correctness - that's QA's job).
 # 
 # RUNS ON:
-# - Pull requests (all commits) - ONLY mode that enforces thresholds
-# - Manual trigger via Actions tab
-# - NOT on every push to main (too frequent, use QA for that)
+# - Manual trigger via Actions tab (automatic checks live in Release Gates)
 # 
 # CHECKS PERFORMED:
 # 1. Lighthouse performance metrics
@@ -20,16 +18,16 @@
 # 
 # OUTPUTS:
 # - Lighthouse HTML reports (downloadable)
-# - PR status check (enforces performance budgets)
+# - Diagnostic status check (enforces performance budgets)
 # - PR comment with score summary
 # ============================================================================
 
 name: Lighthouse CI
 
 on:
-  pull_request:       # Only run on PRs (most important)
-  workflow_dispatch:  # Allow manual trigger
-  # Removed: push to main (redundant - PRs already tested)
+  # Release Gates runs these checks automatically. This workflow is retained
+  # for on-demand diagnostics without repeating the same work on every commit.
+  workflow_dispatch:
 
 concurrency:
   group: lighthouse-${{ github.workflow }}-${{ github.ref }}
@@ -277,13 +275,13 @@ jobs:
 # QA Workflow:
 # - Validates correctness (HTML, links, a11y compliance)
 # - Uses Pa11y as the blocking accessibility gate
-# - Runs on every push + PR
+# - Runs manually for detailed diagnostics
 # 
 # Lighthouse Workflow:
 # - Validates performance (speed, optimization, UX)
 # - Includes accessibility scoring for trend visibility (informational)
-# - Runs only on PRs (not every push)
+# - Runs manually for detailed diagnostics
 # 
-# Both must pass for PR merge.
+# Release Gates enforces both suites on PRs and main.
 # 
 # ============================================================================

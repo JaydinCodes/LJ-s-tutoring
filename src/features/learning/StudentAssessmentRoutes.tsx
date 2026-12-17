@@ -27,6 +27,7 @@ export function StudentAssessmentIntroductionRoute() {
     try {
       const sessionId = await start.mutateAsync({ definitionId: assessment.definitionId, idempotencyKey: crypto.randomUUID() });
       void navigate(`/dashboard/student/learning/assessment/session/${encodeURIComponent(sessionId)}`, { replace: true });
+      await navigate(`/dashboard/student/learning/assessment/session/${encodeURIComponent(sessionId)}`, { replace: true });
     } catch { /* The mutation error remains visible on this screen. */ }
   }
   if (assessments.isPending) return <PageShell title="Assessment" subtitle="Preparing your assessment." section="student"><SkeletonCard className="min-h-80" /></PageShell>;

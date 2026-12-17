@@ -1,10 +1,38 @@
 import type { FormEvent, ReactNode } from 'react';
-import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Reveal, StaggerReveal } from '../../components/animations/Reveal';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { ArrowRight, ArrowUpRight, Atom, BookOpen, ChartPie, GraduationCap, TriangleRight, UsersRound } from 'lucide-react';
+import { AboutContent } from './AboutContent';
 import { StructuredData } from '../../components/seo/StructuredData';
 import { GreekDivider } from '../../components/ui/GreekDivider';
+import '../../styles/marketing.css';
+import '../../styles/about.css';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
+
+// Library-mode Vite emits this public-only stylesheet separately. Wait for it
+// before rendering so the page does not flash unstyled content on navigation.
+let publicStylesPromise: Promise<void> | null = null;
+export async function withPublicStyles<T>(route: T): Promise<T> {
+  if (import.meta.env.DEV) return route;
+  if (!publicStylesPromise) {
+    publicStylesPromise = new Promise<void>((resolve, reject) => {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      const version = document.querySelector<HTMLMetaElement>('meta[name="po-release"]')?.content;
+      link.href = '/react-app-dist/PublicRoutes.css' + (version ? `?v=${version}` : '');
+      link.onload = () => resolve();
+      link.onerror = () => {
+        publicStylesPromise = null;
+        link.remove();
+        reject(new Error('Public page stylesheet could not be loaded'));
+      };
+      document.head.appendChild(link);
+    });
+  }
+  await publicStylesPromise;
+  return route;
+}
+
 
 
 const tutors = [
@@ -12,10 +40,12 @@ const tutors = [
     name: 'Jaydin Morrison',
     subject: 'Mathematics',
     role: 'Co-Founder',
+    focus: 'Building exam confidence',
     bio: 'Jaydin helps learners rebuild confidence through patient explanations, exam-focused practice, and a clear plan for closing foundational gaps.',
     // Versioned filename prevents a visitor's existing media cache from serving
     // the retired portrait after deployment.
     image: '/images/jaydin-morrison-20260812.webp',
+    imagePosition: 'center 30%',
     imageWidth: 1200,
     imageHeight: 1600,
   },
@@ -23,8 +53,10 @@ const tutors = [
     name: 'Nicholas Dreyer',
     subject: 'Physical Sciences',
     role: 'Physical Sciences Tutor',
+    focus: 'Physics through examples',
     bio: 'Nicholas makes Physics feel less abstract by connecting the theory to clear examples, structured calculations, and the reasoning behind every formula.',
     image: '/images/nicholas-dreyer.webp',
+    imagePosition: 'center top',
     imageWidth: 792,
     imageHeight: 798,
   },
@@ -32,8 +64,10 @@ const tutors = [
     name: 'Liam Newton',
     subject: 'Mathematics',
     role: 'Co-Founder',
+    focus: 'Calculus step by step',
     bio: 'Liam focuses on problem-solving habits and calculus foundations, helping learners turn difficult questions into manageable steps and build momentum.',
     image: '/images/liam-newton.webp',
+    imagePosition: 'center center',
     imageWidth: 1200,
     imageHeight: 900,
   },
@@ -41,8 +75,10 @@ const tutors = [
     name: 'Logan Petrus',
     subject: 'Mathematical Literacy',
     role: 'Mathematical Literacy Tutor',
+    focus: 'Money, data & measurement',
     bio: 'Logan makes Mathematical Literacy practical and approachable, helping learners apply data handling, finance, and measurement skills with confidence.',
     image: '/images/logan-petrus.webp',
+    imagePosition: 'center 20%',
     imageWidth: 960,
     imageHeight: 1280,
   },
@@ -50,8 +86,10 @@ const tutors = [
     name: 'Aaliyah Parker',
     subject: 'Mathematical Literacy',
     role: 'Mathematical Literacy Tutor',
+    focus: 'Maths in everyday life',
     bio: 'Aaliyah helps learners see the logic behind everyday Mathematics, using relatable examples, guided practice, and supportive explanations to build accuracy and independence.',
     image: '/images/aaliyah.jpeg',
+    imagePosition: 'center center',
     imageWidth: 960,
     imageHeight: 1280,
   },
@@ -110,12 +148,6 @@ const localBusinessSchema = {
     addressRegion: 'Western Cape',
     addressCountry: 'ZA',
   },
-  openingHoursSpecification: {
-    '@type': 'OpeningHoursSpecification',
-    dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday'],
-    opens: '17:00',
-    closes: '20:00',
-  },
 };
 
 const faqPageSchema = {
@@ -151,29 +183,149 @@ const initialEnquiryForm: EnquiryFormState = {
   website: '',
 };
 
+const feedback = [
+  ['Parent', 'They focus on your weak points and do not just explain the concept but enable understanding on how to solve it and what to do if you get stuck.'],
+  ['Learner', 'Excellent quality of tutoring'],
+  ['Parent', 'Their main concern is the learner who is in need!'],
+  ['Learner', 'It’s very helpful for people who don’t understand'],
+  ['Parent', 'Attention to detail'],
+];
+
+function Impact() {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const reduced = usePrefersReducedMotion();
+
+  useEffect(() => {
+    if (paused || reduced) return;
+    const timer = window.setInterval(() => {
+      setIndex(current => (current + 1) % feedback.length);
+    }, 10000);
+    return () => window.clearInterval(timer);
+  }, [paused, reduced]);
+
+  return (
+    <section className="po-impact po-wrap po-block" id="impact">
+      <div>
+        <p className="po-label">2026 family survey</p>
+        <h2>What families noticed</h2>
+        <div className="po-stats">
+          <p><strong>6 of 6</strong>parents and guardians saw better subject understanding.</p>
+          <p><strong>5 of 6</strong>parents and guardians rated the tutoring experience 5 out of 5.</p>
+          <p><strong>9 of 10</strong>learners reported feeling more confident in their subject.</p>
+        </div>
+      </div>
+      <figure
+        aria-label="Family feedback"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+      >
+        {feedback.map(([role, quote], i) => (
+          <div key={quote} aria-hidden={!reduced && index !== i}>
+            <blockquote>“{quote}”</blockquote>
+            <p>{role}</p>
+          </div>
+        ))}
+      </figure>
+    </section>
+  );
+}
+
+const subjects = [
+  { title: 'Mathematics', icon: TriangleRight, grades: '8–12', text: 'Work through algebra, geometry and functions. Learn how to choose a method when an exam question looks unfamiliar.' },
+  { title: 'Mathematical Literacy', icon: ChartPie, grades: '10–12', text: 'Use budgets, maps and everyday data to practise calculations and explain what the numbers mean.' },
+  { title: 'Physical Sciences', icon: Atom, grades: '10–12', text: 'Connect forces, circuits and chemical reactions to real situations before tackling the equations.' },
+];
+
+function SubjectList() {
+  return (
+    <section className="po-subjects">
+      <div className="po-wrap po-block">
+        <p className="po-label">CAPS curriculum</p>
+        <h2>Our programmes</h2>
+        {subjects.map(({ title, grades, text, icon: Icon }) => (
+          <article key={title}>
+            <Icon aria-hidden="true" strokeWidth={1.35} />
+            <div><small>Grades {grades}</small><h3>{title}</h3></div>
+            <p>{text}</p>
+            <a href="/#enquiry" aria-label={`Enquire about ${title}`}><ArrowUpRight /></a>
+          </article>
+        ))}
+        <Link to="/programs">Explore grades and availability <ArrowRight /></Link>
+      </div>
+    </section>
+  );
+}
+
+function WhyOdysseusSection() {
+  return (
+    <section id="approach" className="po-block po-wrap po-approach">
+      <div>
+        <p className="po-label">The Odysseus approach</p>
+        <h2>More than tutoring.<br /><em>Progress you can see.</em></h2>
+        <ol>
+          <li><b>Assess the gaps.</b> We look at recent work together and find the first step that feels difficult.</li>
+          <li><b>Teach at their pace.</b> A tutor works through an example, then asks your child to explain it back.</li>
+          <li><b>Practise with purpose.</b> Short exercises target the exact skill that needs attention.</li>
+          <li><b>Track progress.</b> See what’s improving and which topic your child will tackle next.</li>
+        </ol>
+      </div>
+      <div className="po-example">
+        <img loading="lazy" src="/images/pexels-5905494.webp" width="1800" height="1200" alt="A tutor working alongside a learner" />
+        <figure>
+          <figcaption>Mathematics · 2026 learner survey</figcaption>
+          <p>Before tutoring <span>Most recent mark</span></p>
+          {[[40, 87], [13, 58], [25, 29]].map(([before, recent]) => (
+            <div className="po-marks" key={before}>
+              <span>{before}%</span>
+              <ArrowRight aria-hidden="true" />
+              <strong>{recent}%</strong>
+            </div>
+          ))}
+          <small>Three learners shared these marks in our survey. Individual results vary.</small>
+        </figure>
+      </div>
+    </section>
+  );
+}
+
 export function PublicHomeRoute() {
   return (
     <PublicLayout>
       <StructuredData data={[localBusinessSchema, faqPageSchema]} />
-      <section className="relative isolate overflow-hidden bg-brand-navy py-14 text-white sm:py-20 lg:py-24">
-        <div className="absolute inset-0 opacity-30 [background-image:radial-gradient(circle_at_15%_15%,rgba(244,197,24,.35),transparent_20rem),radial-gradient(circle_at_85%_70%,rgba(31,111,139,.6),transparent_24rem)]" />
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.24em] text-brand-gold sm:text-sm">Grade 8-12 CAPS tutoring + learning intelligence</p>
-            <h1 className="greek-display mt-4 max-w-3xl text-5xl font-semibold leading-[0.94] tracking-tight sm:text-6xl lg:text-7xl">Tutoring that understands more than the mark.</h1>
-            <Reveal variant="oracle" delay={0.2} className="mt-6 max-w-2xl text-base leading-7 text-brand-parchment sm:text-lg sm:leading-8">
-              CAPS-aligned Mathematics, Mathematical Literacy, and Physical Sciences tutoring that helps learners build confidence, close gaps, and know what to work on next.
-            </Reveal>
-            <Reveal variant="oracle" delay={0.3} className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <a className="inline-flex min-h-12 items-center justify-center rounded-full bg-brand-gold px-5 text-sm font-semibold text-brand-obsidian shadow-lg shadow-black/20 transition hover:bg-[#f7d24f]" href="#enquiry">Ask about tutoring</a>
-              <a className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/30 bg-white/10 px-5 text-sm font-semibold text-white transition hover:bg-white/20" href="#tutors">Meet our tutors</a>
-              <Link className="inline-flex min-h-12 items-center justify-center rounded-full px-5 text-sm font-semibold text-brand-parchment underline-offset-4 transition hover:text-white hover:underline" to="/programs">View programmes</Link>
-            </Reveal>
-          </div>
+      <section className="po-hero po-wrap">
+        <div>
+          <p className="po-label">Grades 8–12 <span>•</span> CAPS tutoring</p>
+          <h1>Great minds<br /> aren’t born.<br /> <em>They’re developed.</em></h1>
+          <p className="po-lead">Personalised tutoring in Cape Town that builds confidence, deepens understanding and helps learners reach their potential.</p>
+          <a className="po-button" href="#enquiry">Start your learning journey <ArrowUpRight /></a>
+          <p className="po-topics">Mathematics <span>·</span> Maths Literacy <span>·</span> Physical Sciences</p>
+        </div>
+        <div className="po-art">
+          <img src="/images/pexels-7495319.webp" width="1800" height="1200" fetchPriority="high" alt="Smiling student holding an open notebook in class" />
+          <svg className="po-stars" viewBox="0 0 100 100" aria-hidden="true">
+            <path d="M42 17Q46 53 75 57Q46 61 42 97Q38 61 9 57Q38 53 42 17" />
+            <path d="M82 1Q84 18 99 21Q84 23 82 42Q80 23 65 21Q80 18 82 1" />
+          </svg>
+          <svg className="po-seal" viewBox="0 0 140 140" aria-hidden="true">
+            <circle cx="70" cy="70" r="69" />
+            <defs><path id="seal-ring" d="M70 70m-50 0a50 50 0 1 1 100 0a50 50 0 1 1 -100 0" /></defs>
+            <text><textPath href="#seal-ring" textLength="311">PROJECT ODYSSEUS ✦ CAPE TOWN ✦ </textPath></text>
+            <BookOpen x="45" y="52" width="50" height="50" strokeWidth="1.4" />
+            <path d="M70 47v-11m-9 13-6-9m24 9 6-9" stroke="currentColor" strokeWidth="2.5" />
+          </svg>
         </div>
       </section>
-
+      <div className="po-strip">
+        <div className="po-wrap">
+          <span><BookOpen />Personalised learning</span>
+          <span><GraduationCap />CAPS aligned</span>
+          <span><UsersRound />Human-led tutoring</span>
+        </div>
+      </div>
+      <Impact />
       <GreekDivider background="parchment" tone="gold" />
+      <SubjectList />
       <WhyOdysseusSection />
       <TutorSection />
       <GreekDivider background="white" tone="gold" />
@@ -184,44 +336,10 @@ export function PublicHomeRoute() {
   );
 }
 
-function WhyOdysseusSection() {
-  return (
-    <Reveal as="section" className="bg-brand-parchment py-16 sm:py-20">
-      <div className="mx-auto max-w-7xl px-6">
-        <SectionIntro eyebrow="Why Project Odysseus" title="Focused support for the work that matters next.">
-          Good tutoring is more than another worksheet. We combine clear human teaching, targeted practice, and a simple view of learner progress so each session can stay focused on what needs attention.
-        </SectionIntro>
-        <StaggerReveal className="mt-10 grid gap-4 md:grid-cols-3">
-          {[
-            ['Clear explanations', 'Tutors break difficult ideas into manageable steps.'],
-            ['Focused practice', 'Each learner works on the skills that need attention.'],
-            ['Progress with context', 'Marks and learner work help shape the next session.'],
-          ].map(([title, description]) => (
-            <article key={title} data-reveal-child className="rounded-[1.5rem] border border-brand-marble bg-white p-6 shadow-sm shadow-slate-200/50">
-              <h2 className="text-xl font-semibold text-brand-obsidian">{title}</h2>
-              <p className="mt-3 text-sm leading-6 text-slate-600">{description}</p>
-            </article>
-          ))}
-        </StaggerReveal>
-        <p className="mt-8 max-w-3xl text-sm leading-7 text-slate-600">Technology helps tutors keep useful learning evidence in view. It supports the teaching; it does not replace the tutor.</p>
-        </div>
-    </Reveal>
-  );
-}
-
 export function AboutRoute() {
   return (
     <PublicLayout>
-      <section className="bg-slate-950 px-6 py-20 text-white">
-        <div className="mx-auto max-w-4xl">
-          <p className="text-sm font-semibold uppercase tracking-[0.24em] text-brand-gold">About</p>
-          <h1 className="mt-4 text-5xl font-semibold tracking-tight">Tutoring and learning evidence, working together.</h1>
-          <p className="mt-6 text-lg leading-8 text-slate-200">
-            Project Odysseus helps Grade 8-12 learners strengthen foundations, prepare for assessments, and approach difficult work with a clearer next step for learner and tutor.
-          </p>
-        </div>
-      </section>
-      <TutorSection />
+      <AboutContent contactEmail={contactEmail} tutors={<TutorSection />} />
     </PublicLayout>
   );
 }
@@ -252,11 +370,17 @@ export function ProgramsRoute() {
               </article>
             ))}
           </div>
+          <div className="mt-10 grid gap-6 border-t border-brand-marble pt-8 text-sm leading-7 text-slate-600 sm:grid-cols-3">
+            <div><h2 className="font-semibold text-brand-obsidian">Where</h2><p>In-person tutoring in Cape Town, usually at a home or study space.</p></div>
+            <div><h2 className="font-semibold text-brand-obsidian">When</h2><p>Monday to Sunday, subject to tutor availability.</p></div>
+            <div><h2 className="font-semibold text-brand-obsidian">Fees and packages</h2><p>Contact us for current pricing and package options.</p></div>
+          </div>
           <a className="mt-8 inline-flex rounded-full bg-brand-navy px-5 py-3 text-sm font-semibold text-white" href="/#enquiry">
             Ask about the right programme
           </a>
         </div>
       </section>
+      <SubjectList />
     </PublicLayout>
   );
 }
@@ -449,6 +573,12 @@ export function TermsRoute() {
 
 function PublicLayout({ children }: { children: ReactNode }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isContactObscured, setIsContactObscured] = useState(false);
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [pathname, hash]);
   const closeMenu = () => setIsMenuOpen(false);
 
   useEffect(() => {
@@ -462,8 +592,25 @@ function PublicLayout({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [isMenuOpen]);
 
+  useEffect(() => {
+    setIsContactObscured(false);
+    const sections = ['tutors', 'enquiry'].map((id) => document.getElementById(id)).filter((section): section is HTMLElement => section !== null);
+    if (!sections.length) return;
+
+    const visibleSections = new Set<Element>();
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) visibleSections.add(entry.target);
+        else visibleSections.delete(entry.target);
+      });
+      setIsContactObscured(visibleSections.size > 0);
+    });
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, [pathname]);
+
   return (
-    <div className="min-h-screen bg-slate-50 pb-24 text-slate-950 md:pb-0">
+    <div className="po-site min-h-screen text-slate-950">
       <header className="sticky top-0 z-40 border-b border-brand-navy/10 bg-white/80 shadow-sm shadow-brand-navy/10 backdrop-blur-xl supports-[backdrop-filter]:bg-white/70">
         <nav className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link className="flex min-w-0 items-center gap-2 rounded-lg text-base font-semibold tracking-tight text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-aegean focus-visible:ring-offset-2 sm:gap-3 sm:text-lg" to="/" onClick={closeMenu}>
@@ -475,8 +622,11 @@ function PublicLayout({ children }: { children: ReactNode }) {
           <div className="hidden items-center gap-2 text-sm font-semibold md:flex">
             <Link className="rounded-full px-3 py-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-aegean focus-visible:ring-offset-2" to="/about">About</Link>
             <Link className="rounded-full px-3 py-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-aegean focus-visible:ring-offset-2" to="/programs">Programmes</Link>
+            <a href="/#tutors">Our tutors</a>
+            <a href="/#approach">Results</a>
             <a className="rounded-full px-3 py-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-aegean focus-visible:ring-offset-2" href="/#faq">FAQ</a>
           </div>
+          <a className="po-button" href="/#enquiry" onClick={closeMenu}>Enquire now <ArrowUpRight /></a>
           <button
             className="grid h-11 w-11 place-items-center rounded-xl border border-slate-200 bg-white text-brand-navy shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-aegean focus-visible:ring-offset-2 md:hidden"
             type="button"
@@ -499,27 +649,30 @@ function PublicLayout({ children }: { children: ReactNode }) {
             <div className="mx-auto grid max-w-7xl gap-1 text-sm font-semibold">
               <Link className="rounded-lg px-4 py-3 text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-aegean" to="/about" onClick={closeMenu}>About</Link>
               <Link className="rounded-lg px-4 py-3 text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-aegean" to="/programs" onClick={closeMenu}>Programmes</Link>
+              <a className="px-4 py-3" href="/#tutors" onClick={closeMenu}>Our tutors</a>
+              <a className="px-4 py-3" href="/#approach" onClick={closeMenu}>Results</a>
               <a className="rounded-lg px-4 py-3 text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-aegean" href="/#faq" onClick={closeMenu}>FAQ</a>
             </div>
           </div>
         </nav>
       </header>
-      {children}
-      <a
-        className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-50 flex min-h-14 items-center justify-center gap-3 rounded-2xl border border-emerald-300/70 bg-emerald-500 px-5 py-3 text-sm font-semibold text-white shadow-2xl shadow-emerald-950/30 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold focus-visible:ring-offset-2 md:hidden"
+      <main>{children}</main>
+      {!isContactObscured && <a
+        className="fixed right-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-50 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-700 text-white shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold focus-visible:ring-offset-2 md:hidden"
         href={whatsappEnquiryHref}
         target="_blank"
         rel="noreferrer"
         aria-label="Ask about tutoring support on WhatsApp"
+        title="WhatsApp us about tutoring"
       >
-        <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <svg className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M12.04 2a9.84 9.84 0 0 0-8.52 14.76L2 22l5.38-1.42A9.98 9.98 0 0 0 12.04 22 10 10 0 0 0 12.04 2Zm0 18.18a8.18 8.18 0 0 1-4.17-1.14l-.3-.18-3.2.84.86-3.1-.2-.32a8.02 8.02 0 0 1-1.25-4.32 8.22 8.22 0 1 1 8.26 8.22Zm4.5-6.16c-.25-.12-1.46-.72-1.69-.8-.22-.08-.39-.12-.55.13-.16.24-.63.8-.77.96-.14.16-.29.18-.53.06-.25-.12-1.04-.38-1.98-1.22-.73-.65-1.23-1.46-1.37-1.7-.14-.25-.02-.38.1-.5.12-.1.25-.28.37-.42.13-.14.17-.24.25-.4.08-.16.04-.3-.02-.42-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47c-.16 0-.43.06-.65.3-.23.25-.86.84-.86 2.05s.88 2.38 1 2.54c.12.16 1.73 2.64 4.19 3.7.59.25 1.04.4 1.4.52.59.19 1.12.16 1.54.1.47-.07 1.46-.6 1.67-1.17.2-.58.2-1.07.14-1.17-.06-.1-.22-.16-.47-.28Z" />
         </svg>
-        WhatsApp us about tutoring
-      </a>
+        <span className="sr-only">WhatsApp us about tutoring</span>
+      </a>}
       <footer className="border-t border-slate-200 bg-white px-6 py-8">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 text-sm text-slate-600">
-          <p>Project Odysseus - CAPS tutoring and learning intelligence</p>
+          <p>Project Odysseus · CAPS tutoring in Cape Town</p>
           <div className="flex flex-wrap gap-4">
             <Link to="/about">About</Link>
             <Link to="/programs">Tutoring programmes</Link>
@@ -535,33 +688,8 @@ function PublicLayout({ children }: { children: ReactNode }) {
 
 function TutorSection() {
   const mobileCarouselRef = useRef<HTMLDivElement>(null);
-
   const [activeTutor, setActiveTutor] = useState(0);
-  const [isInteracting, setIsInteracting] = useState(false);
-
-  useEffect(() => {
-    if (isInteracting) return;
-
-    const interval = window.setInterval(() => {
-      setActiveTutor((current) => {
-        const nextIndex = (current + 1) % tutors.length;
-
-        const container = mobileCarouselRef.current;
-        const card = container?.children[nextIndex] as HTMLElement | undefined;
-
-        if (card) {
-          container?.scrollTo({
-            left: card.offsetLeft,
-            behavior: "smooth",
-          });
-        }
-
-        return nextIndex;
-      });
-    }, 3500);
-
-    return () => window.clearInterval(interval);
-  }, [isInteracting]);
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
     const container = mobileCarouselRef.current;
@@ -569,22 +697,21 @@ function TutorSection() {
     if (!container) return;
 
     let scrollTimeout: number;
-    let resumeTimeout: number;
-
     const handleScroll = () => {
       window.clearTimeout(scrollTimeout);
 
       scrollTimeout = window.setTimeout(() => {
         const cards = Array.from(container.children) as HTMLElement[];
 
-        const containerCenter =
-          container.scrollLeft + container.clientWidth / 2;
+        const containerBounds = container.getBoundingClientRect();
+        const containerCenter = containerBounds.left + containerBounds.width / 2;
 
         let closestIndex = 0;
         let closestDistance = Infinity;
 
         cards.forEach((card, index) => {
-          const cardCenter = card.offsetLeft + card.offsetWidth / 2;
+          const cardBounds = card.getBoundingClientRect();
+          const cardCenter = cardBounds.left + cardBounds.width / 2;
           const distance = Math.abs(containerCenter - cardCenter);
 
           if (distance < closestDistance) {
@@ -596,12 +723,6 @@ function TutorSection() {
         setActiveTutor(closestIndex);
       }, 100);
 
-      setIsInteracting(true);
-
-      window.clearTimeout(resumeTimeout);
-      resumeTimeout = window.setTimeout(() => {
-        setIsInteracting(false);
-      }, 4000);
     };
 
     container.addEventListener("scroll", handleScroll, {
@@ -611,23 +732,21 @@ function TutorSection() {
     return () => {
       container.removeEventListener("scroll", handleScroll);
       window.clearTimeout(scrollTimeout);
-      window.clearTimeout(resumeTimeout);
     };
   }, []);
 
   return (
-    <Reveal as="section" id="tutors" className="bg-brand-parchment py-16">
+    <section id="tutors" className="bg-brand-parchment py-16">
       <div className="mx-auto max-w-7xl px-6">
-        <SectionIntro title="Meet the tutors" eyebrow="Academic support">
-          Meet the people who turn difficult topics into clear explanations,
-          useful practice, and achievable next steps.
+        <SectionIntro title="Meet your tutors" eyebrow="Our tutors">
+          Find a teaching style that fits how you learn.
         </SectionIntro>
 
         {/* Mobile carousel */}
         <div
           ref={mobileCarouselRef}
           className="
-            mt-10 flex gap-4 overflow-x-auto snap-x snap-mandatory pb-4
+            mt-10 flex items-start gap-4 overflow-x-auto snap-x snap-mandatory pb-4
             [-ms-overflow-style:none]
             [scrollbar-width:none]
             [&::-webkit-scrollbar]:hidden
@@ -645,12 +764,13 @@ function TutorSection() {
         </div>
 
         {/* Mobile carousel indicators */}
-        <div className="mt-4 flex justify-center gap-1.5 sm:hidden">
+        <div className="mt-2 flex justify-center sm:hidden">
           {tutors.map((tutor, index) => (
             <button
               key={tutor.name}
               type="button"
               aria-label={`Show ${tutor.name}`}
+              aria-pressed={index === activeTutor}
               onClick={() => {
                 const container = mobileCarouselRef.current;
                 const card = container?.children[index] as HTMLElement | undefined;
@@ -658,41 +778,34 @@ function TutorSection() {
                 if (!card) return;
 
                 container?.scrollTo({
-                  left: card.offsetLeft,
-                  behavior: "smooth",
+                  left: card.getBoundingClientRect().left - container.getBoundingClientRect().left + container.scrollLeft - (container.clientWidth - card.clientWidth) / 2,
+                  behavior: prefersReducedMotion ? 'instant' : 'smooth',
                 });
 
                 setActiveTutor(index);
-                setIsInteracting(true);
-
-                window.setTimeout(() => {
-                  setIsInteracting(false);
-                }, 4000);
               }}
-              className={`h-1.5 rounded-full transition-all ${
-                index === activeTutor
-                  ? "w-6 bg-brand-blue"
-                  : "w-1.5 bg-slate-300"
-              }`}
-            />
+              className="grid h-11 w-11 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-aegean"
+            >
+              <span className={`h-2 rounded-full transition-all motion-reduce:transition-none ${index === activeTutor ? 'w-6 bg-brand-deepBlue' : 'w-2 bg-slate-400'}`} />
+            </button>
           ))}
         </div>
 
         {/* Tablet + desktop grid */}
-        <StaggerReveal className="mt-10 hidden gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 hidden gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-3">
           {tutors.map((tutor) => (
             <TutorCard key={tutor.name} tutor={tutor} />
           ))}
-        </StaggerReveal>
+        </div>
       </div>
-    </Reveal>
+    </section>
   );
 }
 
 function TutorCard({ tutor }: { tutor: (typeof tutors)[number] }) {
   const [isBioVisible, setIsBioVisible] = useState(false);
   const prefersReducedMotion = usePrefersReducedMotion();
-  const bioId = `tutor-bio-${tutor.name.toLowerCase().replace(/\s+/g, '-')}`;
+  const bioId = useId();
   const transitionClass = prefersReducedMotion ? '' : 'transition duration-300 ease-out';
 
   return (
@@ -704,28 +817,18 @@ function TutorCard({ tutor }: { tutor: (typeof tutors)[number] }) {
         <img
           className={`aspect-[4/3] w-full object-cover ${transitionClass} ${prefersReducedMotion ? '' : 'group-hover:scale-[1.03]'}`}
           src={tutor.image}
+          style={{ objectPosition: tutor.imagePosition }}
           alt={`${tutor.name}, ${tutor.role} for ${tutor.subject}`}
           decoding="async"
           height={tutor.imageHeight}
           loading="lazy"
           width={tutor.imageWidth}
         />
-        <div
-          aria-hidden={!isBioVisible}
-          id={bioId}
-          className={`absolute inset-0 z-20 flex flex-col justify-end bg-brand-navy/90 p-5 text-white ${
-            isBioVisible ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
-          } ${transitionClass} group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100`}
-        >
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-gold">Tutor bio</p>
-          <p className="mt-3 text-sm leading-6 text-brand-parchment">{tutor.bio}</p>
-         
-        </div>
       </div>
       <div className="p-5">
         <h3 className="text-xl font-semibold text-brand-obsidian">{tutor.name}</h3>
         <p className="mt-2 text-sm font-semibold text-brand-deepBlue">{tutor.subject}</p>
-        <p className="mt-1 text-sm text-slate-600">{tutor.role}</p>
+        <p className="po-focus">{tutor.focus}</p>
         <button
           aria-controls={bioId}
           aria-expanded={isBioVisible}
@@ -735,6 +838,10 @@ function TutorCard({ tutor }: { tutor: (typeof tutors)[number] }) {
         >
           {isBioVisible ? 'Hide tutor bio' : 'Read tutor bio'}
         </button>
+        <div id={bioId} hidden={!isBioVisible} className="mt-4 text-sm leading-6 text-slate-600">
+          <strong className="block">{tutor.role}</strong>
+          {tutor.bio}
+        </div>
       </div>
     </article>
   );
@@ -744,16 +851,16 @@ function TutorCard({ tutor }: { tutor: (typeof tutors)[number] }) {
 
 function FaqSection() {
   return (
-    <Reveal as="section" id="faq" variant="marble" className="bg-white py-16">
+    <section id="faq" className="bg-white py-16">
       <div className="mx-auto max-w-4xl px-6">
         <SectionIntro title="Frequently asked questions" eyebrow="Tutoring details">
           Find quick answers about sessions, subjects, rescheduling, and online support.
         </SectionIntro>
-        <StaggerReveal className="mt-10 grid gap-3" staggerBy={0.08}>
+        <div className="mt-10 grid gap-3">
           {faqs.map((faq, index) => <FaqItem key={faq.question} faq={faq} index={index} />)}
-        </StaggerReveal>
+        </div>
       </div>
-    </Reveal>
+    </section>
   );
 }
 
@@ -803,7 +910,11 @@ function FaqItem({ faq, index }: { faq: (typeof faqs)[number]; index: number }) 
 
 
 
+const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
 function EnquirySection() {
+  const [days, setDays] = useState<string[]>([]);
+  const preference = days.length ? 'Preferred days: ' + days.join(', ') : '';
   const [form, setForm] = useState<EnquiryFormState>(initialEnquiryForm);
   const [status, setStatus] = useState<EnquiryStatus>({ tone: 'idle', message: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -817,15 +928,17 @@ function EnquirySection() {
   function buildWhatsappHref(details: EnquiryFormState) {
     const message = `Hi Project Odysseus. My name is ${details.name || 'a learner/parent'}${
       details.grade ? ` for Grade ${details.grade}` : ''
-    }. I would like help with maths tutoring.`;
+    }. I would like to enquire about tutoring for 2027.`;
 
-    return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+    return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent([message, preference].filter(Boolean).join(' '))}`;
   }
+
+  const enquiryMessage = [form.message.trim(), preference].filter(Boolean).join('\n');
 
   function validateForm() {
     const name = form.name.trim();
     const email = form.email.trim();
-    const message = form.message.trim();
+    const message = enquiryMessage;
 
     if (form.website.trim()) {
       return 'Spam protection blocked this submission.';
@@ -872,7 +985,7 @@ function EnquirySection() {
       ...form,
       name: form.name.trim(),
       email: form.email.trim(),
-      message: form.message.trim(),
+      message: enquiryMessage,
     };
 
     setIsSubmitting(true);
@@ -897,6 +1010,7 @@ function EnquirySection() {
 
       window.sessionStorage.setItem(enquiryThrottleKey, String(Date.now()));
       setForm(initialEnquiryForm);
+      setDays([]);
       setStatus({ tone: 'success', message: 'Thanks — your enquiry has been sent. We will be in touch shortly.' });
     } catch {
       setStatus({ tone: 'error', message: 'We could not send your enquiry. Please try again or contact us by WhatsApp or email.' });
@@ -906,19 +1020,33 @@ function EnquirySection() {
   }
 
   return (
-    <Reveal as="section" id="enquiry" className="bg-slate-950 px-6 py-16 text-white">
+    <section id="enquiry" className="bg-slate-950 px-6 py-16 text-white">
       <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[minmax(0,1fr)_480px] lg:items-start">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.24em] text-brand-gold">Next step</p>
-          <h2 className="mt-3 text-4xl font-semibold tracking-tight">Start with a focused learner conversation.</h2>
+          <p className="text-sm font-semibold uppercase tracking-[0.24em] text-brand-gold">2027 enrolment</p>
+          <h2 className="mt-3 text-4xl font-semibold tracking-tight">Plan your child’s 2027 school year.</h2>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-300">
-            We tutor Monday to Thursday between 5pm and 8pm, with limited weekend slots. Tell us what support the learner needs and we will reply with the next practical step.
+            We tutor Monday to Sunday, subject to available slots. Tell us which days suit your family and we’ll check with a tutor for your subject.
           </p>
+          <fieldset className="po-days" disabled={isSubmitting}>
+            <legend>Which days work for you? (Optional)</legend>
+            <div>
+              {weekdays.map(day => (
+                <button type="button" key={day} aria-label={day} aria-pressed={days.includes(day)}
+                  onClick={() => setDays(current => current.includes(day)
+                    ? current.filter(item => item !== day)
+                    : [...current, day])}>
+                  {day.slice(0, 3)}
+                </button>
+              ))}
+            </div>
+            <p aria-live="polite">{preference || 'Select any days to include them in your enquiry.'}</p>
+          </fieldset>
           <div className="mt-6 flex flex-wrap gap-3">
-            <a className="rounded-lg bg-green-500 px-4 py-2 text-sm font-semibold text-white hover:bg-green-400" href={buildWhatsappHref(form)} target="_blank" rel="noreferrer">
+            <a className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800" href={buildWhatsappHref(form)} target="_blank" rel="noreferrer">
               WhatsApp us
             </a>
-            <a className="rounded-lg border border-white/20 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10" href={`mailto:${contactEmail}`}>
+            <a className="rounded-lg border border-white/20 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10" href={`mailto:${contactEmail}${preference ? `?body=${encodeURIComponent(preference)}` : ''}`}>
               Email us
             </a>
           </div>
@@ -1029,11 +1157,11 @@ function EnquirySection() {
             {isSubmitting ? 'Sending enquiry...' : 'Send enquiry'}
           </button>
           <p id="enquiry-helper" className="mt-3 text-xs leading-5 text-slate-400">
-            Your enquiry is sent securely to Project Odysseus. You can also use WhatsApp below.
+            Your enquiry is sent securely to Project Odysseus. You can also contact us by WhatsApp or email.
           </p>
         </form>
       </div>
-    </Reveal>
+    </section>
   );
 }
 

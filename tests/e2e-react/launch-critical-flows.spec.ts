@@ -2,39 +2,38 @@ import { expect, test, type Page } from '@playwright/test';
 
 type SmokeRole = 'admin' | 'ngo_partner' | 'parent' | 'student' | 'tutor';
 
-const password = process.env.VITE_E2E_AUTH_PASSWORD ?? 'ProjectOdysseus!23';
+function mockEmail(role: SmokeRole) {
+  return `${role === 'ngo_partner' ? 'ngo' : role}.e2e@projectodysseus.test`;
+}
 
-const users: Record<SmokeRole, { email: string; dashboard: string; heading: string | RegExp }> = {
+const users: Record<SmokeRole, { dashboard: string; heading: string | RegExp }> = {
   admin: {
-    email: 'admin.e2e@projectodysseus.test',
     dashboard: '/dashboard/admin',
     heading: /Good (morning|afternoon|evening), Admin/,
   },
   ngo_partner: {
-    email: 'ngo.e2e@projectodysseus.test',
     dashboard: '/dashboard/ngo/reports',
     heading: 'Cohort impact',
   },
   parent: {
-    email: 'parent.e2e@projectodysseus.test',
     dashboard: '/dashboard/parent/reports',
     heading: 'My child',
   },
   student: {
-    email: 'student.e2e@projectodysseus.test',
     dashboard: '/dashboard/student',
     heading: /Good (morning|afternoon|evening), Student/,
   },
   tutor: {
-    email: 'tutor.e2e@projectodysseus.test',
     dashboard: '/dashboard/tutor',
     heading: /Good (morning|afternoon|evening), Tutor/,
   },
 };
 
 async function loginAs(page: Page, role: SmokeRole) {
+  const password = process.env.VITE_E2E_AUTH_PASSWORD ?? test.info().config.webServer?.env?.VITE_E2E_AUTH_PASSWORD;
+  if (!password) throw new Error('Configure VITE_E2E_AUTH_PASSWORD for mock login tests.');
   await page.goto('/dashboard/login');
-  await page.getByLabel('Email').fill(users[role].email);
+  await page.getByLabel('Email').fill(mockEmail(role));
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(new RegExp(users[role].dashboard.replace(/\//g, '\\/')));
@@ -45,7 +44,7 @@ test.use({ viewport: { width: 390, height: 900 } });
 for (const width of [390, 1440]) {
   test(`admin batch release previews and gates reviewed content at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 960 });
-    await page.addInitScript(() => window.localStorage.setItem('project-odysseus:e2e-auth', JSON.stringify({ role: 'admin', email: 'admin.e2e@projectodysseus.test' })));
+    await page.addInitScript((email) => window.localStorage.setItem('project-odysseus:e2e-auth', JSON.stringify({ role: 'admin', email })), mockEmail('admin'));
     const applied: Record<string, unknown>[] = [];
     await page.route('**/rest/v1/rpc/**', async (route) => {
       const name = route.request().url().split('/').at(-1);
@@ -89,8 +88,48 @@ for (const width of [390, 1440]) {
 test('public homepage loads', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('link', { name: /Project Odysseus/i })).toBeVisible();
-  await expect(page.getByRole('heading', { name: /Tutoring that understands more than the mark/i })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Ask about tutoring/i }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Great minds aren’t born. They’re developed/i })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Start your learning journey/i }).first()).toBeVisible();
+});
+
+test('public tutor bios fit on small screens and the carousel stays put', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install();
+  await page.goto('/');
+
+  const selector = page.getByRole('button', { name: 'Show Aaliyah Parker' });
+  await selector.click();
+  await expect(page.getByRole('link', { name: 'Ask about tutoring support on WhatsApp' })).toHaveCount(0);
+  const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Aaliyah Parker' }) });
+  const toggle = card.getByRole('button', { name: 'Read tutor bio' });
+  await toggle.click();
+  const bio = card.getByText(/Aaliyah helps learners see the logic/);
+  await expect(bio).toBeVisible();
+  const bounds = await bio.evaluate((element) => {
+    const text = element.getBoundingClientRect();
+    const cardBounds = element.closest('article')!.getBoundingClientRect();
+    return { top: text.top, bottom: text.bottom, cardTop: cardBounds.top, cardBottom: cardBounds.bottom };
+  });
+  expect(bounds.top).toBeGreaterThanOrEqual(bounds.cardTop);
+  expect(bounds.bottom).toBeLessThanOrEqual(bounds.cardBottom);
+  await page.clock.fastForward(10_000);
+  await expect(selector).toHaveAttribute('aria-pressed', 'true');
+  await expect(bio).toBeVisible();
+  await page.getByRole('button', { name: 'Show Jaydin Morrison' }).click();
+  await expect(page.getByRole('button', { name: 'Show Jaydin Morrison' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('public mobile contact button clears the enquiry form', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const floatingContact = page.getByRole('link', { name: 'Ask about tutoring support on WhatsApp' });
+  await expect(floatingContact).toBeVisible();
+  await page.locator('#enquiry').scrollIntoViewIfNeeded();
+  await expect(floatingContact).toHaveCount(0);
+  await expect(page.getByLabel('Your name')).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(floatingContact).toBeVisible();
 });
 
 for (const role of Object.keys(users) as SmokeRole[]) {
@@ -199,4 +238,42 @@ test('logout clears session and protected routes require login again', async ({ 
   await page.goto('/dashboard/student');
   await expect(page).toHaveURL(/\/dashboard\/login/);
   await expect(page.getByRole('heading', { name: 'Dashboard access' })).toBeVisible();
+});
+
+test('family feedback rotates without controls and stays readable with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install();
+  await page.goto('/');
+  const feedback = page.locator('#impact figure');
+  await expect(feedback.locator('button')).toHaveCount(0);
+  await expect(feedback.getByText('Parent', { exact: true }).first()).toBeVisible();
+  await page.clock.fastForward(11000);
+  await expect(feedback.getByText('Excellent quality of tutoring')).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(feedback.locator('blockquote:visible')).toHaveCount(5);
+});
+
+test('a narrow mobile enquiry includes preferred days across contact options', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => {
+    Object.defineProperty(window, '__PO_FORMSPREE_ENDPOINT__', { get: () => '/mock-enquiry', set: () => undefined });
+  });
+  await page.route('**/mock-enquiry', route => route.fulfill({ json: { ok: true } }));
+  await page.goto('/');
+  const section = page.locator('#enquiry');
+  await section.getByRole('button', { name: 'Sunday' }).click();
+  await section.getByRole('button', { name: 'Monday' }).click();
+  for (const name of ['WhatsApp us', 'Email us']) {
+    const href = await section.getByRole('link', { name }).getAttribute('href');
+    expect(decodeURIComponent(href ?? '')).toContain('Preferred days: Sunday, Monday');
+  }
+  expect(await section.locator('form').evaluate(form => form.scrollWidth <= form.clientWidth)).toBe(true);
+  await page.getByLabel('Your name').fill('Test Parent');
+  await page.getByLabel('Email address').fill('parent@example.test');
+  await page.getByLabel('Student grade').selectOption('9');
+  await page.locator('#enquiry-message').fill('Maths');
+  const sent = page.waitForRequest('**/mock-enquiry');
+  await page.getByRole('button', { name: 'Send enquiry' }).click();
+  expect((await sent).postDataJSON().message).toBe('Maths\nPreferred days: Sunday, Monday');
+  await expect(section.getByRole('button', { name: 'Sunday' })).toHaveAttribute('aria-pressed', 'false');
 });

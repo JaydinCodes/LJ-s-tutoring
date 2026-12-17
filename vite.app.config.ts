@@ -47,9 +47,9 @@ export default defineConfig(({ command, mode }) => {
   build: {
     outDir: path.resolve(rootDir, 'react-app-dist'),
     emptyOutDir: true,
-    // Keep the site-wide Tailwind sheet in the entry, but load the new
-    // Student Learning styles only when a learner opens those lazy routes.
-    // This avoids charging public pages for the entire learning flow.
+    // Keep entry CSS within its verified budget. Learning-only styles ship as
+    // a deferred stylesheet that App.tsx explicitly loads before rendering a
+    // learning route (library mode does not inject lazy CSS automatically).
     cssCodeSplit: true,
     lib: {
       entry: path.resolve(rootDir, 'src/app/main.tsx'),
@@ -65,6 +65,14 @@ export default defineConfig(({ command, mode }) => {
         // every first visit pay for all role dashboards.
         manualChunks(id) {
           const normalizedId = id.replace(/\\\\/g, '/');
+          // Keep React's JSX runtime independent of the deferred Markdown renderer.
+          if (normalizedId.includes('/node_modules/react/')) return 'react-runtime';
+          if (normalizedId.endsWith('/src/lib/monitoring/errorReporting.ts')) return 'monitoring';
+          if (normalizedId.endsWith('/src/features/assignments/assignmentMutations.ts')) return 'assignment-mutations';
+          if (normalizedId.includes('/src/data/odie-careers/')) return 'career-data';
+          if (normalizedId.includes('/node_modules/@tanstack/')) return 'query';
+          if (normalizedId.includes('/node_modules/motion-dom/')) return 'motion-dom';
+          if (normalizedId.includes('/node_modules/framer-motion/')) return 'motion-react';
           if (!normalizedId.includes('/node_modules/')) {
             return undefined;
           }

@@ -7,9 +7,7 @@
 # Focuses on CORRECTNESS (not performance - that's Lighthouse's job).
 # 
 # RUNS ON:
-# - Pull requests (all commits)
-# - Pushes to main branch
-# - Manual trigger via Actions tab
+# - Manual trigger via Actions tab (automatic checks live in Release Gates)
 # 
 # CHECKS PERFORMED:
 # 1. Security audit (npm audit)
@@ -18,7 +16,7 @@
 # 4. Accessibility compliance (Pa11y)
 # 
 # OUTPUTS:
-# - Status check (pass/fail for PR mergeability)
+# - Diagnostic status check
 # - Uploaded reports (downloadable from Actions tab)
 # - PR comment with summary (when failures occur)
 # ============================================================================
@@ -26,9 +24,8 @@
 name: QA
 
 on:
-  pull_request:
-  push:
-    branches: [ main ]
+  # Release Gates runs these checks automatically. This workflow is retained
+  # for on-demand diagnostics without repeating the same work on every commit.
   workflow_dispatch:
 
 concurrency:
