@@ -26,6 +26,12 @@ test('static build prerenders crawlable public content without exposing dashboar
   assert.match(home, /Progress you can see/);
   assert.match(home, /<section id="enquiry">/);
   assert.match(about, /<main data-prerendered-page="about">/);
+  assert.match(about, /<h1>Understand\. Apply\. Empower\.<\/h1>/);
+  assert.match(about, /community-rooted education organisation/);
+  assert.match(about, /Learn → Understand → Apply → Teach/);
+  assert.match(about, /This is a future ambition, not an existing facility/);
+  assert.match(about, /rel="preload" as="style" href="\/react-app-dist\/PublicRoutes\.css\?v=/);
+  assert.doesNotMatch(dashboard, /PublicRoutes\.css/);
   assert.match(programs, /<main data-prerendered-page="programs">/);
   assert.match(programs, /In-person tutoring in Cape Town/);
   assert.match(programs, /Contact us for current pricing and package options/);

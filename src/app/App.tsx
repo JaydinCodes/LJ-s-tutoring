@@ -49,11 +49,11 @@ const TutorRiskRoute = lazy(() => import('../features/tutors/TutorOperationsRout
 const TutorSessionsRoute = lazy(() => import('../features/tutors/TutorOperationsRoutes').then((module) => ({ default: module.TutorSessionsRoute })));
 const TutorSubmissionsRoute = lazy(() => import('../features/tutors/TutorSubmissionsRoute').then((module) => ({ default: module.TutorSubmissionsRoute })));
 const PortalSettingsRoute = lazy(() => import('../features/settings/PortalSettingsRoute').then((module) => ({ default: module.PortalSettingsRoute })));
-const AboutRoute = lazy(() => import('./routes/PublicRoutes').then((module) => ({ default: module.AboutRoute })));
-const PrivacyRoute = lazy(() => import('./routes/PublicRoutes').then((module) => ({ default: module.PrivacyRoute })));
-const ProgramsRoute = lazy(() => import('./routes/PublicRoutes').then((module) => ({ default: module.ProgramsRoute })));
-const PublicHomeRoute = lazy(() => import('./routes/PublicRoutes').then((module) => ({ default: module.PublicHomeRoute })));
-const TermsRoute = lazy(() => import('./routes/PublicRoutes').then((module) => ({ default: module.TermsRoute })));
+const AboutRoute = lazy(() => import('./routes/PublicRoutes').then((module) => module.withPublicStyles({ default: module.AboutRoute })));
+const PrivacyRoute = lazy(() => import('./routes/PublicRoutes').then((module) => module.withPublicStyles({ default: module.PrivacyRoute })));
+const ProgramsRoute = lazy(() => import('./routes/PublicRoutes').then((module) => module.withPublicStyles({ default: module.ProgramsRoute })));
+const PublicHomeRoute = lazy(() => import('./routes/PublicRoutes').then((module) => module.withPublicStyles({ default: module.PublicHomeRoute })));
+const TermsRoute = lazy(() => import('./routes/PublicRoutes').then((module) => module.withPublicStyles({ default: module.TermsRoute })));
 const NotFoundRoute = lazy(() => import('./routes/NotFoundRoute').then((module) => ({ default: module.NotFoundRoute })));
 // Vite library builds emit this CSS separately but do not automatically
 // attach a <link> for CSS imported by lazy route chunks. Load it before any
