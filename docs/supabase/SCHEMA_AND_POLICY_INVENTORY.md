@@ -139,6 +139,20 @@ The ordered, immutable migrations below are the canonical database and RLS polic
 | `20261115130000_sprint5_activity_catalog_stage_aggregation.sql` | `ea88b01c73a3ac825decb531e43efd1016dc92407a4f1b63634b677b701a77e6` |
 | `20261116120000_learning_privacy_coverage.sql` | `34831ac76ffb354e23156f5a93f2595ba429e611d394110a9311bb4e658e5997` |
 | `20261116130000_grade9_batch_content_release.sql` | `1e49ecbb26ec9f18af86f1f8decb7c49542fba24e93d656265eebc32c2914ba4` |
+| `20261201120000_grade9_term2_learning_foundation.sql` | `e199281824216947b84a213d459c726f03e8ec7743deaecbef3e484fdd3b36cb` |
+| `20261201130000_grade9_term2_instructional_content.sql` | `b583c93d04fe7f62054fc0afc12a4f4be0adeb09f2263b38410f9fe443d8bfaf` |
+| `20261202000000_grade9_term2_assessment_bank.sql` | `b228976d49f2b3bb3aaa7d6e5b973756872a98b8ff0b617781a4df66fab3a81b` |
+| `20261207123000_grade9_term2_assessment_corrections.sql` | `faf6bdcbac05391b8597ae0cb409e7d885e9001f427ccedb5f204a7ab49fd9a9` |
+| `20261207130000_grade9_term2_batch_content_release.sql` | `74fc495ec053ca462966a7aca52f01a62298c8aca951870a2778e5812e993738` |
+| `20261216100000_admin_finance.sql` | `215abb90418d71e9ed293edb7fccf05c44620de4e3a3ef2506a1fc26d25e0457` |
+| `20261216200000_student_invoicing.sql` | `105588b7b3b34ab4c058cf0ceb695ecd54ecf082d5a4986627c96b86704ba3a8` |
+| `20261216220000_tutor_management_and_payroll.sql` | `7c5fac8374496f2f1ec887f7f50a1d765d6c6c78b6c1e88b6dc6ec61dc571012` |
+| `20261216300000_client_communications.sql` | `d11b534d566df8a68c1a823ab3f78f845c306cb68a7c02766420480a17823920` |
+| `20261216400000_student_guardian_management.sql` | `9b98c70d7763c6e34bb17f9d68a66e3a2b87e08ac376b78987568f9a25fa14a5` |
+| `20261216410000_tutoring_scheduling_and_attendance.sql` | `2d4a5f09ffd28a964504064aa8596ad066ebd3b7eeda3b83ed88f4fb7793d559` |
+| `20261216500000_academic_progress_and_reports.sql` | `21e5455b4ec61af8c027c3d1babf8d64d665475c0d7c9b9eec1f754124098ac1` |
+| `20261216600000_admin_executive_dashboard.sql` | `3d62d1938d1f5c72456e945236f68fd040cc56f285e61e629e89cf6f5dafad84` |
+| `20261216700000_production_readiness_indexes.sql` | `03ffa48c5b4af133bc9c42e5a330d81f456144db2f6f895386f6499007adb879` |
 
 ## Regeneration
 

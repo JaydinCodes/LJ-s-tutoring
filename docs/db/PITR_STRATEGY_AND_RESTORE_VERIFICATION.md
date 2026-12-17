@@ -13,8 +13,10 @@ below has been recorded from an isolated exercise.
 - **Recovery lead:** the production release lead. A separate verifier performs
   the post-restore access checks.
 - **Authoritative sources:** Supabase dashboard backup/PITR controls and the
-  `assignment-files`, `assignment-submissions`, and `tutor-documents` Storage
-  buckets. Database PITR does not replace Storage-object recovery.
+  six private Storage buckets (`assignment-files`, `assignment-submissions`,
+  `tutor-documents`, `student-invoice-documents`, `tutor-payslip-documents`,
+  and `student-progress-reports`). Database PITR does not replace
+  Storage-object recovery.
 
 Before accepting these objectives, the release lead must record the production
 project's actual backup/PITR entitlement, recovery window, region, and support
@@ -50,9 +52,13 @@ path in the drill evidence. Do not infer those details from this repository.
    migration-history comparison, and the protected RLS test plan. Never point
    a drill command at production by copying a target URL into an environment
    file.
-5. Verify critical objects: `profiles`, `students`, `tutors`, active
-   allocations, `audit_log`, released submission records, and the recovery
-   scheduler assertions used by the deployment workflow.
+5. Verify critical objects: `profiles`, `students`, `guardians`,
+   `student_guardians`, `tutors`, active allocations, `sessions`, `payments`,
+   `payment_receipts`, `student_invoices`, `invoices`, `tutor_payments`,
+   `finance_expenses`, `student_progress_reports`, `communication_messages`,
+   `audit_log`, released submission records, and the recovery, notification,
+   weekly-report, and communication scheduler assertions used by the deployment
+   workflow.
 
 ## Storage recovery
 
@@ -70,10 +76,10 @@ path in the drill evidence. Do not infer those details from this repository.
 ## Acceptance checks
 
 - The target accepts only its own Auth credentials and secrets.
-- An AAL2 admin can read the expected operational records; cross-organisation
-  users receive zero unauthorised rows.
-- A learner sees only released marks and feedback; a parent sees only linked
-  learner reports.
+- A platform administrator can read the expected operational and financial
+  records; cross-organisation users receive zero unauthorised rows.
+- A learner sees only released marks and feedback; a guardian/parent sees only
+  linked learner progress reports and authorised billing records.
 - Tutor allocation is blocked unless the tutor has an approved, unexpired
   vetting record.
 - Private Storage buckets remain private and their RLS policies work on the

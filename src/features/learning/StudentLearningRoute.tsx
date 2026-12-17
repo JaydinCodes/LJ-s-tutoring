@@ -1,7 +1,6 @@
 import { ArrowRight, Check, ChevronDown, ExternalLink } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-
+import { Link, useSearchParams } from 'react-router-dom';
 import { ErrorState, PageShell } from '../../components/dashboard/DashboardDesignSystem';
 import type { AvailableLearningAssessment, AvailableLearningDiagnostic, DueRetentionStep, LearnerVideoResource, LearningJourney } from './studentLearningRepository';
 import { JourneyMap } from './LearningMap';
@@ -30,19 +29,32 @@ function primaryActionLabel(action: LearningJourney['primary']['action']) {
   return 'Continue learning';
 }
 
+function parseTermParam(value: string | null): number {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= 1 && parsed <= 4 ? parsed : 1;
+}
+
 export function StudentLearningRoute() {
   const [showAllActions, setShowAllActions] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTerm = parseTermParam(searchParams.get('term'));
   const diagnosticsQuery = useAvailableLearningDiagnostics();
   const retentionQuery = useDueRetentionStep();
   const masteryQuery = useLearnerMasterySummary();
   const catalogueQuery = useGrade9LearningCatalogue();
   const videosQuery = useApprovedLearningVideos();
   const assessmentsQuery = useAvailableLearningAssessments();
-  const journeyQuery = useGrade9Term1LearningJourney();
+  const journeyQuery = useGrade9Term1LearningJourney(requestedTerm);
+  const activeTerm = journeyQuery.data?.term ?? requestedTerm;
+  const pageSubtitle = `Grade 9 Mathematics · Term ${activeTerm}`;
 
   if (catalogueQuery.isPending || journeyQuery.isPending) {
     return (
-      <PageShell title="Learning" subtitle="Grade 9 Mathematics · Term 1" section="student">
+      <PageShell
+        title="Learning"
+        subtitle={pageSubtitle}
+        section="student"
+      >
         <div className="learning-overview" role="status" aria-busy="true">
           <span className="sr-only">Loading your learning...</span>
           <div className="learning-placeholder" aria-hidden="true" />
@@ -54,7 +66,11 @@ export function StudentLearningRoute() {
 
   if (catalogueQuery.isError || journeyQuery.isError) {
     return (
-      <PageShell title="Learning" subtitle="Grade 9 Mathematics · Term 1" section="student">
+      <PageShell
+        title="Learning"
+        subtitle={pageSubtitle}
+        section="student"
+      >
         <ErrorState
           title="Learning could not be loaded"
           description="Check your connection and try again."
@@ -68,7 +84,9 @@ export function StudentLearningRoute() {
   }
 
   const journey = journeyQuery.data;
-  const catalogue = catalogueQuery.data ?? [];
+  const catalogue = (catalogueQuery.data ?? []).filter((topic) => (topic.term == null || topic.term === activeTerm)
+    && topic.skills.some((skill) => skill.hasExplanation || skill.activityCode));
+  const availableTerms = journey?.availableTerms?.length ? journey.availableTerms : [activeTerm];
   const primary = journey?.primary;
   const currentTopicCode = journey?.currentTopic?.topicCode ?? primary?.topicCode ?? journey?.context.selectedTopicCode;
   const currentTopic = journey?.topics.find((topic) => topic.topicCode === currentTopicCode);
@@ -86,7 +104,7 @@ export function StudentLearningRoute() {
   const bridgeReturnTopic = journey?.context.originTopicCode || journey?.context.selectedTopicCode || journey?.currentTopic?.topicCode || primary?.topicCode || '';
   const foundationVideos = (videosQuery.data ?? []).filter((video) => video.skillCode.startsWith('G8-'));
   const prerequisiteVideos = prerequisite ? foundationVideos.filter((video) => video.skillCode === prerequisite.skillCode) : [];
-  const assessments = (assessmentsQuery.data ?? []).filter((assessment) => primary?.route !== `/dashboard/student/learning/assessment/${encodeURIComponent(assessment.definitionId)}`);
+  const assessments = (assessmentsQuery.data ?? []).filter((assessment) => (assessment.term == null || assessment.term === activeTerm) && primary?.route !== `/dashboard/student/learning/assessment/${encodeURIComponent(assessment.definitionId)}`);
   const diagnostics = (diagnosticsQuery.data ?? []).filter((diagnostic) => primary?.route !== `/dashboard/student/learning/diagnostic/${encodeURIComponent(diagnostic.code)}`);
   const dueRetention = retentionQuery.data;
   const optionalReview = dueRetention && primary?.action !== 'retention_review';
@@ -100,9 +118,35 @@ export function StudentLearningRoute() {
   if (optionalReview) upcomingActions.push({ kind: 'review', id: dueRetention.retentionCheckId, review: dueRetention });
   const visibleActions = showAllActions ? upcomingActions : upcomingActions.slice(0, 3);
 
+  function selectTerm(term: number) {
+    const next = new URLSearchParams(searchParams);
+    if (term === 1) next.delete('term');
+    else next.set('term', String(term));
+    setSearchParams(next, { replace: true });
+  }
+
   return (
-    <PageShell title="Learning" subtitle="Grade 9 Mathematics · Term 1" section="student">
+    <PageShell
+      title="Learning"
+      subtitle={pageSubtitle}
+      section="student"
+    >
       <div className="learning-overview">
+        {availableTerms.length > 1 ? (
+          <nav className="learning-term-tabs" aria-label="Grade 9 Mathematics terms">
+            {availableTerms.map((term) => (
+              <button
+                key={term}
+                type="button"
+                className={`learning-term-tab${term === activeTerm ? ' is-active' : ''}`}
+                aria-pressed={term === activeTerm}
+                onClick={() => selectTerm(term)}
+              >
+                Term {term}
+              </button>
+            ))}
+          </nav>
+        ) : null}
         <section className="learning-continue" aria-labelledby="continue-learning-heading">
           <div className="learning-next">
             <p className="learning-eyebrow">Continue learning</p>
@@ -121,7 +165,7 @@ export function StudentLearningRoute() {
           </div> : null}
         </section>
 
-        {journey ? <JourneyMap journey={journey} /> : null}
+        {journey ? <JourneyMap journey={journey} publishedTopicCount={catalogue.length} /> : null}
 
         <section className="learning-section learning-progress-summary" aria-labelledby="progress-heading">
           <div className="learning-section-heading"><h2 id="progress-heading">Your progress</h2><Link className="learning-text-link" to="/dashboard/student/progress">View detailed progress <ArrowRight size={16} aria-hidden="true" /></Link></div>

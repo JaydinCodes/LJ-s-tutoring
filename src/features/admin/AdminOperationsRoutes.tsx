@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react';
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { DashboardShell } from '../../components/dashboard/DashboardShell';
 import { Card } from '../../components/ui/Card';
 import { DataTable } from '../../components/ui/DataTable';
@@ -129,8 +130,9 @@ export function AdminPrivacyRequestsRoute() {
 }
 
 export function AdminAuditRoute() {
+  const [searchParams] = useSearchParams();
   const [action, setAction] = useState('');
-  const [entityType, setEntityType] = useState('');
+  const [entityType, setEntityType] = useState(() => searchParams.get('entityType')?.slice(0, 100) ?? '');
   const [actor, setActor] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');

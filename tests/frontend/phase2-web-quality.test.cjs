@@ -162,7 +162,9 @@ test('major route modules load through real production code-split boundaries', (
   assert.match(buildStatic, /<script type="module" src="\/react-app-dist\/\$\{reactAppJsFile\}"/);
   assert.match(performanceBudget, /assertSizeIfBuiltPath\(reactEntry, 'react-app-dist\/react-app-<hash>\.js', 1_455_000\)/);
   assert.match(performanceBudget, /assertGzipSizeIfBuiltPath\(reactEntry, 'react-app-dist\/react-app-<hash>\.js', 320_000\)/);
-  assert.match(performanceBudget, /assertGeneratedJsBudget\('react-app-dist', 3_000_000, 150_000\)/);
+  assert.match(performanceBudget, /assertGeneratedJsBudget\('react-app-dist', 3_500_000, 150_000\)/);
+  assert.match(performanceBudget, /assertSizeIfBuiltPath\(portalBootstrap, 'PortalApp deferred bootstrap', 175_000\)/);
+  assert.match(performanceBudget, /assertGzipSizeIfBuiltPath\(portalBootstrap, 'PortalApp deferred bootstrap', 42_000\)/);
   assert.match(performanceBudget, /assertGzipSizeIfBuiltPath\(reactCss, 'react-app-dist\/react-app-<hash>\.css', 55_000\)/);
   assert.match(performanceDocs, /eager public entry: 645,847 bytes raw \/ 159,486 bytes gzip/);
   assert.match(performanceDocs, /deferred Supabase Auth: 257,030 bytes raw \/ 51,430 bytes gzip/);

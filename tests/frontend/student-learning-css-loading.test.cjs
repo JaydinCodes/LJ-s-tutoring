@@ -37,7 +37,9 @@ test('production export retains the copied CSS bundle and the deferred styleshee
   assert.match(staticBuilder, /'react-app-dist'/);
   assert.match(budget, /student-learning\.css/);
   assert.match(budget, /deferred CSS/);
-  assert.match(budget, /155_000/);
+  assert.match(budget, /reactCss, 'react-app-dist\/react-app-<hash>\.css', 170_000/);
+  assert.match(budget, /deferredCssRaw <= 40_000/);
+  assert.match(budget, /deferredCssGzip <= 12_000/);
   assert.match(budget, /55_000/);
 });
 

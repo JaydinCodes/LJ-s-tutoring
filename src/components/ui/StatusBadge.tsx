@@ -31,13 +31,15 @@ export function StatusBadge({ value }: { value: string }) {
     : value.replace(/_/g, ' ');
   const tone = isAssignmentStatus
     ? variantClass[getAssignmentStatusVariant(normalized as AssignmentLifecycleStatus)]
-    : normalized.includes('paid') || normalized.includes('active') || normalized.includes('marked')
-      ? variantClass.success
-      : normalized.includes('overdue') || normalized.includes('rejected') || normalized.includes('missing')
-        ? variantClass.danger
-        : normalized.includes('pending') || normalized.includes('draft') || normalized.includes('returned')
-          ? variantClass.warning
-          : variantClass.neutral;
+    : normalized.includes('partial') || normalized.includes('pending') || normalized.includes('draft') || normalized.includes('returned') || normalized === 'late'
+      ? variantClass.warning
+      : normalized === 'issued' || normalized === 'excused'
+        ? variantClass.info
+        : normalized.includes('paid') || normalized.includes('active') || normalized.includes('marked') || normalized === 'present' || normalized === 'approved'
+          ? variantClass.success
+          : normalized.includes('overdue') || normalized.includes('rejected') || normalized.includes('missing') || normalized === 'absent' || normalized === 'suspended'
+            ? variantClass.danger
+            : variantClass.neutral;
 
   return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold capitalize ring-1 ${tone}`}>{label}</span>;
 }

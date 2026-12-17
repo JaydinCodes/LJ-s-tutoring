@@ -345,3 +345,21 @@ test('daily CI runs one automatic release pipeline and keeps diagnostics availab
   assert.ok(release.includes('test "$LIGHTHOUSE" = passed'));
   assert.match(read('.github/workflows/security-stack.yml'), /pull_request:/);
 });
+
+
+test('release quality installs dependencies and runs rollback validation as separate steps', () => {
+  const workflow = read('.github/workflows/release-gates.yml');
+  const quality = workflow.slice(workflow.indexOf('\n  quality:'), workflow.indexOf('\n  database-runtime:'));
+  const steps = quality.split(/^      - /m);
+  const install = steps.find(step => step.startsWith('name: Install dependencies'));
+  const rollback = steps.find(step => step.startsWith('name: Rollback plan check'));
+
+  assert.ok(install, 'dependency installation step is required');
+  assert.ok(rollback, 'rollback validation step is required');
+  assert.match(install, /^        run: HUSKY=0 npm ci\b/m);
+  assert.match(rollback, /node scripts\/generate-rollback-plan\.js/);
+  assert.match(rollback, /node scripts\/check-rollback-plan\.js/);
+  for (const step of [install, rollback]) {
+    assert.equal((step.match(/^        run:/gm) || []).length, 1, 'each step must have exactly one run key');
+  }
+});

@@ -18,9 +18,9 @@ import {
   loadDueRetentionStep,
   loadGrade9LearningCatalogue,
   loadGrade9LearningTopic,
-  loadGrade9Term1TopicLearningMap,
+  loadGrade9TopicLearningMap,
   loadGrade8LearningBridge,
-  loadGrade9Term1LearningJourney,
+  loadGrade9LearningJourney,
   loadApprovedLearningVideos,
   loadAvailableLearningAssessments,
   loadLearningAssessmentSession,
@@ -29,7 +29,7 @@ import {
   startLearningAssessment,
   submitLearningAttempt,
   submitLearningAssessment,
-  setGrade9Term1LearningContext,
+  setGrade9LearningContext,
   type SubmitLearningAttemptInput,
 } from './studentLearningRepository';
 
@@ -76,7 +76,8 @@ export const studentLearningQueryKeys = {
   bridge: (studentScope: string, skillCode: string) => [...studentLearningQueryKeys.all, studentScope, 'bridge', skillCode] as const,
   videos: (studentScope: string) => [...studentLearningQueryKeys.all, studentScope, 'videos'] as const,
   assessments: (studentScope: string) => [...studentLearningQueryKeys.all, studentScope, 'assessments'] as const,
-  journey: (studentScope: string) => [...studentLearningQueryKeys.all, studentScope, 'journey'] as const,
+  journeyRoot: (studentScope: string) => [...studentLearningQueryKeys.all, studentScope, 'journey'] as const,
+  journey: (studentScope: string, term = 1) => [...studentLearningQueryKeys.all, studentScope, 'journey', term] as const,
   assessmentSession: (studentScope: string, sessionId: string) => [...studentLearningQueryKeys.all, studentScope, 'assessment-session', sessionId] as const,
 };
 
@@ -105,16 +106,18 @@ export function useGrade9LearningTopic(topicCode: string) {
   return useQuery({ queryKey: studentLearningQueryKeys.topic(studentScope, topicCode), queryFn: () => loadGrade9LearningTopic(topicCode), enabled: Boolean(topicCode), staleTime: 60_000 });
 }
 
-export function useGrade9Term1TopicLearningMap(topicCode: string) {
+export function useGrade9TopicLearningMap(topicCode: string) {
   const studentScope = useStudentScope();
   return useQuery({
     queryKey: studentLearningQueryKeys.topicMap(studentScope, topicCode),
-    queryFn: () => loadGrade9Term1TopicLearningMap(topicCode),
+    queryFn: () => loadGrade9TopicLearningMap(topicCode),
     enabled: Boolean(topicCode),
     staleTime: 10_000,
     refetchOnReconnect: true,
   });
 }
+
+export const useGrade9Term1TopicLearningMap = useGrade9TopicLearningMap;
 
 export function useGrade8LearningBridge(skillCode: string) {
   const studentScope = useStudentScope();
@@ -135,25 +138,29 @@ export function useAvailableLearningAssessments() {
   });
 }
 
-export function useGrade9Term1LearningJourney() {
+export function useGrade9LearningJourney(term = 1) {
   const studentScope = useStudentScope();
   return useQuery({
-    queryKey: studentLearningQueryKeys.journey(studentScope),
-    queryFn: loadGrade9Term1LearningJourney,
+    queryKey: studentLearningQueryKeys.journey(studentScope, term),
+    queryFn: () => loadGrade9LearningJourney(term),
     staleTime: 10_000,
     refetchOnReconnect: true,
   });
 }
 
-export function useSetGrade9Term1LearningContextMutation() {
+export const useGrade9Term1LearningJourney = useGrade9LearningJourney;
+
+export function useSetGrade9LearningContextMutation() {
   const studentScope = useStudentScope();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ topicCode, focusSkillCode, originTopicCode }: { topicCode: string; focusSkillCode?: string | null; originTopicCode?: string | null }) =>
-      setGrade9Term1LearningContext(topicCode, focusSkillCode, originTopicCode),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: studentLearningQueryKeys.journey(studentScope), exact: true }),
+      setGrade9LearningContext(topicCode, focusSkillCode, originTopicCode),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: studentLearningQueryKeys.journeyRoot(studentScope) }),
   });
 }
+
+export const useSetGrade9Term1LearningContextMutation = useSetGrade9LearningContextMutation;
 
 export function useLearningAssessmentSession(sessionId: string) {
   const studentScope = useStudentScope();
@@ -179,8 +186,7 @@ export function useStartLearningAssessmentMutation() {
         exact: true
       });
       await queryClient.invalidateQueries({
-        queryKey: studentLearningQueryKeys.journey(studentScope),
-        exact: true
+        queryKey: studentLearningQueryKeys.journeyRoot(studentScope),
       });
       await queryClient.invalidateQueries({ queryKey: [...studentLearningQueryKeys.all, studentScope, 'topic-map'] });
     }
@@ -214,7 +220,7 @@ export function useSubmitLearningAssessmentMutation(sessionId: string) {
         queryKey: studentLearningQueryKeys.assessments(studentScope),
         exact: true
       });
-      await queryClient.invalidateQueries({ queryKey: studentLearningQueryKeys.journey(studentScope), exact: true });
+      await queryClient.invalidateQueries({ queryKey: studentLearningQueryKeys.journeyRoot(studentScope) });
       await queryClient.invalidateQueries({ queryKey: [...studentLearningQueryKeys.all, studentScope, 'topic-map'] });
     }
   });
@@ -243,7 +249,7 @@ export function useCompleteLearningActivityMutation() {
         studentLearningQueryKeys.nextStep(studentScope),
         studentLearningQueryKeys.mastery(studentScope),
         studentLearningQueryKeys.retention(studentScope),
-        studentLearningQueryKeys.journey(studentScope),
+        studentLearningQueryKeys.journeyRoot(studentScope),
         [...studentLearningQueryKeys.all, studentScope, 'topic-map'],
       ].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
     },
@@ -348,7 +354,7 @@ export function useSubmitLearningAttemptMutation(
           queryClient.invalidateQueries({ queryKey: studentLearningQueryKeys.nextStep(studentScope), exact: true }),
           queryClient.invalidateQueries({ queryKey: studentLearningQueryKeys.mastery(studentScope), exact: true }),
           queryClient.invalidateQueries({ queryKey: studentLearningQueryKeys.retention(studentScope), exact: true }),
-          queryClient.invalidateQueries({ queryKey: studentLearningQueryKeys.journey(studentScope), exact: true }),
+          queryClient.invalidateQueries({ queryKey: studentLearningQueryKeys.journeyRoot(studentScope) }),
           queryClient.invalidateQueries({ queryKey: [...studentLearningQueryKeys.all, studentScope, 'topic-map'] }),
         ] : []),
 

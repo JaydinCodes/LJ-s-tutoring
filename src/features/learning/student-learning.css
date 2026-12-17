@@ -27,6 +27,10 @@
 .learning-overview :where(button:disabled, [aria-disabled="true"]) { cursor: not-allowed; opacity: .55; }
 .learning-overview :where(section, h2) { scroll-margin-top: 96px; }
 .learning-muted { color: var(--learning-muted); }
+.learning-term-tabs { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--learning-line); padding-bottom: 12px; }
+.learning-term-tab { min-height: 44px; padding: 8px 16px; border: 1px solid var(--learning-line); border-radius: 4px; background: var(--learning-surface); color: var(--learning-text); font-weight: 600; cursor: pointer; }
+.learning-term-tab:hover { background: var(--learning-subtle); }
+.learning-term-tab.is-active { border-color: var(--learning-accent); background: var(--learning-accent); color: var(--learning-surface); }
 .learning-continue { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; align-items: start; gap: 48px; border-bottom: 1px solid var(--learning-line); padding-bottom: 32px; }
 .learning-eyebrow { color: var(--learning-accent); font-size: 14px; font-weight: 600; }
 .learning-next h2 { font-size: 26px; line-height: 1.25; margin-top: 8px; overflow-wrap: anywhere; }
@@ -130,6 +134,9 @@
 a.learning-topic-milestone:hover { background: var(--learning-subtle); }
 .learning-topic-milestone-title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
 .learning-topic-milestone > svg { margin-left: auto; flex-shrink: 0; }
+.learning-topic-subtopics { display: grid; gap: 24px; padding: 24px 0; }
+.learning-topic-subtopic > h3 { font-size: 16px; }
+.learning-subtopic-empty { margin-top: 8px !important; font-size: 13px; }
 .learning-topic-path { max-width: 56rem; }
 .learning-path-start { color: var(--learning-muted); font-size: 12px; font-weight: 600; letter-spacing: .12em; padding: 0 8px 8px; text-transform: uppercase; }
 .learning-topic-path > .learning-topic-milestone { border-left: 2px solid var(--learning-line); margin-left: 18px; padding-left: 22px; }
@@ -138,9 +145,9 @@ a.learning-topic-milestone:hover { background: var(--learning-subtle); }
 .learning-topic-journey > li[aria-current="step"] { border-left-color: var(--learning-accent); background: var(--learning-subtle); }
 .learning-topic-step { align-items: center; background: var(--learning-surface); border: 1px solid var(--learning-line); border-radius: 50%; color: var(--learning-muted); display: flex; height: 24px; justify-content: center; margin-left: -35px; position: relative; width: 24px; font-variant-numeric: tabular-nums; }
 .learning-topic-journey > li[aria-current="step"] .learning-topic-step { background: var(--learning-accent); border-color: var(--learning-accent); color: var(--learning-surface); }
-.learning-topic-skill h3 { font-size: 16px; }
-.learning-topic-skill h3 > a { color: inherit; text-decoration: none; }
-.learning-topic-skill h3 > a:hover { color: var(--learning-accent); text-decoration: underline; text-underline-offset: 4px; }
+.learning-topic-skill h4 { margin: 0; font-size: 16px; }
+.learning-topic-skill h4 > a { color: inherit; text-decoration: none; }
+.learning-topic-skill h4 > a:hover { color: var(--learning-accent); text-decoration: underline; text-underline-offset: 4px; }
 .learning-topic-skill > p { margin-top: 8px; max-width: 64ch; }
 .learning-topic-status { color: var(--learning-muted); font-size: 12px; font-weight: 600; }
 .learning-topic-journey > li[aria-current="step"] .learning-topic-status { color: var(--learning-accent); }
@@ -228,6 +235,7 @@ a.learning-topic-milestone:hover { background: var(--learning-subtle); }
 .learning-resource-list { display: grid; gap: 16px; padding: 16px 0; }
 .learning-lesson-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; border-top: 1px solid var(--learning-line); padding-top: 24px; }
 .learning-lesson-footer .learning-primary { margin: 0; }
+.learning-lesson-neighbours { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; }
 
 @media (max-width: 600px) {
   .learning-topic-next { padding: 20px; }

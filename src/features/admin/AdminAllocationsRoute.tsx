@@ -8,6 +8,7 @@ import { ErrorState, LoadingState } from '../../components/ui/State';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useAsyncResource } from '../../hooks/useAsyncResource';
 import type { RecordStatus } from '../../types/lms';
+import { formatZar } from './adminFinanceRepository';
 import type { AdminAllocationManagementView, AdminTutorStudentAllocation } from './allocationManagementRepository';
 import { loadAdminAllocationManagement } from './allocationManagementRepository';
 import { assignTutorToStudent, deactivateTutorStudentAllocation, updateTutorStudentAllocation, type AllocationInput } from './allocationManagementMutations';
@@ -29,9 +30,18 @@ export function AdminAllocationsRoute() {
               rows={data.allocations}
               empty="No tutor-student allocations have been created yet."
               columns={[
-                { key: 'student', label: 'Student', render: (row) => <span className="font-semibold text-slate-950">{row.student_name || row.student_email || row.student_id}</span> },
+                { key: 'student', label: 'Student', render: (row) => <span className="font-semibold text-slate-950 dark:text-white">{row.student_name || row.student_email || row.student_id}</span> },
                 { key: 'tutor', label: 'Tutor', render: (row) => row.tutor_name || row.tutor_email || row.tutor_id },
-                { key: 'grade', label: 'Grade', render: (row) => row.student_grade || 'Pending' },
+                { key: 'subject', label: 'Subject', render: (row) => row.subject_name || row.student_grade || 'Pending' },
+                {
+                  key: 'rate',
+                  label: 'Hourly rate',
+                  render: (row) => row.rate_override != null
+                    ? <span className="font-semibold text-academy-aegean dark:text-academy-gold">{formatZar(Number(row.rate_override))}/h <span className="text-xs font-normal text-academy-muted">(custom)</span></span>
+                    : row.tutor_hourly_rate != null
+                      ? <span>{formatZar(Number(row.tutor_hourly_rate))}/h <span className="text-xs text-academy-muted">(default)</span></span>
+                      : 'Not set',
+                },
                 { key: 'startDate', label: 'Assigned from', render: (row) => row.start_date || 'Not recorded' },
                 { key: 'status', label: 'Status', render: (row) => <StatusBadge value={row.status} /> },
                 { key: 'action', label: 'Action', render: (row) => <ManageButton label={selectedAllocationId === row.id ? 'Managing' : 'Manage'} onClick={() => setSelectedAllocationId(row.id)} /> },
@@ -172,7 +182,21 @@ function AllocationFields({
           {(data?.students || []).map((student) => <option key={student.id} value={student.id}>{student.full_name || student.email || student.id}</option>)}
         </select>
       </FormField>
+      <FormField label="Subject (optional)">
+        <select className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 dark:border-white/15 dark:bg-slate-950 dark:text-white" value={input.subjectId || ''} onChange={(event) => update({ subjectId: event.target.value })}>
+          <option value="">General / all allocated subjects</option>
+          {(data?.subjects || []).map((subject) => (
+            <option key={subject.id} value={subject.id}>
+              {subject.name}{subject.grade ? ` (${subject.grade})` : ''}
+            </option>
+          ))}
+        </select>
+      </FormField>
+      <FormField label="Custom hourly rate (ZAR/h)" hint="Optional override for payroll; leave blank to use tutor's default rate.">
+        <TextInput type="number" inputMode="decimal" min="0" step="0.01" placeholder="Use tutor default rate" value={input.rateOverride || ''} onChange={(event) => update({ rateOverride: event.target.value })} />
+      </FormField>
       <FormField label="Assigned from"><TextInput type="date" value={input.startDate || ''} onChange={(event) => update({ startDate: event.target.value })} /></FormField>
+      <FormField label="End date (optional)"><TextInput type="date" value={input.endDate || ''} onChange={(event) => update({ endDate: event.target.value })} /></FormField>
       <FormField label="Status"><StatusSelect value={input.status} onChange={(status) => update({ status })} /></FormField>
       <div className="lg:col-span-2">
         <FormField label="Focus notes" hint="Internal operational notes for this allocation.">
@@ -202,15 +226,18 @@ function StatusSelect({ value, onChange }: { value: RecordStatus; onChange: (sta
 }
 
 function emptyAllocationInput(): AllocationInput {
-  return { tutorId: '', studentId: '', status: 'active', startDate: '', focusNotes: '' };
+  return { tutorId: '', studentId: '', subjectId: '', rateOverride: '', status: 'active', startDate: '', endDate: '', focusNotes: '' };
 }
 
 function allocationInputFromRecord(allocation: AdminTutorStudentAllocation): AllocationInput {
   return {
     tutorId: allocation.tutor_id,
     studentId: allocation.student_id,
+    subjectId: allocation.subject_id || '',
+    rateOverride: allocation.rate_override == null ? '' : String(allocation.rate_override),
     status: allocation.status,
     startDate: allocation.start_date || '',
+    endDate: allocation.end_date || '',
     focusNotes: allocation.focus_notes || '',
   };
 }

@@ -41,7 +41,9 @@ test('student navigation can collapse on desktop and opens as a mobile drawer', 
   assert.match(shell, /Collapse navigation/);
   assert.match(shell, /Expand navigation/);
   assert.match(shell, /transition-\[grid-template-columns\] duration-200/);
-  assert.match(shell, /aria-hidden=\{collapsed \|\| undefined\}/);
+  assert.match(shell, /const hidden = role === 'student' && collapsed/);
+  assert.match(shell, /aria-hidden=\{hidden \|\| undefined\}/);
+  assert.match(shell, /tabIndex=\{hidden \? -1 : undefined\}/);
   assert.match(shell, /fixed inset-y-0 left-0/);
   assert.match(shell, /aria-label="Open navigation"/);
 });

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const topicCode = 'G9-T1-WHOLE-NUMBERS';
+const topicCode = 'WHOLE-NUMBERS';
 const skills = [
   ['G9-NUM-REAL-IRRATIONAL', 'Understanding number families'],
   ['G9-NUM-WHOLE-HCF-LCM', 'Factors, prime factors, HCF and LCM'],
@@ -18,9 +18,9 @@ async function useWholeNumbersStudio(page: Page) {
       skillCode, skillName, skillDescription: `Test-only reviewed ${skillName} content.`, activityCode: `ACT.STUDIO.${index + 1}`,
       content: { title: skillName, learningObjective: 'Explore the visual before independent practice.', explanation: 'Reviewed test-only content.', workedExample: 'Reviewed test-only example.' },
     }));
-    const topic = { topicCode: input?.p_topic_code ?? topicCode, topicName: 'Whole Numbers', topicDescription: 'Test-only studio content.', areaName: 'Numbers', skills: lessonSkills };
-    const map = { topicCode, topicName: 'Whole Numbers', skills: lessonSkills.map((skill) => ({ ...skill, lessonAvailable: true, practiceStatus: 'not_started', practiceAttempted: false, skillEvidenceState: null, skillEvidenceAt: null })), baseline: { status: 'unavailable' }, endline: { status: 'unavailable' } };
-    const journey = { primary: { action: 'explore_topic', topicCode: null, title: 'Choose a topic', description: 'Test-only', route: '/dashboard/student/learning', reasonCodes: [] }, topics: [{ topicCode, topicName: 'Whole Numbers', status: 'learning_in_progress', topicMasteryStatus: null, reasonCodes: [], lastUpdatedAt: '2026-11-23T00:00:00.000Z', contentAvailable: true, availableAssessmentTypes: [], focusSkillCode: null }], currentTopic: null, alternatives: [], prerequisiteRecommendation: null, lastProgressAt: '2026-11-23T00:00:00.000Z', contentAvailable: true, context: {} };
+    const topic = { topicCode: input?.p_topic_code ?? topicCode, topicName: 'Whole Numbers', topicDescription: 'Test-only studio content.', areaName: 'Numbers', term: 1, skills: lessonSkills };
+    const map = { topicCode, topicName: 'Whole Numbers', term: 1, skills: lessonSkills.map((skill) => ({ ...skill, lessonAvailable: true, practiceStatus: 'not_started', practiceAttempted: false, skillEvidenceState: null, skillEvidenceAt: null })), baseline: { status: 'unavailable' }, endline: { status: 'unavailable' } };
+    const journey = { term: 1, availableTerms: [1], primary: { action: 'explore_topic', topicCode: null, title: 'Choose a topic', description: 'Test-only', route: '/dashboard/student/learning', reasonCodes: [] }, topics: [{ topicCode, topicName: 'Whole Numbers', status: 'learning_in_progress', topicMasteryStatus: null, reasonCodes: [], lastUpdatedAt: '2026-11-23T00:00:00.000Z', contentAvailable: true, availableAssessmentTypes: [], focusSkillCode: null }], currentTopic: null, alternatives: [], prerequisiteRecommendation: null, lastProgressAt: '2026-11-23T00:00:00.000Z', contentAvailable: true, context: {} };
     const answers: Record<string, unknown> = {
       get_my_grade9_learning_topic: topic,
       get_my_grade9_term1_topic_learning_map: map,

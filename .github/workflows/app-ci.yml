@@ -22,6 +22,8 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies (lockfile-enforced)
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
         run: HUSKY=0 npm ci
 
       - name: Audit production dependencies
@@ -39,6 +41,8 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
         run: HUSKY=0 npm ci
 
       - name: Lint
@@ -62,6 +66,8 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
         run: HUSKY=0 npm ci
 
       # Some source-contract tests generate static HTML and therefore require
@@ -94,6 +100,8 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
         run: HUSKY=0 npm ci
 
       - name: Start local Supabase
@@ -123,6 +131,12 @@ jobs:
 
       - name: Verify generated Supabase type fingerprint
         run: npm run supabase:types:check
+
+      - name: Cache Playwright Chromium
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
       - name: Install Playwright Chromium
         run: npm run test:e2e:install
@@ -171,7 +185,15 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
         run: HUSKY=0 npm ci
+
+      - name: Cache Playwright Chromium
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
       - name: Install Playwright Chromium
         run: npm run test:e2e:install
@@ -212,6 +234,8 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
         run: HUSKY=0 npm ci
 
       - name: Build

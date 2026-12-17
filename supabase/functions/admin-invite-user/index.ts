@@ -41,9 +41,14 @@ const AdminUserInviteSchema = z
       .object({
         grade: z.string().trim().max(40).optional(),
         school: z.string().trim().max(180).optional(),
+        subjects: z.array(z.string().trim().min(1).max(120)).max(20).optional(),
         parentName: z.string().trim().max(160).optional(),
         parentContact: z.string().trim().max(120).optional(),
         ngoPartnerId: z.string().uuid().optional(),
+        defaultHourlyRate: z.number().min(0).max(100000).optional(),
+        paymentArrangement: z.enum(['per_session', 'monthly', 'termly', 'bursary', 'sponsored']).optional(),
+        paymentArrangementNotes: z.string().trim().max(500).optional(),
+        enrolmentNotes: z.string().trim().max(500).optional(),
         status: RecordStatusSchema.default('pending'),
       })
       .optional(),
@@ -266,11 +271,11 @@ Deno.serve(async (req) => {
       return json({ error: 'external_onboarding_frozen' }, 423);
     }
 
-    // 3) Reject duplicate email.
+    // 3) Reject duplicate email (case-insensitive).
     const { data: duplicate } = await admin
       .from('profiles')
       .select('id')
-      .eq('email', input.email)
+      .ilike('email', input.email)
       .maybeSingle();
     if (duplicate) {
       return json({ error: 'duplicate_email' }, 409);
@@ -342,18 +347,29 @@ Deno.serve(async (req) => {
       }
       const profileId = (profileRow as { id: string }).id;
 
+      let studentId: string | undefined;
       if (input.role === 'student') {
         const s = input.student;
-        const { error } = await admin.from('students').insert({
-          profile_id: profileId,
-          grade: optionalText(s?.grade),
-          school: optionalText(s?.school),
-          parent_name: optionalText(s?.parentName),
-          parent_contact: optionalText(s?.parentContact),
-          ngo_partner_id: s?.ngoPartnerId || null,
-          status: s?.status ?? 'pending',
-        });
+        const { data: studentRow, error } = await admin
+          .from('students')
+          .insert({
+            profile_id: profileId,
+            grade: optionalText(s?.grade),
+            school: optionalText(s?.school),
+            subjects: s?.subjects ?? [],
+            parent_name: optionalText(s?.parentName),
+            parent_contact: optionalText(s?.parentContact),
+            ngo_partner_id: s?.ngoPartnerId || null,
+            default_hourly_rate: s?.defaultHourlyRate ?? null,
+            payment_arrangement: s?.paymentArrangement ?? 'per_session',
+            payment_arrangement_notes: optionalText(s?.paymentArrangementNotes),
+            enrolment_notes: optionalText(s?.enrolmentNotes),
+            status: s?.status ?? 'pending',
+          })
+          .select('id')
+          .single();
         if (error) throw new Error(error.message);
+        studentId = (studentRow as { id?: string } | null)?.id;
       } else if (input.role === 'tutor') {
         const t = input.tutor;
         const { error } = await admin.from('tutors').insert({
@@ -366,7 +382,7 @@ Deno.serve(async (req) => {
         if (error) throw new Error(error.message);
       }
 
-      return json({ ok: true, mode: input.mode, role: input.role, userId, profileId });
+      return json({ ok: true, mode: input.mode, role: input.role, userId, profileId, ...(studentId ? { studentId } : {}) });
     } catch (error) {
       await admin.auth.admin.deleteUser(userId).catch(() => {});
       throw error;

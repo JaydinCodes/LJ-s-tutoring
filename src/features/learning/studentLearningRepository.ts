@@ -117,6 +117,7 @@ export type LearningCatalogueTopic = {
   topicName: string;
   topicDescription: string | null;
   areaName: string;
+  term?: number | null;
   skills: LearningCatalogueSkill[];
 };
 
@@ -167,6 +168,7 @@ export type AvailableLearningAssessment = {
   assessmentType: 'entry_baseline' | 'topic_baseline' | 'endline' | 'mastery_challenge';
   topicCode: string | null;
   topicName: string | null;
+  term?: number | null;
   durationMinutes: number;
   questionCount: number;
 };
@@ -195,6 +197,8 @@ export type LearningJourneyTopic = {
 };
 
 export type LearningJourney = {
+  term?: number;
+  availableTerms?: number[];
   primary: {
     action: 'resume_assessment' | 'retention_review' | 'start_baseline' | 'start_mastery_challenge' | 'start_endline' | 'continue_learning' | 'explore_topic';
     topicCode: string | null;
@@ -234,6 +238,7 @@ export type LearningJourney = {
 export type TopicLearningMap = {
   topicCode: string;
   topicName: string;
+  term?: number | null;
   skills: Array<{
     skillCode: string;
     skillName: string;
@@ -586,16 +591,30 @@ export async function loadGrade9LearningTopic(topicCode: string): Promise<Learni
   return objectValue(data) as unknown as LearningTopic | null;
 }
 
-export async function loadGrade9Term1TopicLearningMap(topicCode: string): Promise<TopicLearningMap | null> {
-  const client = requireSupabase() as unknown as {
-    rpc: (name: 'get_my_grade9_term1_topic_learning_map', args: { p_topic_code: string }) => Promise<{ data: unknown; error: Error | null }>;
-  };
-  const { data, error } = await client.rpc('get_my_grade9_term1_topic_learning_map', { p_topic_code: topicCode });
+export const GRADE9_TERM1_TOPIC_CODES = new Set([
+  'WHOLE-NUMBERS',
+  'INTEGERS',
+  'EXPONENTS',
+  'NUMERIC-GEOMETRIC-PATTERNS',
+]);
+
+export function isGrade9Term1TopicCode(topicCode: string): boolean {
+  return GRADE9_TERM1_TOPIC_CODES.has(topicCode);
+}
+
+export async function loadGrade9TopicLearningMap(topicCode: string): Promise<TopicLearningMap | null> {
+  const client = requireSupabase() as unknown as AssessmentRpcClient;
+  const rpcName = isGrade9Term1TopicCode(topicCode)
+    ? 'get_my_grade9_term1_topic_learning_map'
+    : 'get_my_grade9_topic_learning_map';
+  const { data, error } = await client.rpc(rpcName, { p_topic_code: topicCode });
   if (error) throw error;
   const map = objectValue(data);
   if (!map || typeof map.topicCode !== 'string' || !Array.isArray(map.skills)) return null;
   return map as unknown as TopicLearningMap;
 }
+
+export const loadGrade9Term1TopicLearningMap = loadGrade9TopicLearningMap;
 
 export async function loadGrade8LearningBridge(skillCode: string): Promise<LearningBridge | null> {
   const client = requireSupabase() as unknown as { rpc: (name: 'get_my_grade8_learning_bridge', args: { p_skill_code: string }) => Promise<{ data: unknown; error: Error | null }> };
@@ -632,6 +651,7 @@ export async function loadAvailableLearningAssessments(): Promise<AvailableLearn
         assessmentType: item.assessmentType as AvailableLearningAssessment['assessmentType'],
         topicCode: typeof item.topicCode === 'string' ? item.topicCode : null,
         topicName: typeof item.topicName === 'string' ? item.topicName : null,
+        term: typeof item.term === 'number' ? item.term : null,
         durationMinutes: Number(item.durationMinutes),
         questionCount: Number(item.questionCount)
       }
@@ -639,26 +659,41 @@ export async function loadAvailableLearningAssessments(): Promise<AvailableLearn
   });
 }
 
-export async function loadGrade9Term1LearningJourney(): Promise<LearningJourney> {
-  const { data, error } = await (requireSupabase() as unknown as AssessmentRpcClient).rpc('get_my_grade9_term1_learning_journey');
+export async function loadGrade9LearningJourney(term = 1): Promise<LearningJourney> {
+  const client = requireSupabase() as unknown as AssessmentRpcClient;
+  const { data, error } = term === 1
+    ? await client.rpc('get_my_grade9_term1_learning_journey')
+    : await client.rpc('get_my_grade9_learning_journey', { p_term: term });
   if (error) throw error;
   const journey = objectValue(data);
   if (!journey || !objectValue(journey.primary) || !Array.isArray(journey.topics)) throw new Error('Your Learning Journey is not available right now.');
+  const availableTerms = Array.isArray(journey.availableTerms)
+    ? journey.availableTerms.filter((value): value is number => typeof value === 'number')
+    : [typeof journey.term === 'number' ? journey.term : term];
   return {
     ...journey,
+    term: typeof journey.term === 'number' ? journey.term : term,
+    availableTerms: availableTerms.length ? availableTerms : [term],
     alternatives: Array.isArray(journey.alternatives) ? journey.alternatives : [],
     contentAvailable: journey.contentAvailable === true,
   } as unknown as LearningJourney;
 }
 
-export async function setGrade9Term1LearningContext(topicCode: string, focusSkillCode?: string | null, originTopicCode?: string | null) {
-  const { error } = await (requireSupabase() as unknown as AssessmentRpcClient).rpc('set_my_grade9_term1_learning_context', {
+export const loadGrade9Term1LearningJourney = () => loadGrade9LearningJourney(1);
+
+export async function setGrade9LearningContext(topicCode: string, focusSkillCode?: string | null, originTopicCode?: string | null) {
+  const rpcName = isGrade9Term1TopicCode(topicCode)
+    ? 'set_my_grade9_term1_learning_context'
+    : 'set_my_grade9_learning_context';
+  const { error } = await (requireSupabase() as unknown as AssessmentRpcClient).rpc(rpcName, {
     p_topic_code: topicCode,
     p_focus_skill_code: focusSkillCode ?? null,
     p_origin_topic_code: originTopicCode ?? null,
   });
   if (error) throw error;
 }
+
+export const setGrade9Term1LearningContext = setGrade9LearningContext;
 
 export async function startLearningAssessment(definitionId: string, idempotencyKey: string) {
   const { data, error } = await (requireSupabase() as unknown as AssessmentRpcClient).rpc('start_my_learning_assessment', {

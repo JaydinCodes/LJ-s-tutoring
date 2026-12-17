@@ -1,13 +1,16 @@
 import { recordAuditEvent } from '../../lib/audit/auditLog';
 import { requireSupabase } from '../../lib/supabase/client';
+import { callRpc } from '../../lib/supabase/rpc';
 import type { Guardian, RecordStatus, StudentGuardian } from '../../types/lms';
 
 export interface GuardianInput {
   guardianId?: string;
   profileId?: string;
   fullName: string;
+  householdName?: string;
   email?: string;
   phone?: string;
+  billingAddress?: string;
   communicationPreference: string;
   notes?: string;
   status: RecordStatus;
@@ -18,6 +21,7 @@ export interface StudentGuardianInput {
   guardianId: string;
   relationshipType: string;
   isPrimary: boolean;
+  isBillingRecipient?: boolean;
   canReceiveReports: boolean;
   status: RecordStatus;
 }
@@ -25,6 +29,15 @@ export interface StudentGuardianInput {
 function optional(value?: string) {
   const trimmed = value?.trim();
   return trimmed ? trimmed : null;
+}
+
+function mapGuardianError(error: unknown): Error {
+  const code = (error as { code?: string } | null)?.code;
+  const message = error instanceof Error ? error.message : String(error ?? '');
+  if (code === '23505' || /guardians_unique_active_email_idx|guardians_email_key|duplicate key/i.test(message)) {
+    return new Error('A guardian with this email address already exists. Search for the existing guardian to edit or link additional learners.');
+  }
+  return error instanceof Error ? error : new Error(message || 'Could not save guardian record.');
 }
 
 function guardianPayload(input: GuardianInput) {
@@ -36,8 +49,10 @@ function guardianPayload(input: GuardianInput) {
   return {
     profile_id: optional(input.profileId),
     full_name: fullName,
-    email: optional(input.email),
+    household_name: optional(input.householdName),
+    email: optional(input.email)?.toLowerCase() ?? null,
     phone: optional(input.phone),
+    billing_address: optional(input.billingAddress),
     communication_preference: input.communicationPreference.trim() || 'email',
     notes: optional(input.notes),
     status: input.status,
@@ -54,7 +69,7 @@ export async function createGuardianRecord(input: GuardianInput) {
   }).insert(guardianPayload(input)).select('*').single();
 
   if (created.error) {
-    throw created.error;
+    throw mapGuardianError(created.error);
   }
 
   const guardian = created.data as Guardian;
@@ -64,6 +79,7 @@ export async function createGuardianRecord(input: GuardianInput) {
     entityId: guardian.id,
     metadata: {
       profile_id: guardian.profile_id,
+      household_name: guardian.household_name,
       status: guardian.status,
       communication_preference: guardian.communication_preference,
     },
@@ -80,7 +96,7 @@ export async function updateGuardianRecord(input: GuardianInput & { guardianId: 
   }).update(guardianPayload(input)).eq('id', input.guardianId).select('*').single();
 
   if (updated.error) {
-    throw updated.error;
+    throw mapGuardianError(updated.error);
   }
 
   const guardian = updated.data as Guardian;
@@ -90,6 +106,7 @@ export async function updateGuardianRecord(input: GuardianInput & { guardianId: 
     entityId: guardian.id,
     metadata: {
       profile_id: guardian.profile_id,
+      household_name: guardian.household_name,
       status: guardian.status,
       communication_preference: guardian.communication_preference,
     },
@@ -109,6 +126,7 @@ export async function linkGuardianToStudent(input: StudentGuardianInput) {
       guardian_id: string;
       relationship_type: string;
       is_primary: boolean;
+      is_billing_recipient: boolean;
       can_receive_reports: boolean;
       status: RecordStatus;
       updated_at: string;
@@ -120,6 +138,7 @@ export async function linkGuardianToStudent(input: StudentGuardianInput) {
     guardian_id: input.guardianId,
     relationship_type: input.relationshipType.trim() || 'guardian',
     is_primary: input.isPrimary,
+    is_billing_recipient: Boolean(input.isBillingRecipient),
     can_receive_reports: input.canReceiveReports,
     status: input.status,
     updated_at: new Date().toISOString(),
@@ -139,6 +158,7 @@ export async function linkGuardianToStudent(input: StudentGuardianInput) {
       guardian_id: link.guardian_id,
       can_receive_reports: link.can_receive_reports,
       is_primary: link.is_primary,
+      is_billing_recipient: link.is_billing_recipient,
       status: link.status,
     },
   });
@@ -148,10 +168,10 @@ export async function linkGuardianToStudent(input: StudentGuardianInput) {
 export async function deactivateGuardianLink(linkId: string) {
   const client = requireSupabase();
   const updated = await (client.from('student_guardians') as unknown as {
-    update: (payload: { status: 'inactive'; updated_at: string }) => {
+    update: (payload: { status: 'inactive'; is_billing_recipient: boolean; updated_at: string }) => {
       eq: (column: string, value: string) => Promise<{ error: Error | null }>;
     };
-  }).update({ status: 'inactive', updated_at: new Date().toISOString() }).eq('id', linkId);
+  }).update({ status: 'inactive', is_billing_recipient: false, updated_at: new Date().toISOString() }).eq('id', linkId);
 
   if (updated.error) {
     throw updated.error;
@@ -163,4 +183,17 @@ export async function deactivateGuardianLink(linkId: string) {
     entityId: linkId,
     metadata: { status: 'inactive' },
   });
+}
+
+export async function archiveGuardianRecord(guardianId: string, archive: boolean, reason?: string) {
+  const client = requireSupabase();
+  try {
+    return await callRpc(client, 'archive_guardian_record', {
+      p_guardian_id: guardianId,
+      p_archive: archive,
+      p_reason: optional(reason) ?? undefined,
+    });
+  } catch (error) {
+    throw mapGuardianError(error);
+  }
 }

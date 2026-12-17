@@ -30,6 +30,8 @@ source above and the executable package/workflow configuration.
 
 - Supabase schema and RLS notes: `supabase/`
 - Local Supabase setup: `supabase/LOCAL_DEVELOPMENT.md`
+- Client communications providers and secrets: `ops/CLIENT_COMMUNICATIONS_SETUP.md`
+- Tutoring scheduling and attendance: `ops/TUTORING_SCHEDULING.md`
 - Data retention: `compliance/DATA_RETENTION_AND_DELETION.md`
 - POPIA data classification: `compliance/POPIA_DATA_CLASSIFICATION.md`
 - Database operations: `db/`

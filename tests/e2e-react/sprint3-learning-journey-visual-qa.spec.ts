@@ -13,9 +13,9 @@ type Scenario =
 
 const capturePhase = process.env.SPRINT3_VISUAL_QA_CAPTURE ?? 'after';
 const testAuth = { role: 'student', email: 'student.e2e@projectodysseus.test' };
-const wholeNumbers = 'G9-T1-WHOLE-NUMBERS';
-const integers = 'G9-T1-INTEGERS';
-const patterns = 'G9-T1-NUMERIC-GEOMETRIC-PATTERNS';
+const wholeNumbers = 'WHOLE-NUMBERS';
+const integers = 'INTEGERS';
+const patterns = 'NUMERIC-GEOMETRIC-PATTERNS';
 const baselineDefinition = '10000000-0000-0000-0000-000000000001';
 const challengeDefinition = '10000000-0000-0000-0000-000000000002';
 const sessionId = '20000000-0000-0000-0000-000000000001';
@@ -24,7 +24,7 @@ const activityCode = 'ACT.TEST.G9.T1.INTEGER.SIGNS';
 const topicNames: Record<string, string> = {
   [wholeNumbers]: 'Whole Numbers',
   [integers]: 'Integers',
-  'G9-T1-EXPONENTS': 'Exponents',
+  EXPONENTS: 'Exponents',
   [patterns]: 'Numeric and Geometric Patterns',
 };
 
@@ -47,7 +47,7 @@ function topicsFor(scenario: Scenario) {
   return [
     topic(wholeNumbers, scenario === 'mastered' ? 'mastered' : scenario === 'challenge' ? 'mastery_challenge_available' : 'not_started', scenario === 'mastered' ? 'mastered' : null),
     topic(integers, scenario === 'selected' || scenario === 'baseline' ? 'baseline_available' : scenario === 'unfinished' ? 'learning_in_progress' : 'not_started', scenario === 'unfinished' ? null : null),
-    topic('G9-T1-EXPONENTS', 'not_started'),
+    topic('EXPONENTS', 'not_started'),
     topic(patterns, scenario === 'unavailable' ? 'content_unavailable' : 'not_started', null, scenario !== 'unavailable'),
   ];
 }
@@ -293,7 +293,10 @@ test('learning overview gives an honest empty state without a dead-end action', 
   await expect(page.getByText('No learning action is available yet.')).toBeVisible();
   await expect(page.locator('.learning-primary')).toHaveCount(0);
   await expect(page.getByText('Nothing else is ready right now. Continue with your learning path when you are ready.')).toBeVisible();
-  await expect(page.getByText('Your learning path will appear when topics are published.')).toBeVisible();
+  const learningPath = page.getByRole('region', { name: 'Your learning path' });
+  await expect(learningPath.getByText('No reviewed topics have been published yet.')).toBeVisible();
+  await expect(learningPath.getByText('0 topics published', { exact: true })).toBeVisible();
+  await expect(learningPath.getByRole('link')).toHaveCount(0);
   await capture(page, testInfo, 'learning-empty', 390);
 });
 
@@ -366,6 +369,59 @@ test('learning overview has accessible contrast and controls across themes and v
   }
 });
 
+test('topics without available lessons are not labelled as published course content', async ({ page }) => {
+  const unavailableTopics = topicsFor('unavailable').map((item) => ({ ...item, contentAvailable: false, status: 'content_unavailable' }));
+  await useScenario(page, 'unavailable', {
+    get_my_grade9_learning_catalogue: [{ topicCode: 'INTEGERS', topicName: 'Integers', term: 1, skills: [] }],
+    get_my_grade9_term1_learning_journey: { term: 1, availableTerms: [1], primary: primaryFor('unavailable', null), topics: unavailableTopics, currentTopic: null, alternatives: [], prerequisiteRecommendation: null, contentAvailable: false, context: {} },
+  });
+  await page.goto('/dashboard/student/learning');
+  await expect(page.getByText('No reviewed topics have been published yet.')).toBeVisible();
+  await expect(page.getByText('0 topics published')).toBeVisible();
+});
+
+test('topic subtopics organise published lessons and preserve lesson navigation', async ({ page }) => {
+  const topicCode = 'INTEGERS';
+  const lessons = [
+    { skillCode: 'G9-NUM-INTEGERS-OPERATIONS', skillName: 'Integer operations', skillDescription: 'Operate with integers.', activityCode, content: { title: 'Integer operations', explanation: 'Use a number line.', workedExample: 'Start at -4. Add 7 to reach 3.' } },
+    { skillCode: 'G9-NUM-INTEGERS-POWERS-ROOTS', skillName: 'Integer powers and roots', skillDescription: 'Use powers and roots.', activityCode: null, content: { title: 'Integer powers', explanation: 'A power is repeated multiplication.', workedExample: 'Square -5.\n1. Multiply -5 by -5.\n2. The result is 25.' } },
+  ];
+  const topic = { topicCode, topicName: 'Integers', topicDescription: 'Work with signed numbers.', areaName: 'Numbers', term: 1, skills: lessons };
+  const map = { topicCode, topicName: 'Integers', term: 1, skills: lessons.map((lesson) => ({ ...lesson, lessonAvailable: true, practiceStatus: 'not_started', practiceAttempted: false, skillEvidenceState: null, skillEvidenceAt: null })), baseline: { status: 'unavailable' }, endline: { status: 'unavailable' } };
+  const journeyTopic = { ...topic, status: 'learning_in_progress', topicMasteryStatus: null, reasonCodes: [], lastUpdatedAt: null, contentAvailable: true, availableAssessmentTypes: [], focusSkillCode: null };
+  const journey = { term: 1, availableTerms: [1], primary: { action: 'explore_topic', topicCode, title: 'Explore integers', description: 'Choose a lesson.', route: '/dashboard/student/learning', reasonCodes: [] }, topics: [journeyTopic], currentTopic: journeyTopic, alternatives: [], prerequisiteRecommendation: null, contentAvailable: true, context: {} };
+  await useScenario(page, 'practice', {
+    get_my_grade9_learning_topic: topic,
+    get_my_grade9_term1_topic_learning_map: map,
+    get_my_grade9_term1_learning_journey: journey,
+    get_my_learning_activity: { activityCode, name: 'Integer practice', description: 'Practise signed operations.', targetSkillCode: lessons[0].skillCode, stages: [{ id: 'stage-1', sequence: 1, type: 'guided_practice', instruction: 'Choose an answer.', questionVersionIds: ['question-1'] }] },
+  }, [{ status: 'incorrect', marksAwarded: 0, marksAvailable: 1, misconceptionMatches: [], distractorExplanation: 'Check the direction of your move on the number line.' }]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/dashboard/student/learning/topic/${topicCode}`);
+  await expect(page.getByRole('heading', { name: 'Addition and subtraction' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Multiplication and division' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Integer powers and roots', exact: true }).first()).toBeVisible();
+  await page.getByRole('link', { name: 'Start lesson', exact: true }).first().click();
+  await expect(page.getByText('Subtopic: Addition and subtraction')).toBeVisible();
+  await page.getByRole('link', { name: /Next: Integer powers and roots/ }).click();
+  await expect(page.getByRole('heading', { name: 'Integer powers', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'See examples', exact: true }).click();
+  await expect(page.getByRole('list', { name: 'Worked example reasoning' }).getByRole('listitem')).toHaveCount(3);
+  await expect(page.getByRole('link', { name: /Previous: Integer operations/ })).toBeVisible();
+  await page.goto(`/dashboard/student/learning/topic/${topicCode}`);
+  const sharedSubtopic = page.getByRole('region', { name: 'Multiplication and division' });
+  await expect(sharedSubtopic.getByText('Not started · Shared lesson')).toBeVisible();
+  await sharedSubtopic.getByRole('link', { name: 'Start lesson', exact: true }).click();
+  await expect(page.getByText('Subtopic: Multiplication and division')).toBeVisible();
+  await page.getByRole('link', { name: 'See examples', exact: true }).click();
+  await page.getByRole('link', { name: 'Move up a level', exact: true }).click();
+  await page.getByRole('radio', { name: '−4', exact: true }).check();
+  await page.getByRole('button', { name: 'Check answer', exact: true }).click();
+  await page.getByRole('link', { name: 'Review examples', exact: true }).click();
+  await expect(page.getByText('Subtopic: Multiplication and division')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
 test('topic lesson loop connects the idea, worked example, practice and saved journey', async ({ page }, testInfo) => {
   await useScenario(page, 'practice');
   await page.goto(`/dashboard/student/learning/topic/${integers}`);
@@ -387,7 +443,7 @@ test('topic lesson loop connects the idea, worked example, practice and saved jo
   await expect(page.getByRole('heading', { name: 'Activity complete', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Return to topic', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Your learning path', exact: true })).toBeVisible();
-  await expect(page.getByText('Completed', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Practice completed/).first()).toBeVisible();
 });
 
 test('Number Families lesson explorer is usable by keyboard and remains readable on desktop and mobile', async ({ page }, testInfo) => {

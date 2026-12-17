@@ -5,6 +5,9 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const configPath = path.join(root, 'supabase', 'config.toml');
 const protectedFunctions = [
+  'admin-finance',
+  'admin-invoicing',
+  'admin-payroll-payslip',
   'admin-invite-user',
   'complete-temporary-password',
   'cleanup-submission-assets',
@@ -12,6 +15,8 @@ const protectedFunctions = [
   'materialize-learning-retention',
   'odie-careers-chat-stream',
   'refresh-stale-weekly-reports',
+  'dispatch-communications',
+  'progress-report-pdf',
 ];
 
 function functionConfigSection(config, name) {

@@ -6,6 +6,10 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   secret-scan:
     runs-on: ubuntu-latest
@@ -58,15 +62,22 @@ jobs:
       - name: Type-check Supabase Edge Functions
         run: |
           deno check --no-lock --node-modules-dir=none \
+            supabase/functions/admin-finance/index.ts \
             supabase/functions/admin-invite-user/index.ts \
+            supabase/functions/admin-invoicing/index.ts \
+            supabase/functions/admin-payroll-payslip/index.ts \
             supabase/functions/cleanup-submission-assets/index.ts \
+            supabase/functions/communication-webhook/index.ts \
             supabase/functions/complete-temporary-password/index.ts \
+            supabase/functions/dispatch-communications/index.ts \
             supabase/functions/dispatch-notification-outbox/index.ts \
+            supabase/functions/evaluate-learning-attempt/index.ts \
             supabase/functions/grade-submission/index.ts \
             supabase/functions/materialize-learning-retention/index.ts \
             supabase/functions/odie-careers-chat-stream/index.ts \
             supabase/functions/process-privacy-deletion/index.ts \
             supabase/functions/process-tutor-deletion/index.ts \
+            supabase/functions/progress-report-pdf/index.ts \
             supabase/functions/refresh-stale-weekly-reports/index.ts
 
   dependency-policy:

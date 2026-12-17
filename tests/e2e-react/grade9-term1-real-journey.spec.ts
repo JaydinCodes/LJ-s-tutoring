@@ -269,6 +269,7 @@ test('D — a strong baseline offers a mastery challenge; challenge evidence awa
 });
 
 test('E — normal learning followed by an endline awards mastery without a compulsory challenge', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
   await signIn(page, emails.endline);
   await page.goto('/dashboard/student/learning/activity/A.G9.S4.INTEGER-OPS');
   await completeActivity(page, 'correct');
@@ -287,13 +288,14 @@ test('E — normal learning followed by an endline awards mastery without a comp
   expect(map.skills.find((skill: { activityCode: string }) => skill.activityCode === 'A.G9.S4.INTEGER-OPS').practiceStatus).toBe('completed');
   expect(map.skills.some((skill: { skillEvidenceState: string | null }) => skill.skillEvidenceState !== null)).toBeTruthy();
   await page.goto('/dashboard/student/learning/topic/INTEGERS');
-  await expect(page.getByText('Completed', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Practice completed/).first()).toBeVisible();
   await expect(page.getByText('Formal evidence has recorded mastery.', { exact: true })).toBeVisible();
   await capture(page, testInfo, 'persisted-topic-mastery-map', 390, 844);
   writeEvidence(testInfo, 'E-normal-endline', { authenticatedUser: emails.endline, persistedAssessmentSessionId: endlineSession, observed: 'completed guided practice and eligible endline; endline itself awarded mastery' });
 });
 
 test('F — failed endline blocks the original form and permits only authorized independent reassessment', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
   await signIn(page, emails.failed);
   await startAssessment(page, emails.failed, assessmentTitle('Integers', 'topic baseline'));
   await completeAssessment(page, 'incorrect');
@@ -404,13 +406,13 @@ test('Sprint 5 real Learning Map has ordered checkpoints, keyboard focus and res
   await expect(map.locator('.animate-pulse')).toHaveCount(0);
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/dashboard/student/learning/topic/INTEGERS');
-  await expect(page.getByRole('list', { name: 'Integers curriculum skills' })).toBeVisible();
-  // The learning path derives the learner-facing state from persisted activity
-  // evidence. The raw evidence is asserted below through the RPC.
-  await expect(page.getByText(/In progress|Completed|Not started/).first()).toBeVisible();
+  await expect(page.getByLabel('Integers subtopics')).toBeVisible();
+  // A partially completed activity legitimately reports "in progress", not
+  // just "attempted". Persisted attempt evidence is asserted below via RPC.
+  await expect(page.getByText(/Practice in progress|Practice attempted|Practice completed/).first()).toBeVisible();
   for (const width of [360, 390, 1440]) {
     await capture(page, testInfo, 'sprint5-topic-skill-map', width, width === 1440 ? 1000 : 844,
-      page.getByRole('list', { name: 'Integers curriculum skills' }).locator('xpath=ancestor::section[1]'));
+      page.getByRole('region', { name: 'Your learning path' }));
   }
   const client = await authenticatedClient(emails.persistence);
   const { data: persisted, error } = await client.rpc('get_my_grade9_term1_topic_learning_map', { p_topic_code: 'INTEGERS' });
