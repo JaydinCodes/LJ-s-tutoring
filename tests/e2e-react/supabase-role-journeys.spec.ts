@@ -72,8 +72,8 @@ test('student authenticates through local Supabase, reads seeded work, and is de
   expect(assignmentId).toBeTruthy();
   await page.goto(`/dashboard/student/assignments/${assignmentId}`);
   await expect(page.getByRole('heading', { level: 1, name: 'Assignment Details' })).toBeVisible();
-  await page.getByLabel('Submission note').fill('Real local Supabase academic-loop evidence.');
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.getByRole('textbox', { name: /Typed answer/ }).fill('Real local Supabase academic-loop evidence.');
+  await page.getByLabel('Choose submission files').setInputFiles({
     name: 'local-supabase-evidence.pdf',
     mimeType: 'application/pdf',
     buffer: Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n'),
@@ -131,15 +131,23 @@ test('tutor authenticates through local Supabase and sees only the seeded alloca
   await expect(page.getByRole('table').filter({ hasText: 'Local Supabase Calculus Class' })).toBeVisible();
 
   await page.goto('/dashboard/tutor/submissions');
-  await expect(page.getByRole('heading', { name: 'Tutor Submissions', exact: true })).toBeVisible();
-  const review = page.getByRole('article').filter({ hasText: 'Local Supabase Algebra Check' });
-  await expect(review).toBeVisible();
-  await review.getByLabel('Marks awarded').fill('84');
-  await review.getByRole('textbox', { name: 'Feedback', exact: true }).fill('Strong local Supabase review.');
-  await review.getByLabel('Release marks to learner').check();
-  await review.getByLabel('Release feedback and rubric to learner').check();
-  await review.getByRole('button', { name: 'Save review' }).click();
-  await expect(review.getByText('Submission review saved.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'AI Marking', exact: true })).toBeVisible();
+  const [previewResponse] = await Promise.all([
+    page.waitForResponse((response) => response.request().method() === 'GET' &&
+      new URL(response.url()).pathname.startsWith('/storage/v1/object/sign/assignment-submissions/')),
+    page.getByRole('row').filter({ hasText: 'Local Supabase Algebra Check' }).getByRole('button', { name: 'Review' }).click(),
+  ]);
+  expect(previewResponse.ok()).toBe(true);
+  expect(previewResponse.headers()['content-type']).toContain('application/pdf');
+  await expect(page.locator('iframe[title="local-supabase-evidence.pdf"]')).toBeVisible();
+  const review = page.getByRole('region', { name: 'Submission review workspace' });
+  await expect(review.getByRole('heading', { name: 'Local Supabase Algebra Check' })).toBeVisible();
+  await review.getByRole('spinbutton', { name: 'Overall mark' }).fill('84');
+  await review.getByRole('textbox', { name: 'Learner feedback' }).fill('Strong local Supabase review.');
+  await review.getByRole('button', { name: 'Approve', exact: true }).click();
+  await expect(page.getByText('Approved. Ready to publish.', { exact: true })).toBeVisible();
+  await review.getByRole('button', { name: 'Publish results' }).click();
+  await expect(page.getByText('Results published.', { exact: true })).toBeVisible();
   expectNoUnexpectedRuntimeFailures(runtimeFailures);
 });
 

@@ -1,6 +1,7 @@
-import { recordAuditEvent } from '../../lib/audit/auditLog';
 import { requireSupabase } from '../../lib/supabase/client';
-import type { Profile, RecordStatus, TutorStudentAllocation } from '../../types/lms';
+import { callRpc } from '../../lib/supabase/rpc';
+import { getTechnicalErrorMessage, toUserFacingError } from '../../lib/utils/errors';
+import type { RecordStatus, TutorStudentAllocation } from '../../types/lms';
 
 export type AllocationInput = {
   tutorId: string;
@@ -13,143 +14,73 @@ export type AllocationInput = {
   focusNotes?: string;
 };
 
-async function requireAdminProfile() {
-  const client = requireSupabase();
-  const { data: auth, error: authError } = await client.auth.getUser();
-  if (authError) {
-    throw authError;
-  }
-  const authUserId = auth.user?.id;
-  if (!authUserId) {
-    throw new Error('Sign in before managing tutor allocations.');
-  }
-
-  const result = await client.from('profiles').select('*').eq('auth_user_id', authUserId).single();
-  if (result.error) {
-    throw result.error;
-  }
-  const profile = result.data as Profile | null;
-  if (!profile || profile.role !== 'admin') {
-    throw new Error('Only admins can manage tutor allocations.');
-  }
-}
-
-function required(value: string, label: string) {
-  const next = value.trim();
-  if (!next) {
-    throw new Error(`${label} is required.`);
-  }
-  return next;
-}
-
-function optional(value?: string) {
-  return value?.trim() || null;
-}
-
 function parseRateOverride(value?: string) {
-  const trimmed = value?.trim() ?? '';
-  if (!trimmed) return null;
-  const amount = Number(trimmed);
-  if (!Number.isFinite(amount) || amount < 0 || Math.round(amount * 100) !== Math.round(amount * 10000) / 100) {
-    throw new Error('Custom hourly rate must be a valid non-negative ZAR amount.');
+  const trimmed = value?.trim();
+  if (!trimmed) return undefined;
+  const rate = Number(trimmed);
+  if (!/^\d*(?:\.\d{1,2})?$/.test(trimmed) || rate > 9_999_999_999.99) {
+    throw new Error('Enter a non-negative hourly rate with up to two decimal places.');
   }
-  return Math.round(amount * 100) / 100;
+  return rate;
 }
 
-function allocationPayload(input: AllocationInput) {
-  return {
-    tutor_id: required(input.tutorId, 'Tutor'),
-    student_id: required(input.studentId, 'Student'),
-    subject_id: optional(input.subjectId),
-    rate_override: parseRateOverride(input.rateOverride),
-    status: input.status,
-    start_date: optional(input.startDate),
-    end_date: optional(input.endDate),
-    focus_notes: optional(input.focusNotes),
-    updated_at: new Date().toISOString(),
+function allocationError(error: unknown) {
+  const messages: Record<string, string> = {
+    admin_required: 'Only admins can manage tutor allocations.',
+    allocation_changed: 'This allocation changed. Close the editor and reopen it from the refreshed list.',
+    allocation_student_inactive: 'Choose an active student.',
+    allocation_tutor_inactive: 'Choose an active, approved tutor.',
+    invalid_allocation_dates: 'End date must be on or after the start date.',
+    invalid_allocation_rate: 'Enter a non-negative hourly rate with up to two decimal places.',
+    tutor_vetting_required: 'This tutor needs current safeguarding approval before they can be assigned.',
   };
+  const message = getTechnicalErrorMessage(error);
+  if (message.includes('tutor_student_allocations_active_pair_idx')) {
+    return new Error('This student already has an active allocation with that tutor.');
+  }
+  return new Error(messages[message] ?? toUserFacingError(error));
 }
 
-type AllocationPayload = ReturnType<typeof allocationPayload>;
-
-export async function assignTutorToStudent(input: AllocationInput) {
-  const client = requireSupabase();
-  await requireAdminProfile();
-  const result = await (client.from('tutor_student_allocations') as unknown as {
-    upsert: (row: AllocationPayload, options: { onConflict: string }) => { select: (columns: string) => { single: () => Promise<{ data: unknown; error: Error | null }> } };
-  })
-    .upsert(allocationPayload(input), { onConflict: 'tutor_id,student_id' })
-    .select('*')
-    .single();
-  if (result.error) {
-    throw result.error;
+async function saveAllocation(input: AllocationInput, previous?: Pick<TutorStudentAllocation, 'id' | 'updated_at'>) {
+  if (!input.tutorId || !input.studentId) {
+    throw new Error('Choose a student and tutor to continue.');
   }
-  const allocation = result.data as TutorStudentAllocation;
-  await recordAuditEvent({
-    action: 'tutor_student_allocation.upserted',
-    entityType: 'tutor_student_allocation',
-    entityId: allocation.id,
-    metadata: {
-      tutor_id: allocation.tutor_id,
-      student_id: allocation.student_id,
-      status: allocation.status,
-      start_date: allocation.start_date,
-    },
-  });
-  return allocation;
+  try {
+    return await callRpc(requireSupabase(), 'admin_save_tutor_allocation', {
+      p_student_id: input.studentId,
+      p_tutor_id: input.tutorId,
+      p_subject_id: input.subjectId || undefined,
+      p_rate_override: parseRateOverride(input.rateOverride),
+      p_start_date: input.startDate || undefined,
+      p_end_date: input.endDate || undefined,
+      p_focus_notes: input.focusNotes?.trim() || undefined,
+      p_status: input.status,
+      p_allocation_id: previous?.id,
+      p_expected_updated_at: previous?.updated_at,
+    });
+  } catch (error) {
+    throw allocationError(error);
+  }
 }
 
-export async function updateTutorStudentAllocation(allocationId: string, input: AllocationInput) {
-  const client = requireSupabase();
-  await requireAdminProfile();
-  const result = await (client.from('tutor_student_allocations') as unknown as {
-    update: (row: AllocationPayload) => { eq: (column: string, value: string) => { select: (columns: string) => { single: () => Promise<{ data: unknown; error: Error | null }> } } };
-  })
-    .update(allocationPayload(input))
-    .eq('id', allocationId)
-    .select('*')
-    .single();
-  if (result.error) {
-    throw result.error;
-  }
-  const allocation = result.data as TutorStudentAllocation;
-  await recordAuditEvent({
-    action: 'tutor_student_allocation.updated',
-    entityType: 'tutor_student_allocation',
-    entityId: allocation.id,
-    metadata: {
-      tutor_id: allocation.tutor_id,
-      student_id: allocation.student_id,
-      status: allocation.status,
-      start_date: allocation.start_date,
-    },
-  });
-  return allocation;
+export function assignTutorToStudent(input: AllocationInput) {
+  return saveAllocation(input);
 }
 
-export async function deactivateTutorStudentAllocation(allocationId: string) {
-  const client = requireSupabase();
-  await requireAdminProfile();
-  const result = await (client.from('tutor_student_allocations') as unknown as {
-    update: (row: { status: RecordStatus; updated_at: string }) => { eq: (column: string, value: string) => { select: (columns: string) => { single: () => Promise<{ data: unknown; error: Error | null }> } } };
-  })
-    .update({ status: 'inactive', updated_at: new Date().toISOString() })
-    .eq('id', allocationId)
-    .select('*')
-    .single();
-  if (result.error) {
-    throw result.error;
+export function updateTutorStudentAllocation(
+  allocation: Pick<TutorStudentAllocation, 'id' | 'updated_at'>,
+  input: AllocationInput,
+) {
+  return saveAllocation(input, allocation);
+}
+
+export async function deactivateTutorStudentAllocation(allocationId: string, updatedAt?: string) {
+  try {
+    return await callRpc(requireSupabase(), 'admin_remove_tutor_allocation', {
+      p_allocation_id: allocationId,
+      p_expected_updated_at: updatedAt,
+    });
+  } catch (error) {
+    throw allocationError(error);
   }
-  const allocation = result.data as TutorStudentAllocation;
-  await recordAuditEvent({
-    action: 'tutor_student_allocation.deactivated',
-    entityType: 'tutor_student_allocation',
-    entityId: allocation.id,
-    metadata: {
-      tutor_id: allocation.tutor_id,
-      student_id: allocation.student_id,
-      status: allocation.status,
-    },
-  });
-  return allocation;
 }

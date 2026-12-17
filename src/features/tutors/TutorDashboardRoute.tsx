@@ -11,25 +11,34 @@ import {
   UsersRound,
   type LucideIcon,
 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { ErrorState, SkeletonCard } from '../../components/dashboard/DashboardDesignSystem';
 import { DashboardShell } from '../../components/dashboard/DashboardShell';
 import { Card } from '../../components/ui/Card';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { StatusBadge } from '../../components/ui/StatusBadge';
-import { useAsyncResource } from '../../hooks/useAsyncResource';
+import { toUserFacingError } from '../../lib/utils/errors';
 import { formatDate } from '../../lib/utils/format';
 import type { TutorDashboardView } from '../../types/lms';
+import { useAuth } from '../auth/AuthProvider';
 import { loadTutorDashboard } from './tutorDashboardRepository';
 
 export function TutorDashboardRoute() {
-  const { data, loading, error, reload } = useAsyncResource(loadTutorDashboard, []);
+  const { profile } = useAuth();
+  const dashboard = useQuery({
+    queryKey: ['tutor-dashboard', profile?.id],
+    queryFn: loadTutorDashboard,
+    refetchInterval: 30_000,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
+  });
 
   return (
     <DashboardShell title="Today" subtitle="Here’s what needs your attention today." section="tutor">
-      {loading ? <TutorDashboardSkeleton /> : null}
-      {error ? <ErrorState title="Tutor dashboard unavailable" description={error} onRetry={() => void reload()} /> : null}
-      {data ? <TutorDashboard data={data} /> : null}
+      {dashboard.isPending ? <TutorDashboardSkeleton /> : null}
+      {dashboard.error ? <ErrorState title="Tutor dashboard unavailable" description={toUserFacingError(dashboard.error)} onRetry={() => void dashboard.refetch()} /> : null}
+      {dashboard.data ? <TutorDashboard data={dashboard.data} /> : null}
     </DashboardShell>
   );
 }
@@ -37,7 +46,7 @@ export function TutorDashboardRoute() {
 function TutorDashboard({ data }: { data: TutorDashboardView }) {
   const sessions = [...data.sessions].sort((left, right) => sessionKey(left).localeCompare(sessionKey(right)));
   const nextSession = sessions[0];
-  const nextLearner = nextSession ? data.learnerProgress.find((learner) => learner.student_id === nextSession.student_id || learner.student_name === nextSession.student_name) : data.learnerProgress[0];
+  const nextLearner = nextSession ? data.learnerProgress.find((learner) => learner.student_id === nextSession.student_id) : data.learnerProgress[0];
   const attentionLearners = data.learnerProgress.filter((learner) => learner.pending_submissions > 0 || (learner.average_mark != null && learner.average_mark < 60));
   const today = new Date().toISOString().slice(0, 10);
   const sessionsToday = data.sessions.filter((session) => session.date === today).length;
@@ -57,7 +66,7 @@ function TutorDashboard({ data }: { data: TutorDashboardView }) {
                   <p className="text-xs font-bold uppercase tracking-[0.16em] text-academy-gold">Teaching goals</p>
                   <p className="mt-2 text-sm leading-6 text-academy-parchment">{nextLearner?.focus_notes || 'Review the learner brief, confirm today’s focus, and leave one clear next step.'}</p>
                 </div>
-                <Link className="academy-btn academy-btn-gold mt-6 w-full sm:w-auto" data-testid="tutor-primary-action" to={nextSession.student_id ? `/dashboard/tutor/learners/${nextSession.student_id}` : '/dashboard/tutor/risk'}>Open learner brief <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+                <Link className="academy-btn academy-btn-gold mt-6 w-full sm:w-auto" data-testid="tutor-primary-action" to={nextLearner ? `/dashboard/tutor/learners/${nextLearner.student_id}` : '/dashboard/tutor/sessions'}>{nextLearner ? 'Open learner brief' : 'Open teaching schedule'} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
               </>
             ) : (
               <div className="mt-3"><h2 className="font-display text-3xl font-semibold text-white">No session scheduled</h2><p className="mt-2 max-w-2xl text-sm leading-7 text-academy-parchment">Use the open time to clear reviews or prepare a learner plan.</p><Link className="academy-btn academy-btn-gold mt-5" to="/dashboard/tutor/sessions">Open teaching schedule</Link></div>

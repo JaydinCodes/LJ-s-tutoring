@@ -28,10 +28,11 @@ const adminQuickDestinations = [
   { label: 'Students & Guardians', subtitle: 'Profiles, households, rates & history', to: '/dashboard/admin/students', keywords: 'learners parents household archive' },
   { label: 'Tutors', subtitle: 'Profiles, availability & allocations', to: '/dashboard/admin/tutors', keywords: 'teachers vetting rates' },
   { label: 'Tutoring Schedule', subtitle: 'Calendar, appointments & attendance', to: '/dashboard/admin/schedule', keywords: 'calendar sessions bookings recurring' },
-  { label: 'Session Approvals', subtitle: 'Approve submitted tutoring logs', to: '/dashboard/admin/approvals', keywords: 'approve sessions hours' },
   { label: 'Client Communications', subtitle: 'Email, WhatsApp, templates & outbox', to: '/dashboard/admin/communications', keywords: 'messages email whatsapp reminders' },
   { label: 'Academic Progress & PDF Reports', subtitle: 'Analytics, gaps, goals & report delivery', to: '/dashboard/admin/reports', keywords: 'progress report pdf analytics objectives gaps' },
-  { label: 'Markbook & Results', subtitle: 'Marks, grading & result release', to: '/dashboard/admin/results', keywords: 'marks grading assignments submissions' },
+  { label: 'Assignments', subtitle: 'Create and manage learner assignments', to: '/dashboard/admin/assignments', keywords: 'assignments worksheets drafts homework' },
+  { label: 'AI Marking', subtitle: 'Review marks and publish approved results', to: '/dashboard/admin/ai-grading', keywords: 'ai grading pending approval retry' },
+  { label: 'Results', subtitle: 'Marks, feedback and result release', to: '/dashboard/admin/results', keywords: 'markbook marks grading submissions' },
   { label: 'Audit Trail', subtitle: 'Complete governance & security log', to: '/dashboard/admin/audit', keywords: 'security log compliance' },
 ];
 

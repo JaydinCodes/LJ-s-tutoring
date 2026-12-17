@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react';
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { DashboardShell } from '../../components/dashboard/DashboardShell';
 import { Card } from '../../components/ui/Card';
 import { DataTable } from '../../components/ui/DataTable';
@@ -287,38 +287,49 @@ export function AdminAiGradingRoute() {
   }, {});
 
   return (
-    <DashboardShell title="AI grading operations" subtitle="Optional AI drafts only. Human marking remains available while jobs recover." section="admin">
-      <Card>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {['pending', 'in_progress', 'failed', 'dead_lettered'].map((status) => <Summary key={status} label={status.replace(/_/g, ' ')} value={String(counts[status] || 0)} />)}
+    <DashboardShell title="AI Marking" subtitle="Monitor draft marking jobs and retry failures." section="admin">
+      <section className="space-y-3" aria-label="AI marking jobs">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600 dark:text-slate-300">
+            {[['pending', 'Pending'], ['in_progress', 'In progress'], ['failed', 'Failed'], ['dead_lettered', 'Needs retry']].map(([status, label]) => (
+              <div key={status} className="flex items-center gap-1.5">
+                <dt>{label}</dt>
+                <dd className="font-semibold tabular-nums text-slate-900 dark:text-white">{counts[status] ?? 0}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/dashboard/admin/ai-grading" className="academy-btn academy-btn-outline">Review queue</Link>
+            <button className="academy-btn academy-btn-outline" type="button" disabled={loading} onClick={() => void reload()}>Refresh</button>
           </div>
-          <button className="rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white" type="button" onClick={() => void reload()}>Refresh</button>
         </div>
         <StatusLine loading={loading} error={error} message={message} onRetry={reload} />
         {data ? (
-          <div className="mt-5">
             <DataTable<AiGradingQueueItem>
+              compact
               rows={data}
-              empty="No AI grading jobs need operator attention."
+              empty="No AI marking jobs need attention."
               columns={[
-                { key: 'submission', label: 'Submission', render: (row) => <span className="font-mono text-xs text-slate-800">{row.submission_id}</span> },
-                { key: 'status', label: 'Status', render: (row) => <StatusBadge value={row.status} /> },
-                { key: 'attempts', label: 'Attempts', render: (row) => row.attempts },
-                { key: 'available', label: 'Next eligible', render: (row) => row.available_at ? formatDate(row.available_at) : '--' },
-                { key: 'error', label: 'Last error', render: (row) => <span className="block max-w-sm truncate text-xs text-slate-700" title={row.last_error || undefined}>{row.last_error || '--'}</span> },
+                { key: 'submission', label: 'Submission', render: (row) => <>
+                  <span className="block max-w-40 break-all font-mono text-xs text-slate-800 dark:text-slate-200 sm:max-w-none">{row.submission_id}</span>
+                  {row.last_error ? <span className="mt-1 block max-w-xs break-words text-xs">{row.last_error}</span> : null}
+                </> },
+                { key: 'status', label: 'Status', render: (row) => <>
+                  <StatusBadge value={row.status} />
+                  <span className="mt-1 block text-xs">Attempts {row.attempts}</span>
+                  {row.available_at ? <span className="block whitespace-nowrap text-xs">Next {formatDate(row.available_at)}</span> : null}
+                </> },
                 {
                   key: 'action',
                   label: 'Action',
                   render: (row) => row.status === 'dead_lettered' ? (
-                    <button className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-800" type="button" onClick={() => void requeue(row)}>Requeue</button>
-                  ) : 'Automatic recovery',
+                    <button className="academy-btn academy-btn-outline" type="button" onClick={() => void requeue(row)}>Requeue</button>
+                  ) : 'Automatic',
                 },
               ]}
             />
-          </div>
         ) : null}
-      </Card>
+      </section>
     </DashboardShell>
   );
 }

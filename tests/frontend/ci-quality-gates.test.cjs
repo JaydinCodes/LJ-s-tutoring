@@ -139,7 +139,8 @@ test('real Supabase browser gate covers the released academic loop and admin acc
   assert.match(journeys, /message\.type\(\) === 'error'/);
   assert.match(journeys, /response\.status\(\) >= 400/);
   assert.match(journeys, /local-supabase-evidence\.pdf/);
-  assert.match(journeys, /Submission review saved\./);
+  assert.match(journeys, /Approved\. Ready to publish\./);
+  assert.match(journeys, /Results published\./);
   assert.match(journeys, /fresh student session sees the tutor-released result/);
   assert.match(journeys, /84% average/);
   assert.match(journeys, /Local Supabase Admin/);
@@ -323,9 +324,9 @@ test('parallel release gates fail closed and reuse the React build for static QA
 
 // Only the consolidated release workflow should run the unit/QA suites automatically.
 test('daily CI runs one automatic release pipeline and keeps diagnostics available manually', () => {
-  const release = read('.github/workflows/release-gates.yml');
+  const release = read('.github/workflows/release-gates.yml').replace(/\r\n/g, '\n');
   for (const file of ['app-ci.yml', 'qa.yml', 'lighthouse-ci.yml']) {
-    const triggers = read('.github/workflows/' + file).split('\non:\n')[1].split('\nconcurrency:')[0];
+    const triggers = read('.github/workflows/' + file).replace(/\r\n/g, '\n').split('\non:\n')[1].split('\nconcurrency:')[0];
     assert.match(triggers, /workflow_dispatch:/);
     assert.doesNotMatch(triggers, /^  (pull_request|push):/m);
   }

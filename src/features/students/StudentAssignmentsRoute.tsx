@@ -16,6 +16,7 @@ type AssignmentRow = {
 };
 
 const PAGE_SIZE = 10;
+const deadlineTime = new Intl.DateTimeFormat('en-ZA', { timeStyle: 'short' });
 
 function statusGroup(status: AssignmentLifecycleStatus): AssignmentFilter {
   if (status === 'closed' || status === 'archived' || status === 'draft') return 'all';
@@ -28,8 +29,9 @@ function displayStatus(status: AssignmentLifecycleStatus): string {
   if (status === 'marked') return 'Returned';
   if (status === 'returned_for_correction') return 'Correction required';
   if (status === 'missing') return 'Overdue';
-  if (status === 'due_soon' || status === 'not_started') return 'Not submitted';
-  if (status === 'under_review' || status === 'late_submitted' || status === 'submitted') return 'Submitted';
+  if (status === 'due_soon') return 'Due soon';
+  if (status === 'late_submitted') return 'Submitted late';
+  if (status === 'under_review' || status === 'submitted') return 'Submitted';
   if (status === 'closed' || status === 'archived') return 'Closed';
   return 'Not submitted';
 }
@@ -53,7 +55,7 @@ function isVisible(assignment: Assignment) {
 }
 
 export function StudentAssignmentsRoute() {
-  const { data, loading, error, refetching, reload } = useStudentDashboardQuery();
+  const { data, loading, error, refetching, reload } = useStudentDashboardQuery(true);
   const normalized = useMemo(() => data ? normalizeStudentData(data) : null, [data]);
   const [searchParams, setSearchParams] = useSearchParams();
   const raw = searchParams.get('view');
@@ -138,17 +140,15 @@ export function StudentAssignmentsRoute() {
             </label>
           </div>
 
-          <p className="mb-2 text-xs text-academy-muted sm:hidden">Scroll sideways to see all assignment columns.</p>
           <div className="w-full min-w-0 overflow-x-auto border border-[#d9d2c5] dark:border-white/20">
-            <table className="w-full min-w-[900px] table-auto border-collapse text-left text-sm">
+            <table className="w-full table-auto border-collapse text-left text-sm">
               <thead className="bg-[#eee9de] text-academy-navy dark:bg-slate-800 dark:text-white">
                 <tr>
                   <th scope="col" className="w-[36%] border-b border-[#d3cabc] px-3 py-3 font-semibold dark:border-white/20">Assignment Title</th>
                   <th scope="col" className="border-b border-[#d3cabc] px-3 py-3 font-semibold dark:border-white/20">Status</th>
-                  <th scope="col" className="border-b border-[#d3cabc] px-3 py-3 font-semibold dark:border-white/20">Posted</th>
                   <th scope="col" className="border-b border-[#d3cabc] px-3 py-3 font-semibold dark:border-white/20">Due Date</th>
-                  <th scope="col" className="border-b border-[#d3cabc] px-3 py-3 font-semibold dark:border-white/20">Submitted Date</th>
-                  <th scope="col" className="border-b border-[#d3cabc] px-3 py-3 font-semibold dark:border-white/20">Grade</th>
+                  <th scope="col" className="hidden border-b border-[#d3cabc] px-3 py-3 font-semibold dark:border-white/20 md:table-cell">Submitted Date</th>
+                  <th scope="col" className="hidden border-b border-[#d3cabc] px-3 py-3 font-semibold dark:border-white/20 md:table-cell">Grade</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#e3ddd2] bg-white/50 text-academy-ink dark:divide-white/15 dark:bg-slate-900 dark:text-slate-100">
@@ -156,22 +156,25 @@ export function StudentAssignmentsRoute() {
                   <tr key={assignment.id} className="even:bg-[#f5f1e9] hover:bg-academy-gold/[0.09] dark:even:bg-white/[0.04] dark:hover:bg-white/[0.08]">
                     <td className="px-3 py-3 align-top">
                       <Link
-                        className="font-semibold text-academy-aegean underline decoration-academy-aegean/40 underline-offset-2 hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-academy-gold dark:text-sky-300"
+                        className="inline-flex min-h-10 items-center break-words font-semibold text-academy-aegean underline decoration-academy-aegean/40 underline-offset-2 hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-academy-gold dark:text-sky-300"
                         to={`/dashboard/student/assignments/${assignment.id}`}
                       >{assignment.title}</Link>
                       {assignment.subject ? <span className="mt-1 block text-xs text-academy-muted">{assignment.subject}</span> : null}
                     </td>
-                    <td className={`px-3 py-3 align-top font-medium ${statusTone(status)}`}>{displayStatus(status)}</td>
-                    <td className="whitespace-nowrap px-3 py-3 align-top">{formatDateCell(assignment.created_at)}</td>
-                    <td className={`whitespace-nowrap px-3 py-3 align-top ${status === 'missing' ? 'font-semibold text-red-700 dark:text-red-300' : ''}`}>{formatDateCell(assignment.due_date)}</td>
-                    <td className="whitespace-nowrap px-3 py-3 align-top">{formatDateCell(submission?.submitted_at)}</td>
-                    <td className="whitespace-nowrap px-3 py-3 align-top font-semibold">
+                    <td className={`px-3 py-3 align-top font-medium ${statusTone(status)}`}>{displayStatus(status)}{submission?.is_late && status !== 'late_submitted' ? <span className="block text-xs">Late</span> : null}</td>
+                    <td className={`px-3 py-3 align-top ${status === 'missing' ? 'font-semibold text-red-700 dark:text-red-300' : ''}`}>
+                      {formatDateCell(assignment.due_date)}
+                      {assignment.due_date && Number.isFinite(Date.parse(assignment.due_date))
+                        ? <span className="block text-xs">{deadlineTime.format(new Date(assignment.due_date))}</span> : null}
+                    </td>
+                    <td className="hidden whitespace-nowrap px-3 py-3 align-top md:table-cell">{formatDateCell(submission?.submitted_at)}</td>
+                    <td className="hidden whitespace-nowrap px-3 py-3 align-top font-semibold md:table-cell">
                       {submission?.marks_released && submission.marks_awarded != null ? `${submission.marks_awarded}%` : '—'}
                     </td>
                   </tr>
                 ))}
                 {!pageRows.length ? (
-                  <tr><td className="px-4 py-8 text-center text-sm text-academy-muted" colSpan={6}>
+                  <tr><td className="px-4 py-8 text-center text-sm text-academy-muted" colSpan={5}>
                     {rows.length === 0 ? 'No assignments yet. Published assignments will appear here.' : 'No assignments match your search or filter.'}
                   </td></tr>
                 ) : null}

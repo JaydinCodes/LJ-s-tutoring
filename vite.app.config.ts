@@ -8,10 +8,15 @@ const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const localSupabaseCsp = {
   name: 'project-odysseus-local-supabase-csp',
   transformIndexHtml(html: string) {
-    return html.replace(
-      "connect-src 'self'",
-      "connect-src 'self' http://127.0.0.1:54321 http://localhost:54321 ws://127.0.0.1:54321 ws://localhost:54321",
-    );
+    const signedSubmissionPath = '/storage/v1/object/sign/assignment-submissions/';
+    const localPreviews = `http://127.0.0.1:54321${signedSubmissionPath} http://localhost:54321${signedSubmissionPath}`;
+    return html
+      .replace("img-src 'self'", `img-src 'self' ${localPreviews}`)
+      .replace("frame-src 'self'", `frame-src 'self' ${localPreviews}`)
+      .replace(
+        "connect-src 'self'",
+        "connect-src 'self' http://127.0.0.1:54321 http://localhost:54321 ws://127.0.0.1:54321 ws://localhost:54321",
+      );
   },
 };
 

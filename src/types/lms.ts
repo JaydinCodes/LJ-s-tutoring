@@ -4,14 +4,16 @@ export type AssignmentStatus = 'draft' | 'published' | 'closed' | 'archived';
 export type SubmissionStatus = 'not_submitted' | 'submitted' | 'marked' | 'returned';
 export type PaymentStatus = 'pending' | 'paid' | 'overdue' | 'voided';
 export type PaymentArrangement = 'per_session' | 'monthly' | 'termly' | 'bursary' | 'sponsored';
+export type AccountStatus = 'active' | 'suspended';
 
 export interface Profile {
   id: string;
-  auth_user_id: string;
+  auth_user_id: string | null;
   full_name: string;
   email: string;
   phone?: string | null;
   role: UserRole;
+  account_status?: AccountStatus;
   created_at: string;
   updated_at: string;
 }
@@ -84,8 +86,11 @@ export interface Assignment {
   status: AssignmentStatus | string;
   attachment_url?: string | null;
   rubric_json?: RubricCriterion[] | null;
-  // Private legacy tutor memo path. New memo upload/replacement is retired,
-  // and the grading worker never reads or sends this data to Gemini.
+  total_marks?: number | null;
+  targeted_distribution?: boolean;
+  allow_resubmissions?: boolean;
+  allow_late_submissions?: boolean;
+  // Staff-only path. Only versioned AI marking documents enter grading snapshots.
   memo_url?: string | null;
   revision: number;
   created_at: string;
@@ -129,9 +134,19 @@ export interface RubricCriterion {
   cognitiveLevel?: string;
 }
 
+export interface AssignmentSubmissionPage {
+  storage_key: string;
+  original_filename: string;
+  mime_type: string;
+  size_bytes: number;
+  file_url?: string | null;
+}
+
 export interface AssignmentSubmission {
   id: string;
   assignment_id: string;
+  additional_files?: AssignmentSubmissionPage[];
+  is_late?: boolean | null;
   student_id: string;
   file_url?: string | null;
   storage_key?: string | null;
@@ -156,6 +171,22 @@ export interface AssignmentSubmission {
   ai_marks_awarded?: number | null;
   ai_feedback?: string | null;
   ai_rubric_scores_json?: Record<string, unknown> | null;
+  ai_math_result_json?: {
+    provisional: true;
+    marksAwarded: number;
+    maxMarks: number;
+    requiresAttention: boolean;
+    questions: Array<{
+      id: string;
+      marksAwarded: number;
+      maxMarks: number;
+      flags: Array<'unreadable' | 'ambiguous' | 'uncertain' | 'missing_working'>;
+      alternative: boolean;
+      reasoningIssue: string;
+      feedback: string;
+      awards: Array<{ kind: string; marks: number; source: string; page: number; working: string; reason: string }>;
+    }>;
+  } | null;
   ai_confidence?: number | null;
   ai_graded_at?: string | null;
   ai_grading_status?: 'pending' | 'in_progress' | 'completed' | 'failed' | 'skipped' | string;
@@ -724,13 +755,13 @@ export interface TutorDashboardView {
   }>;
 }
 
-export type NotificationType = 
+export type NotificationType =
     | 'ASSIGNMENT_DUE'
     | 'GRADE_RELEASED'
     | 'ASSIGNMENT_RELEASED'
     | 'ASSIGNMENT_UPDATED'
     | 'ANNOUNCEMENT'
-    | 'SYSTEM_ALERT' 
+    | 'SYSTEM_ALERT'
 
 export interface StudentNotification {
   id: string;

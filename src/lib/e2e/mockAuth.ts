@@ -101,6 +101,7 @@ function makeProfile(role: SupportedDashboardRole, email: string): Profile {
     email,
     phone: null,
     role,
+    account_status: 'active',
     created_at: now,
     updated_at: now,
   };

@@ -18,7 +18,7 @@ import {
   loadTutorPayrollStatements,
   type TutorWorkSummary,
 } from './adminPayrollRepository';
-import { assignTutorToStudent, deactivateTutorStudentAllocation } from './allocationManagementMutations';
+import { assignTutorToStudent, deactivateTutorStudentAllocation, updateTutorStudentAllocation, type AllocationInput } from './allocationManagementMutations';
 import { loadAdminAllocationManagement } from './allocationManagementRepository';
 import { financePrimary, financeSecondary } from './FinanceActionDialog';
 import { financePanel } from './FinanceOverview';
@@ -186,9 +186,9 @@ export function AdminTutorsRoute() {
           <div className="flex flex-wrap gap-2">
             <Link className={financeSecondary} to="/dashboard/admin/allocations"><UsersRound size={15} aria-hidden="true" />Allocations</Link>
             <Link className={financeSecondary} to="/dashboard/admin/payroll"><TrendingUp size={15} aria-hidden="true" />Payroll</Link>
-            <button type="button" className={financePrimary} onClick={() => setInviteOpen((open) => !open)}>
-              <UserPlus size={15} aria-hidden="true" />{inviteOpen ? 'Hide invite form' : 'Invite tutor'}
-            </button>
+            <Link className={financePrimary} to="/dashboard/admin/users">
+              <UserPlus size={15} aria-hidden="true" />Manage tutor accounts
+            </Link>
           </div>
         </div>
 
@@ -438,7 +438,11 @@ function TutorProfileTab({ tutor, onSaved }: { tutor: TutorRow; onSaved: () => P
         </div>
       </form>
       <TutorVettingForm tutorId={tutor.id} onRecorded={onSaved} />
-      <ResendInviteButton profileId={tutor.profile_id} email={tutor.email} role="tutor" />
+      <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-white/5">
+        <p className="text-sm font-semibold text-academy-navy dark:text-white">Account access</p>
+        <p className="mt-1 text-xs text-academy-muted">Invitations, linking, suspension and password reset emails are managed centrally.</p>
+        <Link className={`${financeSecondary} mt-3 inline-flex`} to="/dashboard/admin/users">Manage tutor account</Link>
+      </div>
       {!isDeletedTutor(tutor) ? <TutorDeletionAction tutor={tutor} onDeleted={onSaved} /> : null}
     </div>
   );
@@ -575,8 +579,8 @@ function TutorAllocationsTab({ tutor, onSaved }: { tutor: TutorRow; onSaved: () 
     setMessage(null);
     setSaveError(null);
     try {
-      const existing = tutorAllocations.find((allocation) => allocation.student_id === studentId);
-      await assignTutorToStudent({
+      const existing = tutorAllocations.find((allocation) => allocation.student_id === studentId && allocation.status === 'active');
+      const input: AllocationInput = {
         tutorId: tutor.id,
         studentId,
         subjectId: subjectId || existing?.subject_id || undefined,
@@ -585,7 +589,12 @@ function TutorAllocationsTab({ tutor, onSaved }: { tutor: TutorRow; onSaved: () 
         startDate: existing?.start_date || undefined,
         endDate: existing?.end_date || undefined,
         focusNotes: existing?.focus_notes || undefined,
-      });
+      };
+      if (existing) {
+        await updateTutorStudentAllocation(existing, input);
+      } else {
+        await assignTutorToStudent(input);
+      }
       setStudentId('');
       setSubjectId('');
       setRateOverride('');
@@ -985,47 +994,6 @@ function TutorVettingForm({ tutorId, onRecorded }: { tutorId: string; onRecorded
           {error ? <p role="alert" className="text-sm font-semibold text-red-700 dark:text-red-300">{error}</p> : null}
         </div>
       </form>
-    </section>
-  );
-}
-
-function ResendInviteButton({ profileId, email, role }: { profileId: string; email?: string; role: 'tutor' }) {
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  async function resend() {
-    setBusy(true);
-    setMessage(null);
-    setError(null);
-    try {
-      const result = await requireSupabase().functions.invoke<{ ok: boolean; inviteUrl?: string }>('admin-invite-user', {
-        body: { mode: 'resend_invite', profileId },
-      });
-      if (result.error || !result.data?.ok || !result.data.inviteUrl) throw result.error || new Error('Could not generate tutor sign-in link.');
-      await navigator.clipboard.writeText(result.data.inviteUrl);
-      await recordAuditEvent({ action: 'user.invite_resent', entityType: 'profile', entityId: profileId, metadata: { role } });
-      setMessage(`A fresh sign-in link for ${email || 'this tutor'} was copied.`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not generate tutor sign-in link.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <section className="mt-5 border-t border-slate-200 pt-4 dark:border-white/10">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h4 className="font-semibold text-academy-navy dark:text-white">Invitation link</h4>
-          <p className="text-xs text-academy-muted">Generate and copy a fresh sign-in link if the original invite expired.</p>
-        </div>
-        <button type="button" disabled={busy || !email} onClick={() => void resend()} className={financeSecondary}>
-          {busy ? 'Generating link…' : 'Copy fresh tutor sign-in link'}
-        </button>
-      </div>
-      {message ? <p role="status" className="mt-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">{message}</p> : null}
-      {error ? <p role="alert" className="mt-2 text-sm font-semibold text-red-700 dark:text-red-300">{error}</p> : null}
     </section>
   );
 }

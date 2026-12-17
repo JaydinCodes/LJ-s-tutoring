@@ -27,7 +27,7 @@ test('submitted work is isolated from overdue learner-action groups', () => {
   const data = read('src', 'features', 'students', 'studentData.ts');
 
   assert.ok(status.includes("if (submissionStatus === 'submitted')"));
-  assert.ok(status.includes("return isOverdue ? 'late_submitted' : 'under_review'"));
+  assert.ok(status.includes("return isLate ? 'late_submitted' : 'under_review'"));
   assert.ok(data.includes("status === 'submitted' || status === 'under_review' || status === 'late_submitted'"));
   assert.ok(data.includes("return 'waiting-feedback'"), 'all submitted states must go to waiting for feedback');
   assert.ok(!data.includes("status === 'late_submitted') return 'needs-attention'"), 'late submitted work must never return to overdue action');
@@ -35,7 +35,7 @@ test('submitted work is isolated from overdue learner-action groups', () => {
 
 test('student assignments use the university-style column table with one detail route', () => {
   const route = read('src', 'features', 'students', 'StudentAssignmentsRoute.tsx');
-  for (const label of ['Assignment Title', 'Status', 'Posted', 'Due Date', 'Submitted Date', 'Grade']) {
+  for (const label of ['Assignment Title', 'Status', 'Due Date', 'Submitted Date', 'Grade']) {
     assert.ok(route.includes(label), `Missing LMS table column: ${label}`);
   }
   assert.ok(route.includes('title="Assignments"'));

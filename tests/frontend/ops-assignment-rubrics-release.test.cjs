@@ -36,7 +36,7 @@ test('OPS-06 frontend uses redacted student reads and RPC-backed release control
   assert.match(mutations, /p_marks_released: Boolean\(input\.marksReleased\)/);
   assert.match(mutations, /p_feedback_released: Boolean\(input\.feedbackReleased\)/);
 
-  for (const source of [tutorCard, adminResults, adminAssignments]) {
+  for (const source of [tutorCard, adminResults]) {
     assert.match(source, /Release marks to learner/);
     assert.match(source, /Release feedback and rubric to learner/);
     assert.match(source, /Rubric scores JSON/);

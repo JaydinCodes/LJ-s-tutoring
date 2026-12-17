@@ -101,6 +101,31 @@ export function ProtectedRoute({ roles, children }: { roles: SupportedDashboardR
       </GuardShell>
     );
   }
+  if (auth.operationalAccess === 'blocked') {
+    return (
+      <GuardShell>
+        <GuardMonitoringEvent
+          action="auth.operational_access_denied"
+          role={currentRole}
+          route={location.pathname}
+          metadata={{ operational_access: auth.operationalAccess }}
+        />
+        <PermissionDeniedState
+          dashboardHref="/"
+          actionLabel="Go to home"
+          secondaryActionLabel="Sign out"
+          onSecondaryAction={handleSignOut}
+          description={
+            currentRole === 'tutor'
+              ? 'Your tutor account is not currently approved and active for portal access. Please contact an administrator.'
+              : currentRole === 'student'
+                ? 'Your learner account is not currently active for portal access. Please contact an administrator.'
+                : 'Your account is currently suspended. Please contact an administrator.'
+          }
+        />
+      </GuardShell>
+    );
+  }
   if (currentRole === 'student') {
     return <TemporaryPasswordGate>{children}</TemporaryPasswordGate>;
   }

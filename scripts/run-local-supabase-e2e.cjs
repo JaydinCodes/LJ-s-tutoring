@@ -751,6 +751,7 @@ async function main() {
   const env = {
     ...process.env,
     E2E_SUPABASE_RUNTIME: 'true',
+    E2E_ASSIGNMENT_SERVICE_KEY: status.SERVICE_ROLE_KEY,
     E2E_SUPABASE_ASSIGNMENT_ID: seededJourney.assignmentId,
     E2E_GRADE9_REAL_JOURNEY: 'true',
     E2E_GRADE9_FIXTURE_EVIDENCE: JSON.stringify(grade9Fixture),

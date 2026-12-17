@@ -259,6 +259,20 @@ values
   ('assignment-submissions', '20000000-0000-0000-0000-000000000001/50000000-0000-0000-0000-000000000002/60000000-0000-0000-0000-000000000002/submission.pdf', '00000000-0000-0000-0000-000000000002', '{}'::jsonb),
   ('assignment-submissions', '20000000-0000-0000-0000-000000000002/50000000-0000-0000-0000-000000000004/60000000-0000-0000-0000-000000000003/submission.pdf', '00000000-0000-0000-0000-000000000006', '{}'::jsonb);
 
+-- Access is granted to the committed object referenced by each record.
+update public.assignments as assignment
+set attachment_url = object.name
+from storage.objects as object
+where object.bucket_id = 'assignment-files'
+  and (storage.foldername(object.name))[1] = assignment.id::text;
+
+update public.assignment_submissions as submission
+set storage_key = object.name
+from storage.objects as object
+where object.bucket_id = 'assignment-submissions'
+  and (storage.foldername(object.name))[3] = submission.id::text;
+
+
 -- Edge Function limiter: service-role-only execution, threshold behavior,
 -- retention, and a real database failure that must propagate to the caller.
 -- The Edge Functions translate that RPC error into a fail-closed 503.

@@ -1,3 +1,4 @@
+import { withSubmissionPages } from '../assignments/submissionFiles';
 import { isE2EAuthMockEnabled } from '../../lib/e2e/mockAuth';
 import { getE2EAdminMarkbook } from '../../lib/e2e/mockRoleData';
 import { requireSupabase } from '../../lib/supabase/client';
@@ -41,7 +42,7 @@ export async function loadAdminMarkbook(): Promise<AdminMarkbookView> {
     client.from('classes').select('*').order('created_at', { ascending: false }),
     client.from('class_enrollments').select('*').eq('status', 'active').order('created_at', { ascending: false }),
     client.from('assignments').select('*').order('created_at', { ascending: false }),
-    client.from('assignment_submissions').select('*').order('submitted_at', { ascending: false }),
+    client.from('assignment_submissions').select('*, assignment_marking_reviews(submission_id)').limit(1, { referencedTable: 'assignment_marking_reviews' }).order('submitted_at', { ascending: false }),
     client.from('subjects').select('*').order('name', { ascending: true }),
   ]);
 
@@ -56,7 +57,7 @@ export async function loadAdminMarkbook(): Promise<AdminMarkbookView> {
   const classes = (classesResult.data || []) as ClassRecord[];
   const enrollments = (enrollmentsResult.data || []) as ClassEnrollment[];
   const assignments = (assignmentsResult.data || []) as Assignment[];
-  const submissions = (submissionsResult.data || []) as AssignmentSubmission[];
+  const submissions = (submissionsResult.data ?? []).map(withSubmissionPages) as AssignmentSubmission[];
   const subjects = (subjectsResult.data || []) as Subject[];
 
   const profileById = new Map(profiles.map((profile) => [profile.id, profile]));

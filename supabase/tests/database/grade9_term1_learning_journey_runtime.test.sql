@@ -160,8 +160,11 @@ select throws_ok(
   '42501', 'not_authorized',
   'ordinary students cannot inspect the administrative activity review catalog'
 );
+-- Role changes are service-role-only; promote the fixture the way an operator would.
+select set_config('request.jwt.claims', jsonb_build_object('sub', (select other_student_user_id::text from learning_journey_fixture), 'role', 'service_role')::text, true);
 update public.profiles set role = 'admin'
 where auth_user_id = (select other_student_user_id from learning_journey_fixture);
+select set_config('request.jwt.claims', jsonb_build_object('sub', (select other_student_user_id::text from learning_journey_fixture), 'role', 'authenticated')::text, true);
 select lives_ok(
   'select public.get_learning_activity_content_catalog()',
   'the authorised activity catalog aggregates question rows before stage rows'

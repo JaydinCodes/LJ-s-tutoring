@@ -41,23 +41,24 @@ test('LAUNCH-04 protected and major role routes use shared launch states', () =>
   const adminAssignments = read('src/features/admin/AdminAssignmentsRoute.tsx');
   const adminResults = read('src/features/admin/AdminResultsRoute.tsx');
   const tutorSubmissions = read('src/features/tutors/TutorSubmissionsRoute.tsx');
+  const markingWorkspace = read('src/features/assignments/AssignmentMarkingWorkspace.tsx');
   const parentReports = read('src/features/parents/ParentReportsRoute.tsx');
   const ngoReports = read('src/features/ngo/NgoReportsRoute.tsx');
-  const studentDashboardComponents = read('src/features/students/StudentDashboardComponents.tsx');
+  const studentUploadPanel = read('src/features/students/AssignmentUploadPanel.tsx');
 
   assert.match(protectedRoute, /MissingProfileState/);
   assert.match(protectedRoute, /PermissionDeniedState/);
   assert.match(protectedRoute, /LoadingState/);
 
-  for (const source of [adminDashboard, adminAssignments, adminResults, tutorSubmissions, parentReports, ngoReports]) {
+  for (const source of [adminDashboard, adminAssignments, adminResults, tutorSubmissions, markingWorkspace, parentReports, ngoReports]) {
     assert.match(source, /LoadingState|SkeletonCard/, 'route must use a shared loading state or dashboard skeleton');
     assert.match(source, /ErrorState/, 'route must use shared error state');
   }
 
-  assert.match(adminAssignments, /No submissions yet/);
+  assert.match(adminAssignments, /No assignments yet/);
   assert.match(adminResults, /Marking or result release failed/);
-  assert.match(tutorSubmissions, /No submissions yet/);
+  assert.match(markingWorkspace, /No submissions in this queue\./);
   assert.match(parentReports, /No reports available/);
   assert.match(ngoReports, /No cohort reports available/);
-  assert.match(studentDashboardComponents, /Upload failed/);
+  assert.match(studentUploadPanel, /Your work could not be submitted/);
 });

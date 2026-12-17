@@ -1,3 +1,4 @@
+import { withSubmissionPages } from '../assignments/submissionFiles';
 import { isE2EAuthMockEnabled } from '../../lib/e2e/mockAuth';
 import { getE2EStudentDashboard, getE2EStudentTaskQueueState } from '../../lib/e2e/mockRoleData';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase/client';
@@ -58,6 +59,15 @@ function emptyStudentDashboard(): StudentDashboardView {
   };
 }
 
+export async function loadStudentAssignedTutors(): Promise<StudentAssignedTutor[]> {
+  if (isE2EAuthMockEnabled()) return getE2EStudentDashboard().assignedTutors ?? [];
+  if (!supabase) return [];
+  // This projection returns only id/name/email for the caller's active allocations.
+  const result = await supabase.rpc('get_student_assigned_tutors');
+  if (result.error) throw result.error;
+  return result.data ?? [];
+}
+
 async function loadFromSupabase(): Promise<StudentDashboardView | null> {
   if (!isSupabaseConfigured || !supabase) {
     return null;
@@ -90,7 +100,7 @@ async function loadFromSupabase(): Promise<StudentDashboardView | null> {
     return null;
   }
 
-  const [assignmentsResult, progressResult, competencyEvidenceResult, enrollmentsResult, submissionsResult, assignedTutorsResult, sessionsResult, learningRecommendationsResult] = await Promise.all([
+  const [assignmentsResult, progressResult, competencyEvidenceResult, enrollmentsResult, submissionsResult, assignedTutors, sessionsResult, learningRecommendationsResult] = await Promise.all([
     // Students never query the raw assignments table. This database-owned,
     // explicit projection omits private/internal fields (including memo_url)
     // and applies the same eligibility gate as uploads and submission RPCs.
@@ -100,10 +110,7 @@ async function loadFromSupabase(): Promise<StudentDashboardView | null> {
     supabase.from('class_enrollments').select('class_id').eq('student_id', student.id).eq('status', 'active').limit(DASHBOARD_DETAIL_LIMIT),
     // Student submission reads must go through the redacted RPC so unreleased marks and feedback stay hidden.
     supabase.rpc('get_student_assignment_submissions').limit(DASHBOARD_DETAIL_LIMIT),
-    // This SECURITY DEFINER projection returns only id/name/email for tutors
-    // with an active allocation to the current learner. Students have no
-    // direct SELECT policy on the allocation or tutor base tables.
-    supabase.rpc('get_student_assigned_tutors'),
+    loadStudentAssignedTutors(),
     // This RPC deliberately redacts private tutor notes and internal session
     // fields; students must never read public.sessions directly.
     supabase.rpc('get_student_sessions'),
@@ -113,7 +120,7 @@ async function loadFromSupabase(): Promise<StudentDashboardView | null> {
     supabase.rpc('get_my_learning_recommendations').limit(1),
   ]);
 
-  for (const result of [assignmentsResult, progressResult, competencyEvidenceResult, enrollmentsResult, submissionsResult, assignedTutorsResult, sessionsResult, learningRecommendationsResult]) {
+  for (const result of [assignmentsResult, progressResult, competencyEvidenceResult, enrollmentsResult, submissionsResult, sessionsResult, learningRecommendationsResult]) {
     if (result.error) {
       throw result.error;
     }
@@ -130,8 +137,7 @@ async function loadFromSupabase(): Promise<StudentDashboardView | null> {
     throw classesResult.error;
   }
   const classes = (classesResult.data || []) as ClassRecord[];
-  const submissions = (submissionsResult.data || []) as AssignmentSubmission[];
-  const assignedTutors = (assignedTutorsResult.data || []) as StudentAssignedTutor[];
+  const submissions = (submissionsResult.data ?? []).map(withSubmissionPages) as AssignmentSubmission[];
   const sessions = (sessionsResult.data || []) as StudentSessionRow[];
   const approvedRecommendation = learningRecommendationsResult.data?.[0] || null;
   // Exact totals live in the database. The arrays above are bounded
@@ -160,12 +166,17 @@ async function loadFromSupabase(): Promise<StudentDashboardView | null> {
   // A missing or stale optional file must not block a learner from opening
   // their dashboard; omit only that file link and retain all dashboard data.
   const [attachmentUrlByPath, submissionUrlByPath] = await Promise.all([
-    resolveSignedUrls(supabase, 'assignment-files', assignments.map((assignment) => assignment.attachment_url), { onFailure: 'omit' }),
-    resolveSignedUrls(supabase, 'assignment-submissions', submissions.map((submission) => submission.file_url), { onFailure: 'omit' }),
+    resolveSignedUrls(supabase, 'assignment-files', assignments.map((assignment) => assignment.attachment_url), { onFailure: 'omit', expiresIn: 300 }),
+    resolveSignedUrls(supabase, 'assignment-submissions', submissions.flatMap((submission) => [
+      submission.file_url, ...(submission.additional_files ?? []).map((file) => file.storage_key),
+    ]), { onFailure: 'omit', expiresIn: 300 }),
   ]);
   const submissionsWithSignedUrls = submissions.map((submission) => ({
     ...submission,
     file_url: signedStorageHref(submission.file_url, submissionUrlByPath),
+    additional_files: (submission.additional_files ?? []).map((file) => ({
+      ...file, file_url: signedStorageHref(file.storage_key, submissionUrlByPath),
+    })),
   }));
   const assignmentsWithSubjects = assignments.map((assignment) => ({
     ...assignment,

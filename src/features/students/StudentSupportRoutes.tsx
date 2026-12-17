@@ -10,7 +10,7 @@ import { useAsyncResource } from '../../hooks/useAsyncResource';
 import { formatDate } from '../../lib/utils/format';
 import { useAuth } from '../auth/AuthProvider';
 import { loadStudentDashboard } from './studentDashboardRepository';
-import { useStudentDashboardQuery } from './studentQueries';
+import { useStudentAssignedTutorsQuery, useStudentDashboardQuery } from './studentQueries';
 import { generateWeeklyReport, loadWeeklyReport, loadWeeklyReports, type WeeklyReport, type WeeklyReportListItem } from './studentReportsRepository';
 
 // Community is temporarily disabled: organization scoping, role restrictions,
@@ -39,6 +39,8 @@ export function StudentCommunityRoute() {
 
 export function StudentTutorSessionsRoute() {
   const { data, loading, error, refetching, reload } = useStudentDashboardQuery();
+  const assignedTutors = useStudentAssignedTutorsQuery();
+  const tutors = assignedTutors.data ?? data?.assignedTutors ?? [];
   const today = new Date().toISOString().slice(0, 10);
   const sessions = data?.sessions || [];
   const upcoming = [...sessions].filter((session) => session.date >= today).sort((left, right) => `${left.date}${left.start_time}`.localeCompare(`${right.date}${right.start_time}`));
@@ -64,8 +66,8 @@ export function StudentTutorSessionsRoute() {
               <section className="rounded-ios-lg border border-white/70 bg-white/[0.48] p-5 shadow-academy-inset backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.035]">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-academy-aegean dark:text-academy-gold">Your tutor</p>
                 <div className="mt-3 space-y-3">
-                  {(data.assignedTutors || []).map((tutor) => <div className="academy-row" key={tutor.id}><UserRound className="h-4 w-4 shrink-0 text-academy-aegean dark:text-academy-gold" aria-hidden="true" /><div><p className="text-sm font-semibold text-academy-ink dark:text-academy-parchment">{tutor.full_name}</p><p className="text-xs text-academy-muted">Allocated tutor</p></div></div>)}
-                  {!data.assignedTutors?.length ? <p className="text-sm leading-6 text-academy-muted">Your allocated tutor will appear here once confirmed.</p> : null}
+                  {tutors.map((tutor) => <div className="academy-row" key={tutor.id}><UserRound className="h-4 w-4 shrink-0 text-academy-aegean dark:text-academy-gold" aria-hidden="true" /><div><p className="text-sm font-semibold text-academy-ink dark:text-academy-parchment">{tutor.full_name}</p><p className="text-xs text-academy-muted">Allocated tutor</p></div></div>)}
+                  {!tutors.length ? <p className="text-sm leading-6 text-academy-muted">Your allocated tutor will appear here once confirmed.</p> : null}
                 </div>
               </section>
               <section className="rounded-ios-lg border border-white/70 bg-white/[0.48] p-5 shadow-academy-inset backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.035]">
@@ -73,7 +75,7 @@ export function StudentTutorSessionsRoute() {
                 <p className="mt-2 text-sm leading-6 text-academy-muted">Open your current work, bring one question, and complete any homework listed in the next session card.</p>
                 <Link className="academy-btn academy-btn-outline mt-4" to="/dashboard/student/assignments">Open my work</Link>
               </section>
-              <button className="academy-btn academy-btn-outline" disabled={refetching} type="button" onClick={() => void reload()}>{refetching ? 'Refreshing...' : 'Refresh sessions'}</button>
+              <button className="academy-btn academy-btn-outline" disabled={refetching} type="button" onClick={() => void Promise.all([reload(), assignedTutors.refetch()])}>{refetching ? 'Refreshing...' : 'Refresh sessions'}</button>
             </aside>
           </div>
         ) : null}

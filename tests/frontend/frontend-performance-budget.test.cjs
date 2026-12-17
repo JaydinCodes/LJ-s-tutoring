@@ -13,8 +13,8 @@ test('student dashboard queries avoid unnecessary refetches', () => {
   const queries = read('src', 'features', 'students', 'studentQueries.ts');
 
   assert.ok(queries.includes('DEFAULT_STUDENT_STALE_TIME_MS = 60_000'), 'student queries must have an explicit freshness window');
-  assert.ok(queries.includes('refetchOnWindowFocus: false'), 'dashboard queries must not refetch just because the window refocused');
-  assert.ok(queries.includes('refetchOnReconnect: false'), 'dashboard queries must not refetch just because the network reconnected');
+  assert.ok(queries.includes("refetchOnWindowFocus: refreshAssignments ? 'always' : false"), 'dashboard queries must default to not refetching just because the window refocused');
+  assert.ok(queries.includes('refetchOnReconnect: refreshAssignments'), 'dashboard queries must default to not refetching just because the network reconnected');
   assert.ok(queries.includes('exact: true'), 'assignment mutation invalidation must stay scoped to the affected dashboard key');
 });
 

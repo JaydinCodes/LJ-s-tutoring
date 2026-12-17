@@ -119,9 +119,10 @@ export async function fetchCurrentProfile() {
     };
   }
 
-  let operationalAccess: OperationalAccess = 'not_applicable';
+  let operationalAccess: OperationalAccess =
+    (profileResult.data as Profile).account_status === 'suspended' ? 'blocked' : 'not_applicable';
 
-  if (role === 'student') {
+  if (operationalAccess !== 'blocked' && role === 'student') {
     const accessResult = await supabase.rpc('current_active_student_id');
 
     if (accessResult.error) {
@@ -136,7 +137,7 @@ export async function fetchCurrentProfile() {
     operationalAccess = accessResult.data ? 'allowed' : 'blocked';
   }
 
-  if (role === 'tutor') {
+  if (operationalAccess !== 'blocked' && role === 'tutor') {
     const accessResult = await supabase.rpc(
       'current_approved_active_tutor_id',
     );
@@ -151,6 +152,10 @@ export async function fetchCurrentProfile() {
     }
 
     operationalAccess = accessResult.data ? 'allowed' : 'blocked';
+  }
+
+  if (operationalAccess === 'not_applicable') {
+    operationalAccess = 'allowed';
   }
 
   return {
@@ -225,4 +230,11 @@ export async function signOut() {
     });
     throw result.error;
   }
+}
+
+export async function updateRecoveredPassword(password: string) {
+  const client = requireSupabase();
+  const result = await client.auth.updateUser({ password });
+  if (result.error) throw result.error;
+  return result.data.user;
 }
