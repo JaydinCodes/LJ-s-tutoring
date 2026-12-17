@@ -15,9 +15,10 @@ select is(
 select is(
   (select count(*) from public.grade9_skill_metadata metadata
    join public.curriculum_versions version on version.id = metadata.curriculum_version_id
-   where version.code = 'CAPS-MATH-G9-2026' and metadata.term = 2 and metadata.valid_until is null),
+   join public.curriculum_skills skill on skill.id = metadata.curriculum_skill_id
+   where version.code = 'CAPS-MATH-G9-2026' and metadata.term = 2 and metadata.valid_until is null and skill.is_active),
   20::bigint,
-  'all 20 Grade 9 Term 2 atomic skills are mapped under CAPS-MATH-G9-2026'
+  'all 20 Grade 9 Term 2 atomic skills mapped under CAPS-MATH-G9-2026 are active canonical skills'
 );
 
 select ok(
@@ -136,9 +137,16 @@ select throws_ok(
   'a student cannot read admin Term 2 instructional QA'
 );
 
+select throws_ok(
+  $$select public.get_grade9_term2_assessment_content_qa()$$,
+  '42501', null,
+  'a student cannot read admin Term 2 formal assessment QA'
+);
+
 reset role;
 
--- Admin fixture verifies Term 2 readiness, instructional QA and coverage read models.
+-- Admin fixture verifies Term 2 readiness, instructional QA, formal QA, and
+-- disposable-fixture publication validation across all 13 Term 2 forms.
 insert into auth.users(id, aud, role, email, created_at, updated_at)
   values('fa260000-0000-4000-8000-000000000011', 'authenticated', 'authenticated', 'term2-admin@example.test', now(), now());
 insert into public.profiles(id, auth_user_id, full_name, email, role)
@@ -161,6 +169,26 @@ select is(
 );
 
 select is(
+  jsonb_array_length(public.get_grade9_term2_assessment_content_qa()),
+  13,
+  'admin formal QA reports all 13 Term 2 forms'
+);
+
+select is(
+  (select coalesce(sum((row->>'questionCount')::integer), 0)
+   from jsonb_array_elements(public.get_grade9_term2_assessment_content_qa()) row),
+  204::bigint,
+  'all 204 formal questions are linked across the 13 Term 2 definitions'
+);
+
+select is(
+  (select coalesce(sum((row->>'invalidQuestionCount')::integer), 0)
+   from jsonb_array_elements(public.get_grade9_term2_assessment_content_qa()) row),
+  0::bigint,
+  'every linked Term 2 formal question passes answer-config validation'
+);
+
+select is(
   jsonb_array_length(public.get_grade9_term2_content_qa()->'lessons'),
   25,
   'admin Term 2 QA reports all 25 draft lessons (20 Grade 9 + 5 Grade 8 bridges)'
@@ -170,6 +198,49 @@ select is(
   jsonb_array_length(public.get_grade9_term2_content_qa()->'practice'),
   25,
   'admin Term 2 QA reports all 25 draft two-stage practice activities'
+);
+
+-- Disposable-fixture check: approve Term 2 formal questions, policies and
+-- definitions through the real review RPCs, then verify all 13 forms pass
+-- Postgres publication validation and independent-form publication checks.
+do $$
+declare
+  v_id uuid;
+begin
+  for v_id in
+    select v.id
+    from public.question_versions v
+    join public.question_items i on i.id = v.question_item_id
+    where i.item_code like 'Q.G9.T2F.%' and v.review_status = 'draft'
+  loop
+    perform public.review_question_version_action(v_id, 'submit_for_review', 'Disposable Term 2 pgTAP check');
+    perform public.review_question_version_action(v_id, 'approve', 'Disposable Term 2 pgTAP check');
+  end loop;
+
+  for v_id in
+    select id from public.topic_mastery_policies
+    where code like 'G9-T2-%' and review_status = 'draft'
+  loop
+    perform public.review_topic_mastery_policy_action(v_id, 'submit_for_review', 'Disposable Term 2 pgTAP check');
+    perform public.review_topic_mastery_policy_action(v_id, 'approve', 'Disposable Term 2 pgTAP check');
+  end loop;
+
+  for v_id in
+    select id from public.learning_assessment_definitions
+    where code like 'G9-T2-%' and review_status = 'draft'
+  loop
+    perform public.review_learning_assessment_action(v_id, 'submit_for_review', 'Disposable Term 2 pgTAP check');
+    perform public.review_learning_assessment_action(v_id, 'approve', 'Disposable Term 2 pgTAP check');
+    perform public.publish_learning_assessment_form(v_id);
+  end loop;
+end;
+$$;
+
+select is(
+  (select count(*) from jsonb_array_elements(public.get_grade9_term2_assessment_content_qa()) row
+   where (row->'publicationValidation'->>'valid')::boolean = true),
+  13::bigint,
+  'all 13 Term 2 formal forms pass database critical-skill, reasoning and independence publication checks'
 );
 
 reset role;
@@ -184,6 +255,12 @@ select is(
   (select count(*) from public.question_versions v join public.question_items i on i.id = v.question_item_id where i.item_code ~ '^Q\.G[89]\.T2\.PRACTICE\.' and v.review_status = 'draft'),
   100::bigint,
   'every Grade 9 Term 2 practice question version stays in draft until reviewed'
+);
+
+select is(
+  (select count(*) from public.question_items where item_code like 'Q.G9.T2F.%'),
+  204::bigint,
+  'all 204 Grade 9 Term 2 formal assessment items are persisted'
 );
 
 select * from finish();

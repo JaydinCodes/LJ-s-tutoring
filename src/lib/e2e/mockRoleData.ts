@@ -380,7 +380,6 @@ export function getE2EAdminDashboard(): AdminDashboardView {
       { label: 'Students', value: '1', helper: 'Recent learner records.', tone: 'teal' },
       { label: 'Tutors', value: '1', helper: 'Recent tutor records.', tone: 'violet' },
       { label: 'Assignments', value: '1', helper: 'Recently created assignment records.', tone: 'amber' },
-      { label: 'Outstanding payments', value: 'R0.00', helper: 'Student payments not marked as paid.', tone: 'blue' },
     ],
     students: [e2eStudent],
     guardians: [{
@@ -420,8 +419,6 @@ export function getE2EAdminDashboard(): AdminDashboardView {
     }],
     assignments: [e2eAssignment],
     submissions: [e2eSubmission],
-    payments: [],
-    tutorPayments: [],
     ngoPartners: [{
       id: 'e2e-ngo-1',
       name: 'ProVision Launch Partner',
@@ -492,6 +489,24 @@ export function getE2EAdminStudentDetail(studentId: string): AdminStudentDetailV
       full_name: 'Tutor E2E',
       email: 'tutor.e2e@projectodysseus.test',
     }],
+    sessions: [],
+    attendance: {
+      totalApproved: 0,
+      presentCount: 0,
+      lateCount: 0,
+      absentCount: 0,
+      excusedCount: 0,
+      attendanceRate: null,
+      approvedHours: 0,
+    },
+    finance: {
+      totalBilled: 0,
+      totalReceived: 0,
+      outstandingBalance: 0,
+      overdueBalance: 0,
+      charges: [],
+      invoices: [],
+    },
   };
 }
 

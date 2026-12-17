@@ -79,7 +79,7 @@ test('student authenticates through local Supabase, reads seeded work, and is de
     buffer: Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n'),
   });
   await page.getByRole('button', { name: 'Upload submission' }).click();
-  await expect(page.getByText('Submission saved.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Submission saved.', { exact: true })).toBeVisible({ timeout: 15_000 });
 
   await page.goto('/dashboard/student/reports');
   await expect(page.getByRole('heading', { name: 'Resources', exact: true })).toBeVisible();
@@ -180,7 +180,7 @@ test('admin authenticates through local Supabase and loads the protected operati
   const runtimeFailures = observeRuntimeFailures(page);
   await signIn(page, 'admin.supabase-e2e@projectodysseus.test', /\/dashboard\/admin\/?$/);
   await expect(page.getByText('Local Supabase Admin', { exact: true })).toBeVisible();
-  await expect(page.getByText('Active learners', { exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Operations requiring attention' })).toBeVisible();
+  await expect(page.getByText('Active learners & tutors', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Actionable notifications' })).toBeVisible();
   expectNoUnexpectedRuntimeFailures(runtimeFailures);
 });

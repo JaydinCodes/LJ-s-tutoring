@@ -3,6 +3,7 @@ export type RecordStatus = 'active' | 'inactive' | 'pending' | 'approved' | 'sus
 export type AssignmentStatus = 'draft' | 'published' | 'closed' | 'archived';
 export type SubmissionStatus = 'not_submitted' | 'submitted' | 'marked' | 'returned';
 export type PaymentStatus = 'pending' | 'paid' | 'overdue' | 'voided';
+export type PaymentArrangement = 'per_session' | 'monthly' | 'termly' | 'bursary' | 'sponsored';
 
 export interface Profile {
   id: string;
@@ -20,9 +21,15 @@ export interface Student {
   profile_id: string;
   grade?: string | null;
   school?: string | null;
+  subjects?: string[];
   parent_name?: string | null;
   parent_contact?: string | null;
   ngo_partner_id?: string | null;
+  default_hourly_rate?: number | null;
+  payment_arrangement?: PaymentArrangement | string;
+  payment_arrangement_notes?: string | null;
+  enrolment_notes?: string | null;
+  archived_at?: string | null;
   status: RecordStatus;
   created_at: string;
 }
@@ -88,11 +95,14 @@ export interface Guardian {
   id: string;
   profile_id?: string | null;
   full_name: string;
+  household_name?: string | null;
   email?: string | null;
   phone?: string | null;
+  billing_address?: string | null;
   communication_preference: string;
   notes?: string | null;
   status: RecordStatus;
+  archived_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -103,6 +113,7 @@ export interface StudentGuardian {
   guardian_id: string;
   relationship_type: string;
   is_primary: boolean;
+  is_billing_recipient?: boolean;
   can_receive_reports: boolean;
   status: RecordStatus;
   created_at: string;
@@ -660,8 +671,6 @@ export interface AdminDashboardView {
   tutors: Array<Tutor & { full_name?: string; email?: string; phone?: string | null }>;
   assignments: Assignment[];
   submissions: Array<AssignmentSubmission & { assignment_title?: string; student_name?: string; assignment_rubric?: RubricCriterion[] | null }>;
-  payments: Array<Payment & { student_label?: string }>;
-  tutorPayments: Array<TutorPayment & { tutor_label?: string }>;
   ngoPartners: NgoPartner[];
   sessions: Array<{
     id: string;

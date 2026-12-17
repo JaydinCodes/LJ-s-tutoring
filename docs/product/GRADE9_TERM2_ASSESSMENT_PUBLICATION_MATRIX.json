@@ -1,0 +1,421 @@
+{
+  "reportVersion": "grade9-term2-sprint3-v1",
+  "generatedAt": "2026-12-02",
+  "source": "scripts/grade9-term2-assessment-content.cjs",
+  "totalQuestions": 204,
+  "deterministicMathChecksPassed": 163,
+  "correctOptionDistribution": {
+    "A": 53,
+    "B": 50,
+    "C": 50,
+    "D": 51
+  },
+  "formCount": 13,
+  "forms": [
+    {
+      "definitionCode": "G9-T2-ALG-EQN-MASTERY-ENDLINE",
+      "topic": "ALG-EQN",
+      "assessmentForm": "ENDLINE",
+      "policyCode": "G9-T2-ALG-EQN-MASTERY",
+      "policyVersion": 1,
+      "recommendedDurationMinutes": 30,
+      "questionCount": 18,
+      "countPerPrimarySkill": {
+        "G9.EQN.BRACKETS": 4,
+        "G9.EQN.EXPONENTIAL": 1,
+        "G9.EQN.FACTORISED": 4,
+        "G9.EQN.FRACTIONS": 4,
+        "G9.EQN.MULTI_STEP": 4,
+        "G9.EQN.ZERO_PRODUCT": 1
+      },
+      "countPerCriticalSkill": {
+        "G9.EQN.MULTI_STEP": 4,
+        "G9.EQN.BRACKETS": 4,
+        "G9.EQN.FRACTIONS": 4,
+        "G9.EQN.FACTORISED": 4
+      },
+      "reasoningEvidenceCount": 6,
+      "structuralBlockers": [],
+      "databasePublicationBlockers": [
+        "ASSESSMENT_DEFINITION_NOT_APPROVED",
+        "QUESTION_NOT_APPROVED_OR_INVALID",
+        "POLICY_NOT_APPROVED"
+      ],
+      "publicationEligible": false,
+      "publicationEligibilityReason": "STRUCTURALLY_READY_BUT_DRAFT_REVIEW_AND_DATABASE_VALIDATION_REQUIRED"
+    },
+    {
+      "definitionCode": "G9-T2-ALG-EQN-MASTERY-ENDLINE-REASSESSMENT-B",
+      "topic": "ALG-EQN",
+      "assessmentForm": "ENDLINE-REASSESSMENT-B",
+      "policyCode": "G9-T2-ALG-EQN-MASTERY",
+      "policyVersion": 1,
+      "recommendedDurationMinutes": 30,
+      "questionCount": 18,
+      "countPerPrimarySkill": {
+        "G9.EQN.BRACKETS": 4,
+        "G9.EQN.EXPONENTIAL": 1,
+        "G9.EQN.FACTORISED": 4,
+        "G9.EQN.FRACTIONS": 4,
+        "G9.EQN.MULTI_STEP": 4,
+        "G9.EQN.ZERO_PRODUCT": 1
+      },
+      "countPerCriticalSkill": {
+        "G9.EQN.MULTI_STEP": 4,
+        "G9.EQN.BRACKETS": 4,
+        "G9.EQN.FRACTIONS": 4,
+        "G9.EQN.FACTORISED": 4
+      },
+      "reasoningEvidenceCount": 6,
+      "structuralBlockers": [],
+      "databasePublicationBlockers": [
+        "ASSESSMENT_DEFINITION_NOT_APPROVED",
+        "QUESTION_NOT_APPROVED_OR_INVALID",
+        "POLICY_NOT_APPROVED"
+      ],
+      "publicationEligible": false,
+      "publicationEligibilityReason": "STRUCTURALLY_READY_BUT_DRAFT_REVIEW_AND_DATABASE_VALIDATION_REQUIRED"
+    },
+    {
+      "definitionCode": "G9-T2-ALG-EQN-MASTERY-MASTERY-CHALLENGE",
+      "topic": "ALG-EQN",
+      "assessmentForm": "MASTERY-CHALLENGE",
+      "policyCode": "G9-T2-ALG-EQN-MASTERY",
+      "policyVersion": 1,
+      "recommendedDurationMinutes": 30,
+      "questionCount": 18,
+      "countPerPrimarySkill": {
+        "G9.EQN.BRACKETS": 4,
+        "G9.EQN.EXPONENTIAL": 1,
+        "G9.EQN.FACTORISED": 4,
+        "G9.EQN.FRACTIONS": 4,
+        "G9.EQN.MULTI_STEP": 4,
+        "G9.EQN.ZERO_PRODUCT": 1
+      },
+      "countPerCriticalSkill": {
+        "G9.EQN.MULTI_STEP": 4,
+        "G9.EQN.BRACKETS": 4,
+        "G9.EQN.FRACTIONS": 4,
+        "G9.EQN.FACTORISED": 4
+      },
+      "reasoningEvidenceCount": 6,
+      "structuralBlockers": [],
+      "databasePublicationBlockers": [
+        "ASSESSMENT_DEFINITION_NOT_APPROVED",
+        "QUESTION_NOT_APPROVED_OR_INVALID",
+        "POLICY_NOT_APPROVED"
+      ],
+      "publicationEligible": false,
+      "publicationEligibilityReason": "STRUCTURALLY_READY_BUT_DRAFT_REVIEW_AND_DATABASE_VALIDATION_REQUIRED"
+    },
+    {
+      "definitionCode": "G9-T2-ALG-EQN-MASTERY-TOPIC-BASELINE",
+      "topic": "ALG-EQN",
+      "assessmentForm": "TOPIC-BASELINE",
+      "policyCode": "G9-T2-ALG-EQN-MASTERY",
+      "policyVersion": 1,
+      "recommendedDurationMinutes": 15,
+      "questionCount": 12,
+      "countPerPrimarySkill": {
+        "G9.EQN.BRACKETS": 2,
+        "G9.EQN.EXPONENTIAL": 2,
+        "G9.EQN.FACTORISED": 2,
+        "G9.EQN.FRACTIONS": 2,
+        "G9.EQN.MULTI_STEP": 2,
+        "G9.EQN.ZERO_PRODUCT": 2
+      },
+      "countPerCriticalSkill": {
+        "G9.EQN.MULTI_STEP": 2,
+        "G9.EQN.BRACKETS": 2,
+        "G9.EQN.FRACTIONS": 2,
+        "G9.EQN.FACTORISED": 2
+      },
+      "reasoningEvidenceCount": 8,
+      "structuralBlockers": [],
+      "databasePublicationBlockers": [
+        "ASSESSMENT_DEFINITION_NOT_APPROVED",
+        "QUESTION_NOT_APPROVED_OR_INVALID",
+        "POLICY_NOT_APPROVED"
+      ],
+      "publicationEligible": false,
+      "publicationEligibilityReason": "STRUCTURALLY_READY_BUT_DRAFT_REVIEW_AND_DATABASE_VALIDATION_REQUIRED"
+    },
+    {
+      "definitionCode": "G9-T2-ALG-EXPR-MASTERY-ENDLINE",
+      "topic": "ALG-EXPR",
+      "assessmentForm": "ENDLINE",
+      "policyCode": "G9-T2-ALG-EXPR-MASTERY",
+      "policyVersion": 1,
+      "recommendedDurationMinutes": 30,
+      "questionCount": 18,
+      "countPerPrimarySkill": {
+        "G9.ALG.DISTRIBUTIVE": 4,
+        "G9.ALG.EXPAND.BINOMIAL": 4,
+        "G9.ALG.FACTOR.COMMON": 4,
+        "G9.ALG.FACTOR.DOTS": 4,
+        "G9.ALG.FACTOR.TRINOMIAL": 1,
+        "G9.ALG.FRACTIONS.SIMPLIFY": 1
+      },
+      "countPerCriticalSkill": {
+        "G9.ALG.DISTRIBUTIVE": 4,
+        "G9.ALG.EXPAND.BINOMIAL": 4,
+        "G9.ALG.FACTOR.COMMON": 4,
+        "G9.ALG.FACTOR.DOTS": 4
+      },
+      "reasoningEvidenceCount": 6,
+      "structuralBlockers": [],
+      "databasePublicationBlockers": [
+        "ASSESSMENT_DEFINITION_NOT_APPROVED",
+        "QUESTION_NOT_APPROVED_OR_INVALID",
+        "POLICY_NOT_APPROVED"
+      ],
+      "publicationEligible": false,
+      "publicationEligibilityReason": "STRUCTURALLY_READY_BUT_DRAFT_REVIEW_AND_DATABASE_VALIDATION_REQUIRED"
+    },
+    {
+      "definitionCode": "G9-T2-ALG-EXPR-MASTERY-ENDLINE-REASSESSMENT-B",
+      "topic": "ALG-EXPR",
+      "assessmentForm": "ENDLINE-REASSESSMENT-B",
+      "policyCode": "G9-T2-ALG-EXPR-MASTERY",
+      "policyVersion": 1,
+      "recommendedDurationMinutes": 30,
+      "questionCount": 18,
+      "countPerPrimarySkill": {
+        "G9.ALG.DISTRIBUTIVE": 4,
+        "G9.ALG.EXPAND.BINOMIAL": 4,
+        "G9.ALG.FACTOR.COMMON": 4,
+        "G9.ALG.FACTOR.DOTS": 4,
+        "G9.ALG.FACTOR.TRINOMIAL": 1,
+        "G9.ALG.FRACTIONS.SIMPLIFY": 1
+      },
+      "countPerCriticalSkill": {
+        "G9.ALG.DISTRIBUTIVE": 4,
+        "G9.ALG.EXPAND.BINOMIAL": 4,
+        "G9.ALG.FACTOR.COMMON": 4,
+        "G9.ALG.FACTOR.DOTS": 4
+      },
+      "reasoningEvidenceCount": 6,
+      "structuralBlockers": [],
+      "databasePublicationBlockers": [
+        "ASSESSMENT_DEFINITION_NOT_APPROVED",
+        "QUESTION_NOT_APPROVED_OR_INVALID",
+        "POLICY_NOT_APPROVED"
+      ],
+      "publicationEligible": false,
+      "publicationEligibilityReason": "STRUCTURALLY_READY_BUT_DRAFT_REVIEW_AND_DATABASE_VALIDATION_REQUIRED"
+    },
+    {
+      "definitionCode": "G9-T2-ALG-EXPR-MASTERY-MASTERY-CHALLENGE",
+      "topic": "ALG-EXPR",
+      "assessmentForm": "MASTERY-CHALLENGE",
+      "policyCode": "G9-T2-ALG-EXPR-MASTERY",
+      "policyVersion": 1,
+      "recommendedDurationMinutes": 30,
+      "questionCount": 18,
+      "countPerPrimarySkill": {
+        "G9.ALG.DISTRIBUTIVE": 4,
+        "G9.ALG.EXPAND.BINOMIAL": 4,
+        "G9.ALG.FACTOR.COMMON": 4,
+        "G9.ALG.FACTOR.DOTS": 4,
+        "G9.ALG.FACTOR.TRINOMIAL": 1,
+        "G9.ALG.FRACTIONS.SIMPLIFY": 1
+      },
+      "countPerCriticalSkill": {
+        "G9.ALG.DISTRIBUTIVE": 4,
+        "G9.ALG.EXPAND.BINOMIAL": 4,
+        "G9.ALG.FACTOR.COMMON": 4,
+        "G9.ALG.FACTOR.DOTS": 4
+      },
+      "reasoningEvidenceCount": 6,
+      "structuralBlockers": [],
+      "databasePublicationBlockers": [
+        "ASSESSMENT_DEFINITION_NOT_APPROVED",
+        "QUESTION_NOT_APPROVED_OR_INVALID",
+        "POLICY_NOT_APPROVED"
+      ],
+      "publicationEligible": false,
+      "publicationEligibilityReason": "STRUCTURALLY_READY_BUT_DRAFT_REVIEW_AND_DATABASE_VALIDATION_REQUIRED"
+    },
+    {
+      "definitionCode": "G9-T2-ALG-EXPR-MASTERY-TOPIC-BASELINE",
+      "topic": "ALG-EXPR",
+      "assessmentForm": "TOPIC-BASELINE",
+      "policyCode": "G9-T2-ALG-EXPR-MASTERY",
+      "policyVersion": 1,
+      "recommendedDurationMinutes": 15,
+      "questionCount": 12,
+      "countPerPrimarySkill": {
+        "G9.ALG.DISTRIBUTIVE": 2,
+        "G9.ALG.EXPAND.BINOMIAL": 2,
+        "G9.ALG.EXPAND.BINOMIAL_SQUARE": 1,
+        "G9.ALG.FACTOR.COMMON": 2,
+        "G9.ALG.FACTOR.DOTS": 2,
+        "G9.ALG.LANGUAGE": 1,
+        "G9.ALG.LIKE_TERMS": 1,
+        "G9.ALG.SUBSTITUTION": 1
+      },
+      "countPerCriticalSkill": {
+        "G9.ALG.DISTRIBUTIVE": 2,
+        "G9.ALG.EXPAND.BINOMIAL": 2,
+        "G9.ALG.FACTOR.COMMON": 2,
+        "G9.ALG.FACTOR.DOTS": 2
+      },
+      "reasoningEvidenceCount": 5,
+      "structuralBlockers": [],
+      "databasePublicationBlockers": [
+        "ASSESSMENT_DEFINITION_NOT_APPROVED",
+        "QUESTION_NOT_APPROVED_OR_INVALID",
+        "POLICY_NOT_APPROVED"
+      ],
+      "publicationEligible": false,
+      "publicationEligibilityReason": "STRUCTURALLY_READY_BUT_DRAFT_REVIEW_AND_DATABASE_VALIDATION_REQUIRED"
+    },
+    {
+      "definitionCode": "G9-T2-ENTRY-BASELINE-A",
+      "topic": "ENTRY",
+      "assessmentForm": "ENTRY-BASELINE-A",
+      "policyCode": null,
+      "policyVersion": null,
+      "recommendedDurationMinutes": 20,
+      "questionCount": 12,
+      "countPerPrimarySkill": {
+        "G9.ALG.DISTRIBUTIVE": 1,
+        "G9.ALG.EXPAND.BINOMIAL": 1,
+        "G9.ALG.FACTOR.COMMON": 1,
+        "G9.ALG.FACTOR.DOTS": 1,
+        "G9.EQN.BRACKETS": 1,
+        "G9.EQN.EXPONENTIAL": 1,
+        "G9.EQN.FACTORISED": 1,
+        "G9.EQN.FRACTIONS": 1,
+        "G9.EQN.MULTI_STEP": 1,
+        "G9.FUNC.EQUIVALENT_FORMS": 1,
+        "G9.FUNC.INPUT_OUTPUT": 1,
+        "G9.FUNC.RULE_FROM_TABLE": 1
+      },
+      "countPerCriticalSkill": {},
+      "reasoningEvidenceCount": 4,
+      "structuralBlockers": [],
+      "databasePublicationBlockers": [
+        "ASSESSMENT_DEFINITION_NOT_APPROVED",
+        "QUESTION_NOT_APPROVED_OR_INVALID"
+      ],
+      "publicationEligible": false,
+      "publicationEligibilityReason": "STRUCTURALLY_READY_BUT_DRAFT_REVIEW_AND_DATABASE_VALIDATION_REQUIRED"
+    },
+    {
+      "definitionCode": "G9-T2-FUNC-MASTERY-ENDLINE",
+      "topic": "FUNC",
+      "assessmentForm": "ENDLINE",
+      "policyCode": "G9-T2-FUNC-MASTERY",
+      "policyVersion": 1,
+      "recommendedDurationMinutes": 25,
+      "questionCount": 16,
+      "countPerPrimarySkill": {
+        "G9.FUNC.EQUIVALENT_FORMS": 6,
+        "G9.FUNC.INPUT_OUTPUT": 5,
+        "G9.FUNC.RULE_FROM_TABLE": 5
+      },
+      "countPerCriticalSkill": {
+        "G9.FUNC.INPUT_OUTPUT": 5,
+        "G9.FUNC.RULE_FROM_TABLE": 5,
+        "G9.FUNC.EQUIVALENT_FORMS": 6
+      },
+      "reasoningEvidenceCount": 6,
+      "structuralBlockers": [],
+      "databasePublicationBlockers": [
+        "ASSESSMENT_DEFINITION_NOT_APPROVED",
+        "QUESTION_NOT_APPROVED_OR_INVALID",
+        "POLICY_NOT_APPROVED"
+      ],
+      "publicationEligible": false,
+      "publicationEligibilityReason": "STRUCTURALLY_READY_BUT_DRAFT_REVIEW_AND_DATABASE_VALIDATION_REQUIRED"
+    },
+    {
+      "definitionCode": "G9-T2-FUNC-MASTERY-ENDLINE-REASSESSMENT-B",
+      "topic": "FUNC",
+      "assessmentForm": "ENDLINE-REASSESSMENT-B",
+      "policyCode": "G9-T2-FUNC-MASTERY",
+      "policyVersion": 1,
+      "recommendedDurationMinutes": 25,
+      "questionCount": 16,
+      "countPerPrimarySkill": {
+        "G9.FUNC.EQUIVALENT_FORMS": 6,
+        "G9.FUNC.INPUT_OUTPUT": 5,
+        "G9.FUNC.RULE_FROM_TABLE": 5
+      },
+      "countPerCriticalSkill": {
+        "G9.FUNC.INPUT_OUTPUT": 5,
+        "G9.FUNC.RULE_FROM_TABLE": 5,
+        "G9.FUNC.EQUIVALENT_FORMS": 6
+      },
+      "reasoningEvidenceCount": 6,
+      "structuralBlockers": [],
+      "databasePublicationBlockers": [
+        "ASSESSMENT_DEFINITION_NOT_APPROVED",
+        "QUESTION_NOT_APPROVED_OR_INVALID",
+        "POLICY_NOT_APPROVED"
+      ],
+      "publicationEligible": false,
+      "publicationEligibilityReason": "STRUCTURALLY_READY_BUT_DRAFT_REVIEW_AND_DATABASE_VALIDATION_REQUIRED"
+    },
+    {
+      "definitionCode": "G9-T2-FUNC-MASTERY-MASTERY-CHALLENGE",
+      "topic": "FUNC",
+      "assessmentForm": "MASTERY-CHALLENGE",
+      "policyCode": "G9-T2-FUNC-MASTERY",
+      "policyVersion": 1,
+      "recommendedDurationMinutes": 25,
+      "questionCount": 16,
+      "countPerPrimarySkill": {
+        "G9.FUNC.EQUIVALENT_FORMS": 6,
+        "G9.FUNC.INPUT_OUTPUT": 5,
+        "G9.FUNC.RULE_FROM_TABLE": 5
+      },
+      "countPerCriticalSkill": {
+        "G9.FUNC.INPUT_OUTPUT": 5,
+        "G9.FUNC.RULE_FROM_TABLE": 5,
+        "G9.FUNC.EQUIVALENT_FORMS": 6
+      },
+      "reasoningEvidenceCount": 6,
+      "structuralBlockers": [],
+      "databasePublicationBlockers": [
+        "ASSESSMENT_DEFINITION_NOT_APPROVED",
+        "QUESTION_NOT_APPROVED_OR_INVALID",
+        "POLICY_NOT_APPROVED"
+      ],
+      "publicationEligible": false,
+      "publicationEligibilityReason": "STRUCTURALLY_READY_BUT_DRAFT_REVIEW_AND_DATABASE_VALIDATION_REQUIRED"
+    },
+    {
+      "definitionCode": "G9-T2-FUNC-MASTERY-TOPIC-BASELINE",
+      "topic": "FUNC",
+      "assessmentForm": "TOPIC-BASELINE",
+      "policyCode": "G9-T2-FUNC-MASTERY",
+      "policyVersion": 1,
+      "recommendedDurationMinutes": 15,
+      "questionCount": 12,
+      "countPerPrimarySkill": {
+        "G9.FUNC.EQUIVALENT_FORMS": 4,
+        "G9.FUNC.INPUT_OUTPUT": 4,
+        "G9.FUNC.RULE_FROM_TABLE": 4
+      },
+      "countPerCriticalSkill": {
+        "G9.FUNC.INPUT_OUTPUT": 4,
+        "G9.FUNC.RULE_FROM_TABLE": 4,
+        "G9.FUNC.EQUIVALENT_FORMS": 4
+      },
+      "reasoningEvidenceCount": 5,
+      "structuralBlockers": [],
+      "databasePublicationBlockers": [
+        "ASSESSMENT_DEFINITION_NOT_APPROVED",
+        "QUESTION_NOT_APPROVED_OR_INVALID",
+        "POLICY_NOT_APPROVED"
+      ],
+      "publicationEligible": false,
+      "publicationEligibilityReason": "STRUCTURALLY_READY_BUT_DRAFT_REVIEW_AND_DATABASE_VALIDATION_REQUIRED"
+    }
+  ],
+  "structuralFailures": [],
+  "allStructurallyReady": true,
+  "allDatabasePublishable": false
+}

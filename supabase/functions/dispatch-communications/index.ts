@@ -1,0 +1,352 @@
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { renderInvoiceDocument, type InvoiceDocument } from '../admin-invoicing/pdf.ts';
+import { renderProgressReportDocument, type ProgressReportDocument } from '../progress-report-pdf/pdf.ts';
+import { isTrustedServiceWorkerToken } from '../_shared/trusted-worker.ts';
+
+type Json = Record<string, unknown>;
+type ClaimedMessage = {
+  id: string;
+  claim_token: string;
+  channel: 'email' | 'whatsapp';
+  category: string;
+  recipient_name: string;
+  recipient_email: string | null;
+  recipient_phone: string | null;
+  subject_snapshot: string | null;
+  body_snapshot: string;
+  provider_template_name_snapshot: string | null;
+  provider_language_snapshot: string;
+  variable_names_snapshot: unknown;
+  variables_json: Json;
+  document_kind: 'invoice' | 'receipt' | 'progress_report' | null;
+  document_id: string | null;
+};
+
+class DispatchError extends Error {
+  constructor(public code: string, public retryable = false) {
+    super(code);
+  }
+}
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+}
+
+function readBearer(request: Request) {
+  return (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
+}
+
+function safeProviderError(prefix: string, response: Response, body: unknown) {
+  const detail = body && typeof body === 'object' && 'error' in body
+    ? (typeof (body as Json).error === 'string' ? (body as Json).error : JSON.stringify((body as Json).error).slice(0, 120))
+    : `${response.status}`;
+  return `${prefix}_${String(detail).replace(/[^a-zA-Z0-9_.:-]+/g, '_').slice(0, 180)}`;
+}
+
+function effectiveRecipient(message: ClaimedMessage) {
+  const environment = Deno.env.get('COMMUNICATION_ENVIRONMENT') || 'development';
+  if (environment === 'production') {
+    return {
+      email: message.recipient_email,
+      phone: message.recipient_phone,
+    };
+  }
+  const email = Deno.env.get('COMMUNICATION_TEST_EMAIL');
+  const phone = Deno.env.get('COMMUNICATION_TEST_WHATSAPP');
+  if (message.channel === 'email' && !email) throw new DispatchError('test_email_required', false);
+  if (message.channel === 'whatsapp' && !phone) throw new DispatchError('test_whatsapp_required', false);
+  return { email, phone };
+}
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[character] || character);
+}
+
+function renderText(template: string, variables: Json) {
+  const publicUrl = (Deno.env.get('COMMUNICATION_PUBLIC_APP_URL') || 'http://localhost:5173').replace(/\/$/, '');
+  let rendered = template.replaceAll('{{portal_url}}', `${publicUrl}/dashboard/login`);
+  for (const [key, value] of Object.entries(variables)) {
+    rendered = rendered.replaceAll(`{{${key}}}`, String(value ?? ''));
+  }
+  return rendered;
+}
+
+function emailHtml(message: ClaimedMessage, body: string) {
+  const publicUrl = (Deno.env.get('COMMUNICATION_PUBLIC_APP_URL') || 'http://localhost:5173').replace(/\/$/, '');
+  const company = String(message.variables_json.issuer_name || 'Project Odysseus');
+  const paragraphs = body.split(/\n{2,}/).map((part) => `<p style="margin:0 0 16px;white-space:pre-line">${escapeHtml(part)}</p>`).join('');
+  return `<!doctype html><html><body style="margin:0;background:#f5f1e8;font-family:Arial,sans-serif;color:#17263f"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f1e8;padding:28px 12px"><tr><td align="center"><table role="presentation" width="640" cellpadding="0" cellspacing="0" style="width:100%;max-width:640px;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #e5ded2"><tr><td style="height:6px;background:#c89d2d"></td></tr><tr><td style="padding:28px 32px 18px;background:#14243d;color:#fff"><img src="${escapeHtml(publicUrl)}/images/project-odysseus-logo-transparent.png" alt="Project Odysseus" width="48" height="48" style="vertical-align:middle;margin-right:12px"><strong style="font-size:22px;vertical-align:middle">PROJECT ODYSSEUS</strong></td></tr><tr><td style="padding:32px;font-size:15px;line-height:1.65">${paragraphs}</td></tr><tr><td style="padding:18px 32px;background:#f8f5ee;color:#667085;font-size:12px">${escapeHtml(company)} · This message was sent through Project Odysseus Communications.</td></tr></table></td></tr></table></body></html>`;
+}
+
+function base64(bytes: Uint8Array) {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return btoa(binary);
+}
+
+async function buildDocument(admin: ReturnType<typeof createClient>, message: ClaimedMessage) {
+  if (!message.document_kind || !message.document_id) return null;
+
+  if (message.document_kind === 'progress_report') {
+    const reportRes = await admin.from('student_progress_reports').select('*').eq('id', message.document_id).single();
+    if (reportRes.error || !reportRes.data) throw new DispatchError('document_progress_report_not_found', false);
+    const report = reportRes.data;
+    const [studentRes, issuerRes, guardiansRes] = await Promise.all([
+      admin.from('students').select('id,grade,school,subjects,profile_id').eq('id', report.student_id).single(),
+      admin.from('invoice_issuer_settings').select('details').eq('id', true).maybeSingle(),
+      admin.from('student_guardians').select('relationship_type,is_primary,guardians(full_name,status,archived_at)')
+        .eq('student_id', report.student_id).eq('status', 'active').eq('can_receive_reports', true),
+    ]);
+    if (studentRes.error || !studentRes.data) throw new DispatchError('document_context_unavailable', false);
+    const profileRes = await admin.from('profiles').select('full_name').eq('id', studentRes.data.profile_id).single();
+    if (profileRes.error || !profileRes.data) throw new DispatchError('document_client_unavailable', false);
+
+    const filename = `${report.report_number}-Progress-Report.pdf`;
+    const path = report.pdf_storage_path || `${report.student_id}/${report.report_number}.pdf`;
+    const storage = admin.storage.from('student-progress-reports');
+    let cached = await storage.download(path);
+    if (!cached.data) {
+      const guardianRows = (guardiansRes.data || []) as Array<{ relationship_type: string; guardians?: { full_name?: string; status?: string; archived_at?: string | null } | null }>;
+      const doc: ProgressReportDocument = {
+        report_id: report.id,
+        report_number: report.report_number,
+        period_label: report.period_label,
+        period_start: report.period_start,
+        period_end: report.period_end,
+        published_at: report.published_at || report.created_at,
+        path,
+        filename,
+        issuer: (issuerRes.data?.details as Record<string, string | null> | undefined) ?? { company_name: 'Project Odysseus' },
+        student: {
+          full_name: profileRes.data.full_name,
+          grade: studentRes.data.grade,
+          school: studentRes.data.school,
+          subjects: Array.isArray(studentRes.data.subjects) ? studentRes.data.subjects : [],
+        },
+        guardians: guardianRows
+          .filter((row) => row.guardians?.full_name && row.guardians.status === 'active' && !row.guardians.archived_at)
+          .map((row) => ({ full_name: String(row.guardians!.full_name), relationship_type: row.relationship_type })),
+        summary_comment: report.summary_comment,
+        recommended_actions: report.recommended_actions,
+        metrics: (report.metrics_json || {}) as ProgressReportDocument['metrics'],
+        subjects: (report.subjects_json || []) as ProgressReportDocument['subjects'],
+        gaps: (report.gaps_json || []) as ProgressReportDocument['gaps'],
+        objectives: (report.objectives_json || []) as ProgressReportDocument['objectives'],
+        lessons: (report.lessons_json || []) as ProgressReportDocument['lessons'],
+        results: (report.results_json || []) as ProgressReportDocument['results'],
+      };
+      const bytes = await renderProgressReportDocument(doc);
+      const pdf = new Blob([new Uint8Array(bytes)], { type: 'application/pdf' });
+      const upload = await storage.upload(path, pdf, { contentType: 'application/pdf', upsert: false });
+      cached = upload.error ? { data: pdf, error: null } : { data: pdf, error: null };
+    }
+    const bytes = new Uint8Array(await cached.data.arrayBuffer());
+    return { filename, bytes };
+  }
+
+  let invoiceId = message.document_id;
+  let receipt: Json | null = null;
+  if (message.document_kind === 'receipt') {
+    const result = await admin.from('payment_receipts').select('id,payment_id,amount,received_on,reversal_of')
+      .eq('id', message.document_id).single();
+    if (result.error) throw new DispatchError('document_receipt_not_found', false);
+    receipt = result.data as unknown as Json;
+    const invoice = await admin.from('student_invoices').select('id').eq('payment_id', result.data.payment_id).single();
+    if (invoice.error) throw new DispatchError('document_invoice_not_found', false);
+    invoiceId = invoice.data.id;
+  }
+
+  const invoiceResult = await admin.from('student_invoices').select(`
+    id,student_id,invoice_number,state,issued_on,due_on,issuer,subtotal,discount,total
+  `).eq('id', invoiceId).single();
+  if (invoiceResult.error || !invoiceResult.data.invoice_number || !invoiceResult.data.issued_on) {
+    throw new DispatchError('document_invoice_not_found', false);
+  }
+  const [studentResult, linesResult] = await Promise.all([
+    admin.from('students').select('profile_id').eq('id', invoiceResult.data.student_id).single(),
+    admin.from('student_invoice_lines').select('description,quantity,minutes,unit_price,amount').eq('invoice_id', invoiceId).order('position'),
+  ]);
+  if (studentResult.error || linesResult.error) throw new DispatchError('document_context_unavailable', false);
+  const profileResult = await admin.from('profiles').select('full_name').eq('id', studentResult.data.profile_id).single();
+  if (profileResult.error) throw new DispatchError('document_client_unavailable', false);
+  const invoice = invoiceResult.data;
+  const receiptNumber = receipt ? `RCPT-${String(receipt.id).replaceAll('-', '').toUpperCase()}` : invoice.invoice_number;
+  const state = receipt
+    ? (await admin.from('payment_receipts').select('id').eq('reversal_of', String(receipt.id)).maybeSingle()).data ? 'reversed' : 'original'
+    : invoice.state === 'voided' ? 'voided' : 'original';
+  const filename = `${receiptNumber}${state === 'original' ? '' : `-${state.toUpperCase()}`}.pdf`;
+  const path = `${invoice.student_id}/${invoice.invoice_number}/${message.document_kind}_${message.document_id}-${state}.pdf`;
+  const storage = admin.storage.from('student-invoice-documents');
+  let cached = await storage.download(path);
+  if (!cached.data) {
+    const record: InvoiceDocument = {
+      kind: message.document_kind,
+      state: state as InvoiceDocument['state'],
+      number: receiptNumber,
+      invoice_number: invoice.invoice_number,
+      filename,
+      path,
+      issuer: invoice.issuer as Record<string, string | null>,
+      student: profileResult.data.full_name,
+      date: receipt ? String(receipt.received_on) : invoice.issued_on,
+      due_on: invoice.due_on,
+      subtotal: Number(invoice.subtotal),
+      discount: Number(invoice.discount),
+      total: receipt ? Number(receipt.amount) : Number(invoice.total),
+      lines: (linesResult.data || []).map((line) => ({ ...line, amount: Number(line.amount), quantity: Number(line.quantity), unit_price: Number(line.unit_price) })),
+    };
+    const bytes = await renderInvoiceDocument(record);
+    const pdf = new Blob([new Uint8Array(bytes)], { type: 'application/pdf' });
+    const upload = await storage.upload(path, pdf, { contentType: 'application/pdf', upsert: false });
+    cached = upload.error ? await storage.download(path) : { data: pdf, error: null };
+    if (!cached.data) throw new DispatchError('document_storage_unavailable', true);
+  }
+  const bytes = new Uint8Array(await cached.data.arrayBuffer());
+  return { filename, bytes };
+}
+
+async function sendEmail(admin: ReturnType<typeof createClient>, message: ClaimedMessage, recipient: ReturnType<typeof effectiveRecipient>) {
+  const apiKey = Deno.env.get('RESEND_API_KEY');
+  const from = Deno.env.get('COMMUNICATION_FROM_EMAIL');
+  if (!apiKey || !from) throw new DispatchError('email_provider_not_configured', false);
+  if (!recipient.email) throw new DispatchError('email_recipient_missing', false);
+  const body = renderText(message.body_snapshot, message.variables_json);
+  const subject = renderText(message.subject_snapshot || 'Project Odysseus', message.variables_json);
+  const document = await buildDocument(admin, message);
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+      'Idempotency-Key': `odysseus-communication-${message.id}`,
+    },
+    body: JSON.stringify({
+      from,
+      to: [recipient.email],
+      subject,
+      html: emailHtml(message, body),
+      text: body,
+      ...(Deno.env.get('COMMUNICATION_REPLY_TO') ? { reply_to: Deno.env.get('COMMUNICATION_REPLY_TO') } : {}),
+      ...(document ? { attachments: [{ filename: document.filename, content: base64(document.bytes) }] } : {}),
+    }),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new DispatchError(safeProviderError('resend', response, payload), response.status === 429 || response.status >= 500);
+  }
+  const id = payload && typeof payload === 'object' ? String((payload as Json).id || '') : '';
+  if (!id) throw new DispatchError('resend_message_id_missing', false);
+  return id;
+}
+
+function normalizeWhatsAppNumber(value: string) {
+  return value.replace(/\D/g, '');
+}
+
+async function sendWhatsApp(message: ClaimedMessage, recipient: ReturnType<typeof effectiveRecipient>) {
+  const accessToken = Deno.env.get('WHATSAPP_ACCESS_TOKEN');
+  const phoneNumberId = Deno.env.get('WHATSAPP_PHONE_NUMBER_ID');
+  const graphVersion = Deno.env.get('WHATSAPP_GRAPH_VERSION') || 'v23.0';
+  if (!accessToken || !phoneNumberId) throw new DispatchError('whatsapp_provider_not_configured', false);
+  if (!recipient.phone) throw new DispatchError('whatsapp_recipient_missing', false);
+  const to = normalizeWhatsAppNumber(recipient.phone);
+  if (!to) throw new DispatchError('whatsapp_recipient_invalid', false);
+  const templateName = message.provider_template_name_snapshot;
+  const variables = Array.isArray(message.variable_names_snapshot)
+    ? message.variable_names_snapshot as string[]
+    : [];
+  const messageBody = renderText(message.body_snapshot, message.variables_json);
+  const payload = templateName ? {
+    messaging_product: 'whatsapp',
+    recipient_type: 'individual',
+    to,
+    type: 'template',
+    template: {
+      name: templateName,
+      language: { code: message.provider_language_snapshot || 'en_ZA' },
+      components: variables.length ? [{
+        type: 'body',
+        parameters: variables.map((name) => ({ type: 'text', text: String(message.variables_json[name] ?? '').slice(0, 2000) })),
+      }] : [],
+    },
+    biz_opaque_callback_data: message.id,
+  } : {
+    messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'text', text: { preview_url: false, body: messageBody },
+  };
+  const response = await fetch(`https://graph.facebook.com/${graphVersion}/${phoneNumberId}/messages`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new DispatchError(safeProviderError('whatsapp', response, result), response.status === 429 || response.status >= 500);
+  const id = result && typeof result === 'object' && Array.isArray((result as Json).messages)
+    ? String((((result as Json).messages as Json[])[0]?.id || '')) : '';
+  if (!id) throw new DispatchError('whatsapp_message_id_missing', false);
+  return id;
+}
+
+Deno.serve(async (request) => {
+  if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+  const url = Deno.env.get('SUPABASE_URL');
+  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!url || !serviceRoleKey) return json({ error: 'supabase_admin_not_configured' }, 501);
+  if (!isTrustedServiceWorkerToken(readBearer(request), serviceRoleKey)) return json({ error: 'service_role_required' }, 401);
+  const input = await request.json().catch(() => ({})) as Json;
+  const maxJobs = Math.min(100, Math.max(1, Number.isInteger(input.maxJobs) ? Number(input.maxJobs) : 25));
+  const admin = createClient(url, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
+  let scheduled = 0;
+  let dispatched = 0;
+  let failed = 0;
+  if (input.enqueueReminders === true) {
+    const result = await admin.rpc('enqueue_overdue_payment_reminders');
+    if (result.error) return json({ error: 'reminder_schedule_unavailable' }, 503);
+    scheduled = Number(result.data || 0);
+  }
+  if (input.enqueueSessionReminders === true) {
+    const result = await admin.rpc('enqueue_upcoming_session_reminders');
+    if (result.error) return json({ error: 'session_reminder_schedule_unavailable' }, 503);
+    scheduled += Number(result.data || 0);
+  }
+
+  for (let index = 0; index < maxJobs; index += 1) {
+    const claimResult = await admin.rpc('claim_next_communication_message');
+    if (claimResult.error) {
+      console.error('communication_claim_failed', claimResult.error.code);
+      return json({ error: 'outbox_unavailable', scheduled, dispatched, failed }, 503);
+    }
+    const message = (Array.isArray(claimResult.data) ? claimResult.data[0] : claimResult.data) as ClaimedMessage | null;
+    if (!message) break;
+    try {
+      const recipient = effectiveRecipient(message);
+      const providerMessageId = message.channel === 'email'
+        ? await sendEmail(admin, message, recipient)
+        : await sendWhatsApp(message, recipient);
+      const completed = await admin.rpc('complete_communication_message', {
+        p_message_id: message.id,
+        p_claim_token: message.claim_token,
+        p_provider: message.channel === 'email' ? 'resend' : 'whatsapp',
+        p_provider_message_id: providerMessageId,
+      });
+      if (completed.error) throw new DispatchError('completion_failed', false);
+      dispatched += 1;
+    } catch (error) {
+      failed += 1;
+      const dispatchError = error instanceof DispatchError ? error : new DispatchError('ambiguous_provider_failure', false);
+      console.error('communication_dispatch_failed', { message_id: message.id, code: dispatchError.code });
+      const failure = await admin.rpc('fail_communication_message', {
+        p_message_id: message.id,
+        p_claim_token: message.claim_token,
+        p_error_code: dispatchError.code,
+        p_retryable: dispatchError.retryable,
+      });
+      if (failure.error) console.error('communication_failure_record_failed', failure.error.code);
+    }
+  }
+  return json({ scheduled, dispatched, failed });
+});

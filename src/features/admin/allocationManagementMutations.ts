@@ -5,8 +5,11 @@ import type { Profile, RecordStatus, TutorStudentAllocation } from '../../types/
 export type AllocationInput = {
   tutorId: string;
   studentId: string;
+  subjectId?: string;
+  rateOverride?: string;
   status: RecordStatus;
   startDate?: string;
+  endDate?: string;
   focusNotes?: string;
 };
 
@@ -43,12 +46,25 @@ function optional(value?: string) {
   return value?.trim() || null;
 }
 
+function parseRateOverride(value?: string) {
+  const trimmed = value?.trim() ?? '';
+  if (!trimmed) return null;
+  const amount = Number(trimmed);
+  if (!Number.isFinite(amount) || amount < 0 || Math.round(amount * 100) !== Math.round(amount * 10000) / 100) {
+    throw new Error('Custom hourly rate must be a valid non-negative ZAR amount.');
+  }
+  return Math.round(amount * 100) / 100;
+}
+
 function allocationPayload(input: AllocationInput) {
   return {
     tutor_id: required(input.tutorId, 'Tutor'),
     student_id: required(input.studentId, 'Student'),
+    subject_id: optional(input.subjectId),
+    rate_override: parseRateOverride(input.rateOverride),
     status: input.status,
     start_date: optional(input.startDate),
+    end_date: optional(input.endDate),
     focus_notes: optional(input.focusNotes),
     updated_at: new Date().toISOString(),
   };

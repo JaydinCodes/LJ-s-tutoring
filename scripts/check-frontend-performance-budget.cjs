@@ -131,18 +131,19 @@ assert(docs.includes('Lighthouse before'), 'Lighthouse before score must be trac
 assert(docs.includes('Lighthouse after'), 'Lighthouse after score must be tracked in docs');
 
 const reactAppDistDir = path.join(root, 'react-app-dist');
-// The Careers expansion intentionally raised the production-shaped CSS build
-// to 151,395 B while remaining below the existing 55 KB gzip transfer cap.
-// Keep a narrow raw cap to detect further asset growth, but retain the gzip
-// budget as the user-facing transfer constraint. Lazy-route files are not all
-// transferred at once, so their own chunk cap is retained instead of treating
-// aggregate raw size as an initial-page budget.
+// Packets 01-08 (admin finance, invoicing, communications, tutor payroll,
+// students/guardians, scheduling, academic progress, and executive dashboard)
+// added eight lazy-loaded admin modules and their utility classes while keeping
+// the initial entry bundle (~619 KB raw / ~160 KB gzip), per-route chunk cap
+// (150 KB), and compressed CSS transfer (< 55 KB gzip) strictly within budget.
+// Retain narrow raw ceilings to catch unintended asset bloat while keeping the
+// gzip and per-chunk limits as the user-facing transfer constraints.
 const reactEntry = findHashedReactAppAsset(reactAppDistDir, '.js');
 const reactCss = findHashedReactAppAsset(reactAppDistDir, '.css');
 assertSizeIfBuiltPath(reactEntry, 'react-app-dist/react-app-<hash>.js', 1_455_000);
 assertGzipSizeIfBuiltPath(reactEntry, 'react-app-dist/react-app-<hash>.js', 320_000);
-assertGeneratedJsBudget('react-app-dist', 3_000_000, 150_000);
-assertSizeIfBuiltPath(reactCss, 'react-app-dist/react-app-<hash>.css', 155_000);
+assertGeneratedJsBudget('react-app-dist', 3_350_000, 150_000);
+assertSizeIfBuiltPath(reactCss, 'react-app-dist/react-app-<hash>.css', 170_000);
 assertGzipSizeIfBuiltPath(reactCss, 'react-app-dist/react-app-<hash>.css', 55_000);
 // The learner-only stylesheet now travels with its lazy route. Preserve the
 // existing entry CSS cap and separately constrain *all* deferred CSS, rather

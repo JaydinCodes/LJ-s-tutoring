@@ -22,13 +22,19 @@ must not be exercised against the production project.
    [`PITR_STRATEGY_AND_RESTORE_VERIFICATION.md`](../db/PITR_STRATEGY_AND_RESTORE_VERIFICATION.md).
 2. Verify migration history before any schema action. Do not run forward
    migrations merely to make a restored target look current.
-3. Run the protected role checks: AAL2 admin, tutor, student, parent, and an
-   unrelated organisation user. Check database rows, released-result masking,
-   and private Storage access.
+3. Run the protected role checks: platform administrator, tutor, student,
+   guardian/parent, and an unrelated organisation user. Check database rows
+   (including financial ledgers, invoices, payroll, and progress reports),
+   released-result masking, and private Storage access across all six private
+   buckets (`assignment-files`, `assignment-submissions`, `tutor-documents`,
+   `student-invoice-documents`, `tutor-payslip-documents`, and
+   `student-progress-reports`).
 4. Verify the tutor safeguarding boundary by attempting an active allocation
    for a pending/unvetted tutor, then for an approved unexpired tutor.
-5. Verify that cron jobs, Edge Functions, webhooks, and notification workers
-   are disabled or target only drill-safe endpoints.
+5. Verify that all cron jobs (recovery schedules, notification outbox,
+   weekly report refresh, and communication outbox/payment reminders), Edge
+   Functions, webhooks, and notification workers are disabled or target only
+   drill-safe endpoints.
 6. Record measured recovery time, data gap, object comparison, and all errors.
 
 ## Pass criteria

@@ -126,8 +126,29 @@ export type Database = {
             foreignKeyName: "adjustments_related_session_id_fkey"
             columns: ["related_session_id"]
             isOneToOne: false
+            referencedRelation: "invoice_billable_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "adjustments_related_session_id_fkey"
+            columns: ["related_session_id"]
+            isOneToOne: false
             referencedRelation: "sessions"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "adjustments_related_session_id_fkey"
+            columns: ["related_session_id"]
+            isOneToOne: false
+            referencedRelation: "tutoring_calendar_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "adjustments_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "tutor_work_summary"
+            referencedColumns: ["tutor_id"]
           },
           {
             foreignKeyName: "adjustments_tutor_id_fkey"
@@ -206,6 +227,20 @@ export type Database = {
             foreignKeyName: "assignment_student_targets_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "assignment_student_targets_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "assignment_student_targets_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
@@ -258,6 +293,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "assignments"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assignment_submission_attempts_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "assignment_submission_attempts_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "assignment_submission_attempts_student_id_fkey"
@@ -392,6 +441,20 @@ export type Database = {
             foreignKeyName: "assignment_submissions_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "assignment_submissions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "assignment_submissions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
@@ -416,6 +479,7 @@ export type Database = {
           status: Database["public"]["Enums"]["assignment_status"]
           subject_id: string | null
           title: string
+          work_type: string
         }
         Insert: {
           attachment_url?: string | null
@@ -435,6 +499,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["assignment_status"]
           subject_id?: string | null
           title: string
+          work_type?: string
         }
         Update: {
           attachment_url?: string | null
@@ -454,6 +519,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["assignment_status"]
           subject_id?: string | null
           title?: string
+          work_type?: string
         }
         Relationships: [
           {
@@ -586,6 +652,20 @@ export type Database = {
             foreignKeyName: "baseline_assessments_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "baseline_assessments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "baseline_assessments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
@@ -634,6 +714,20 @@ export type Database = {
             foreignKeyName: "career_progress_snapshots_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "career_progress_snapshots_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "career_progress_snapshots_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
@@ -668,6 +762,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "classes"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_enrollments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "class_enrollments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "class_enrollments_student_id_fkey"
@@ -753,7 +861,378 @@ export type Database = {
             foreignKeyName: "classes_tutor_id_fkey"
             columns: ["tutor_id"]
             isOneToOne: false
+            referencedRelation: "tutor_work_summary"
+            referencedColumns: ["tutor_id"]
+          },
+          {
+            foreignKeyName: "classes_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
             referencedRelation: "tutors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      communication_delivery_events: {
+        Row: {
+          created_at: string
+          event_type: string
+          id: string
+          message_id: string
+          occurred_at: string | null
+          payload_json: Json
+          provider: string
+          provider_event_id: string | null
+          status: string | null
+        }
+        Insert: {
+          created_at?: string
+          event_type: string
+          id?: string
+          message_id: string
+          occurred_at?: string | null
+          payload_json?: Json
+          provider: string
+          provider_event_id?: string | null
+          status?: string | null
+        }
+        Update: {
+          created_at?: string
+          event_type?: string
+          id?: string
+          message_id?: string
+          occurred_at?: string | null
+          payload_json?: Json
+          provider?: string
+          provider_event_id?: string | null
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "communication_delivery_events_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "communication_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      communication_messages: {
+        Row: {
+          attempt_count: number
+          blocked_reason: string | null
+          body_snapshot: string
+          category: string
+          channel: string
+          claim_token: string | null
+          created_at: string
+          created_by: string | null
+          delivered_at: string | null
+          document_id: string | null
+          document_kind: string | null
+          failed_at: string | null
+          guardian_id: string | null
+          id: string
+          idempotency_key: string
+          last_error: string | null
+          lease_expires_at: string | null
+          max_attempts: number
+          next_attempt_at: string
+          organization_id: string
+          provider: string | null
+          provider_language_snapshot: string
+          provider_message_id: string | null
+          provider_template_name_snapshot: string | null
+          read_at: string | null
+          recipient_email: string | null
+          recipient_name: string
+          recipient_phone: string | null
+          related_id: string | null
+          related_type: string | null
+          scheduled_at: string
+          sent_at: string | null
+          status: string
+          student_id: string
+          subject_snapshot: string | null
+          template_id: string | null
+          template_key: string
+          template_version: number
+          updated_at: string
+          variable_names_snapshot: Json
+          variables_json: Json
+        }
+        Insert: {
+          attempt_count?: number
+          blocked_reason?: string | null
+          body_snapshot: string
+          category: string
+          channel: string
+          claim_token?: string | null
+          created_at?: string
+          created_by?: string | null
+          delivered_at?: string | null
+          document_id?: string | null
+          document_kind?: string | null
+          failed_at?: string | null
+          guardian_id?: string | null
+          id?: string
+          idempotency_key: string
+          last_error?: string | null
+          lease_expires_at?: string | null
+          max_attempts?: number
+          next_attempt_at?: string
+          organization_id: string
+          provider?: string | null
+          provider_language_snapshot?: string
+          provider_message_id?: string | null
+          provider_template_name_snapshot?: string | null
+          read_at?: string | null
+          recipient_email?: string | null
+          recipient_name: string
+          recipient_phone?: string | null
+          related_id?: string | null
+          related_type?: string | null
+          scheduled_at?: string
+          sent_at?: string | null
+          status?: string
+          student_id: string
+          subject_snapshot?: string | null
+          template_id?: string | null
+          template_key: string
+          template_version: number
+          updated_at?: string
+          variable_names_snapshot?: Json
+          variables_json?: Json
+        }
+        Update: {
+          attempt_count?: number
+          blocked_reason?: string | null
+          body_snapshot?: string
+          category?: string
+          channel?: string
+          claim_token?: string | null
+          created_at?: string
+          created_by?: string | null
+          delivered_at?: string | null
+          document_id?: string | null
+          document_kind?: string | null
+          failed_at?: string | null
+          guardian_id?: string | null
+          id?: string
+          idempotency_key?: string
+          last_error?: string | null
+          lease_expires_at?: string | null
+          max_attempts?: number
+          next_attempt_at?: string
+          organization_id?: string
+          provider?: string | null
+          provider_language_snapshot?: string
+          provider_message_id?: string | null
+          provider_template_name_snapshot?: string | null
+          read_at?: string | null
+          recipient_email?: string | null
+          recipient_name?: string
+          recipient_phone?: string | null
+          related_id?: string | null
+          related_type?: string | null
+          scheduled_at?: string
+          sent_at?: string | null
+          status?: string
+          student_id?: string
+          subject_snapshot?: string | null
+          template_id?: string | null
+          template_key?: string
+          template_version?: number
+          updated_at?: string
+          variable_names_snapshot?: Json
+          variables_json?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "communication_messages_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "communication_messages_guardian_id_fkey"
+            columns: ["guardian_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["guardian_id"]
+          },
+          {
+            foreignKeyName: "communication_messages_guardian_id_fkey"
+            columns: ["guardian_id"]
+            isOneToOne: false
+            referencedRelation: "guardians"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "communication_messages_guardian_id_fkey"
+            columns: ["guardian_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["billing_guardian_id"]
+          },
+          {
+            foreignKeyName: "communication_messages_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "communication_messages_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "communication_messages_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "communication_messages_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "communication_messages_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "communication_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      communication_preferences: {
+        Row: {
+          created_at: string
+          email_enabled: boolean
+          notes: string | null
+          payment_reminders_enabled: boolean
+          student_id: string
+          updated_at: string
+          updated_by: string | null
+          whatsapp_enabled: boolean
+        }
+        Insert: {
+          created_at?: string
+          email_enabled?: boolean
+          notes?: string | null
+          payment_reminders_enabled?: boolean
+          student_id: string
+          updated_at?: string
+          updated_by?: string | null
+          whatsapp_enabled?: boolean
+        }
+        Update: {
+          created_at?: string
+          email_enabled?: boolean
+          notes?: string | null
+          payment_reminders_enabled?: boolean
+          student_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          whatsapp_enabled?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "communication_preferences_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "communication_preferences_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "communication_preferences_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "communication_preferences_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      communication_templates: {
+        Row: {
+          active: boolean
+          body: string
+          category: string
+          channel: string
+          created_at: string
+          created_by: string | null
+          id: string
+          key: string
+          name: string
+          provider_language: string
+          provider_template_name: string | null
+          subject: string | null
+          updated_at: string
+          variable_names: Json
+          version: number
+        }
+        Insert: {
+          active?: boolean
+          body: string
+          category: string
+          channel: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          key: string
+          name: string
+          provider_language?: string
+          provider_template_name?: string | null
+          subject?: string | null
+          updated_at?: string
+          variable_names?: Json
+          version?: number
+        }
+        Update: {
+          active?: boolean
+          body?: string
+          category?: string
+          channel?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          key?: string
+          name?: string
+          provider_language?: string
+          provider_template_name?: string | null
+          subject?: string | null
+          updated_at?: string
+          variable_names?: Json
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "communication_templates_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1087,6 +1566,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "assignment_submissions"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "competency_evidence_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "competency_evidence_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "competency_evidence_student_id_fkey"
@@ -1558,6 +2051,36 @@ export type Database = {
         }
         Relationships: []
       }
+      finance_expenses: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          id: string
+          notes: string | null
+          spent_on: string
+          voided_on: string | null
+        }
+        Insert: {
+          amount: number
+          category: string
+          created_at?: string
+          id: string
+          notes?: string | null
+          spent_on: string
+          voided_on?: string | null
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          spent_on?: string
+          voided_on?: string | null
+        }
+        Relationships: []
+      }
       grade9_learning_recommendations: {
         Row: {
           closed_at: string | null
@@ -1619,6 +2142,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "curriculum_skills"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "grade9_learning_recommendations_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "grade9_learning_recommendations_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "grade9_learning_recommendations_student_id_fkey"
@@ -1693,10 +2230,13 @@ export type Database = {
       }
       guardians: {
         Row: {
+          archived_at: string | null
+          billing_address: string | null
           communication_preference: string
           created_at: string
           email: string | null
           full_name: string
+          household_name: string | null
           id: string
           notes: string | null
           phone: string | null
@@ -1705,10 +2245,13 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          archived_at?: string | null
+          billing_address?: string | null
           communication_preference?: string
           created_at?: string
           email?: string | null
           full_name: string
+          household_name?: string | null
           id?: string
           notes?: string | null
           phone?: string | null
@@ -1717,10 +2260,13 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          archived_at?: string | null
+          billing_address?: string | null
           communication_preference?: string
           created_at?: string
           email?: string | null
           full_name?: string
+          household_name?: string | null
           id?: string
           notes?: string | null
           phone?: string | null
@@ -1820,6 +2366,24 @@ export type Database = {
           },
         ]
       }
+      invoice_issuer_settings: {
+        Row: {
+          details: Json
+          id: boolean
+          updated_at: string
+        }
+        Insert: {
+          details: Json
+          id?: boolean
+          updated_at?: string
+        }
+        Update: {
+          details?: Json
+          id?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       invoice_lines: {
         Row: {
           adjustment_id: string | null
@@ -1866,7 +2430,28 @@ export type Database = {
             foreignKeyName: "invoice_lines_invoice_id_fkey"
             columns: ["invoice_id"]
             isOneToOne: false
+            referencedRelation: "finance_payroll_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_lines_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
             referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_lines_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "tutor_payroll_statements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_lines_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "invoice_billable_sessions"
             referencedColumns: ["id"]
           },
           {
@@ -1874,6 +2459,13 @@ export type Database = {
             columns: ["session_id"]
             isOneToOne: false
             referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_lines_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "tutoring_calendar_sessions"
             referencedColumns: ["id"]
           },
         ]
@@ -1910,6 +2502,13 @@ export type Database = {
           tutor_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "invoices_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "tutor_work_summary"
+            referencedColumns: ["tutor_id"]
+          },
           {
             foreignKeyName: "invoices_tutor_id_fkey"
             columns: ["tutor_id"]
@@ -1951,6 +2550,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "learning_activity_templates"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "learner_activity_progress_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "learner_activity_progress_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "learner_activity_progress_student_id_fkey"
@@ -2047,6 +2660,20 @@ export type Database = {
             foreignKeyName: "learner_misconceptions_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "learner_misconceptions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "learner_misconceptions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
@@ -2093,6 +2720,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "curriculum_question_types"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "learner_question_type_state_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "learner_question_type_state_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "learner_question_type_state_student_id_fkey"
@@ -2150,6 +2791,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "curriculum_skills"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "learner_skill_state_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "learner_skill_state_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "learner_skill_state_student_id_fkey"
@@ -2772,6 +3427,20 @@ export type Database = {
             foreignKeyName: "learning_assessment_reassessment_authorizations_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "learning_assessment_reassessment_authorizations_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "learning_assessment_reassessment_authorizations_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
@@ -3127,6 +3796,20 @@ export type Database = {
             foreignKeyName: "learning_assessment_sessions_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "learning_assessment_sessions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "learning_assessment_sessions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
@@ -3363,7 +4046,21 @@ export type Database = {
             foreignKeyName: "learning_attempts_session_id_fkey"
             columns: ["session_id"]
             isOneToOne: false
+            referencedRelation: "invoice_billable_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "learning_attempts_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
             referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "learning_attempts_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "tutoring_calendar_sessions"
             referencedColumns: ["id"]
           },
           {
@@ -3372,6 +4069,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "assignment_submissions"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "learning_attempts_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "learning_attempts_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "learning_attempts_student_id_fkey"
@@ -3461,6 +4172,20 @@ export type Database = {
             foreignKeyName: "learning_evidence_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "learning_evidence_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "learning_evidence_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
@@ -3535,6 +4260,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "organizations"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "learning_goals_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "learning_goals_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "learning_goals_student_id_fkey"
@@ -3667,6 +4406,20 @@ export type Database = {
             foreignKeyName: "learning_recommendations_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "learning_recommendations_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "learning_recommendations_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
@@ -3785,6 +4538,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "skill_mastery_evaluations"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "learning_retention_checks_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "learning_retention_checks_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "learning_retention_checks_student_id_fkey"
@@ -4237,6 +5004,20 @@ export type Database = {
             foreignKeyName: "notification_outbox_events_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "notification_outbox_events_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "notification_outbox_events_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
@@ -4367,38 +5148,120 @@ export type Database = {
           },
         ]
       }
+      payment_receipts: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          legacy: boolean
+          payment_id: string
+          received_on: string | null
+          reversal_of: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id: string
+          legacy?: boolean
+          payment_id: string
+          received_on?: string | null
+          reversal_of?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          legacy?: boolean
+          payment_id?: string
+          received_on?: string | null
+          reversal_of?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_receipts_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "finance_charges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_receipts_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_receipts_reversal_of_fkey"
+            columns: ["reversal_of"]
+            isOneToOne: true
+            referencedRelation: "payment_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_receipts_reversal_of_fkey"
+            columns: ["reversal_of"]
+            isOneToOne: true
+            referencedRelation: "student_invoice_receipts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payments: {
         Row: {
           amount: number
+          billed_on: string | null
           due_date: string | null
           id: string
           notes: string | null
           paid_at: string | null
           payment_type: string
+          recorded_on: string
           status: Database["public"]["Enums"]["payment_status"]
           student_id: string
+          voided_on: string | null
         }
         Insert: {
           amount: number
+          billed_on?: string | null
           due_date?: string | null
           id?: string
           notes?: string | null
           paid_at?: string | null
           payment_type: string
+          recorded_on?: string
           status?: Database["public"]["Enums"]["payment_status"]
           student_id: string
+          voided_on?: string | null
         }
         Update: {
           amount?: number
+          billed_on?: string | null
           due_date?: string | null
           id?: string
           notes?: string | null
           paid_at?: string | null
           payment_type?: string
+          recorded_on?: string
           status?: Database["public"]["Enums"]["payment_status"]
           student_id?: string
+          voided_on?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "payments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "payments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
           {
             foreignKeyName: "payments_student_id_fkey"
             columns: ["student_id"]
@@ -4527,6 +5390,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "privacy_requests_subject_student_id_fkey"
+            columns: ["subject_student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "privacy_requests_subject_student_id_fkey"
+            columns: ["subject_student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "privacy_requests_subject_student_id_fkey"
@@ -4673,6 +5550,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "curriculum_skills"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qualifying_assignment_mastery_evidence_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "qualifying_assignment_mastery_evidence_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "qualifying_assignment_mastery_evidence_student_id_fkey"
@@ -5108,16 +5999,122 @@ export type Database = {
             foreignKeyName: "session_history_session_id_fkey"
             columns: ["session_id"]
             isOneToOne: false
+            referencedRelation: "invoice_billable_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_history_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
             referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_history_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "tutoring_calendar_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      session_participants: {
+        Row: {
+          allocation_id: string
+          attendance_status: string | null
+          attended_minutes: number | null
+          created_at: string
+          id: string
+          lesson_notes: string | null
+          session_id: string
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          allocation_id: string
+          attendance_status?: string | null
+          attended_minutes?: number | null
+          created_at?: string
+          id?: string
+          lesson_notes?: string | null
+          session_id: string
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          allocation_id?: string
+          attendance_status?: string | null
+          attended_minutes?: number | null
+          created_at?: string
+          id?: string
+          lesson_notes?: string | null
+          session_id?: string
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_participants_allocation_id_fkey"
+            columns: ["allocation_id"]
+            isOneToOne: false
+            referencedRelation: "tutor_student_allocations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_participants_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "invoice_billable_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_participants_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_participants_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "tutoring_calendar_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_participants_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "session_participants_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "session_participants_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
             referencedColumns: ["id"]
           },
         ]
       }
       sessions: {
         Row: {
+          actual_duration_minutes: number | null
+          actual_end_time: string | null
+          actual_start_time: string | null
           approved_at: string | null
           approved_by: string | null
           attendance_status: string | null
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          completed_at: string | null
           created_at: string
           date: string
           duration_minutes: number
@@ -5126,11 +6123,16 @@ export type Database = {
           id: string
           learner_struggles: string | null
           location: string | null
+          max_participants: number
           mode: string
           notes: string | null
           organization_id: string
           payout_override: boolean
           report_review_note: string | null
+          rescheduled_at: string | null
+          scheduling_status: string
+          series_id: string | null
+          session_type: string
           start_time: string
           status: Database["public"]["Enums"]["session_status"]
           student_id: string
@@ -5143,9 +6145,15 @@ export type Database = {
           tutor_student_allocation_id: string
         }
         Insert: {
+          actual_duration_minutes?: number | null
+          actual_end_time?: string | null
+          actual_start_time?: string | null
           approved_at?: string | null
           approved_by?: string | null
           attendance_status?: string | null
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          completed_at?: string | null
           created_at?: string
           date: string
           duration_minutes: number
@@ -5154,11 +6162,16 @@ export type Database = {
           id?: string
           learner_struggles?: string | null
           location?: string | null
+          max_participants?: number
           mode: string
           notes?: string | null
           organization_id: string
           payout_override?: boolean
           report_review_note?: string | null
+          rescheduled_at?: string | null
+          scheduling_status?: string
+          series_id?: string | null
+          session_type?: string
           start_time: string
           status?: Database["public"]["Enums"]["session_status"]
           student_id: string
@@ -5171,9 +6184,15 @@ export type Database = {
           tutor_student_allocation_id: string
         }
         Update: {
+          actual_duration_minutes?: number | null
+          actual_end_time?: string | null
+          actual_start_time?: string | null
           approved_at?: string | null
           approved_by?: string | null
           attendance_status?: string | null
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          completed_at?: string | null
           created_at?: string
           date?: string
           duration_minutes?: number
@@ -5182,11 +6201,16 @@ export type Database = {
           id?: string
           learner_struggles?: string | null
           location?: string | null
+          max_participants?: number
           mode?: string
           notes?: string | null
           organization_id?: string
           payout_override?: boolean
           report_review_note?: string | null
+          rescheduled_at?: string | null
+          scheduling_status?: string
+          series_id?: string | null
+          session_type?: string
           start_time?: string
           status?: Database["public"]["Enums"]["session_status"]
           student_id?: string
@@ -5214,11 +6238,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "sessions_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "tutoring_session_series"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sessions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "sessions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
             foreignKeyName: "sessions_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sessions_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "tutor_work_summary"
+            referencedColumns: ["tutor_id"]
           },
           {
             foreignKeyName: "sessions_tutor_id_fkey"
@@ -5368,6 +6420,20 @@ export type Database = {
             foreignKeyName: "skill_mastery_evaluations_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "skill_mastery_evaluations_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "skill_mastery_evaluations_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
@@ -5471,6 +6537,20 @@ export type Database = {
             foreignKeyName: "student_career_profiles_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: true
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "student_career_profiles_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "student_career_profiles_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
@@ -5529,6 +6609,20 @@ export type Database = {
             foreignKeyName: "student_exam_events_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "student_exam_events_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "student_exam_events_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
@@ -5540,6 +6634,7 @@ export type Database = {
           created_at: string
           guardian_id: string
           id: string
+          is_billing_recipient: boolean
           is_primary: boolean
           relationship_type: string
           status: Database["public"]["Enums"]["record_status"]
@@ -5551,6 +6646,7 @@ export type Database = {
           created_at?: string
           guardian_id: string
           id?: string
+          is_billing_recipient?: boolean
           is_primary?: boolean
           relationship_type?: string
           status?: Database["public"]["Enums"]["record_status"]
@@ -5562,6 +6658,7 @@ export type Database = {
           created_at?: string
           guardian_id?: string
           id?: string
+          is_billing_recipient?: boolean
           is_primary?: boolean
           relationship_type?: string
           status?: Database["public"]["Enums"]["record_status"]
@@ -5573,11 +6670,245 @@ export type Database = {
             foreignKeyName: "student_guardians_guardian_id_fkey"
             columns: ["guardian_id"]
             isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["guardian_id"]
+          },
+          {
+            foreignKeyName: "student_guardians_guardian_id_fkey"
+            columns: ["guardian_id"]
+            isOneToOne: false
             referencedRelation: "guardians"
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "student_guardians_guardian_id_fkey"
+            columns: ["guardian_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["billing_guardian_id"]
+          },
+          {
             foreignKeyName: "student_guardians_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "student_guardians_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "student_guardians_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_invoice_lines: {
+        Row: {
+          amount: number | null
+          description: string
+          invoice_id: string
+          minutes: number | null
+          position: number
+          quantity: number
+          session_date: string | null
+          session_id: string | null
+          unit_price: number
+        }
+        Insert: {
+          amount?: number | null
+          description: string
+          invoice_id: string
+          minutes?: number | null
+          position: number
+          quantity: number
+          session_date?: string | null
+          session_id?: string | null
+          unit_price: number
+        }
+        Update: {
+          amount?: number | null
+          description?: string
+          invoice_id?: string
+          minutes?: number | null
+          position?: number
+          quantity?: number
+          session_date?: string | null
+          session_id?: string | null
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_invoice_lines_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "student_invoice_receipts"
+            referencedColumns: ["invoice_id"]
+          },
+          {
+            foreignKeyName: "student_invoice_lines_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "student_invoice_register"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_invoice_lines_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "student_invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_invoice_lines_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "invoice_billable_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_invoice_lines_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_invoice_lines_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "tutoring_calendar_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_invoice_session_claims: {
+        Row: {
+          invoice_id: string
+          session_id: string
+        }
+        Insert: {
+          invoice_id: string
+          session_id: string
+        }
+        Update: {
+          invoice_id?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_invoice_session_claims_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: true
+            referencedRelation: "invoice_billable_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_invoice_session_claims_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: true
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_invoice_session_claims_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: true
+            referencedRelation: "tutoring_calendar_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_invoices: {
+        Row: {
+          created_at: string
+          discount: number
+          due_on: string
+          id: string
+          invoice_number: string | null
+          issued_on: string | null
+          issuer: Json | null
+          payment_id: string | null
+          revision: number
+          state: string
+          student_id: string
+          subtotal: number
+          total: number | null
+          updated_at: string
+          voided_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          discount?: number
+          due_on: string
+          id: string
+          invoice_number?: string | null
+          issued_on?: string | null
+          issuer?: Json | null
+          payment_id?: string | null
+          revision?: number
+          state?: string
+          student_id: string
+          subtotal?: number
+          total?: number | null
+          updated_at?: string
+          voided_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          discount?: number
+          due_on?: string
+          id?: string
+          invoice_number?: string | null
+          issued_on?: string | null
+          issuer?: Json | null
+          payment_id?: string | null
+          revision?: number
+          state?: string
+          student_id?: string
+          subtotal?: number
+          total?: number | null
+          updated_at?: string
+          voided_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_invoices_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: true
+            referencedRelation: "finance_charges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_invoices_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: true
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_invoices_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "student_invoices_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "student_invoices_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "students"
@@ -5628,6 +6959,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "curriculum_topics"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_learning_journey_context_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "student_learning_journey_context_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
           },
           {
             foreignKeyName: "student_learning_journey_context_student_id_fkey"
@@ -5705,6 +7050,20 @@ export type Database = {
             foreignKeyName: "student_notifications_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "student_notifications_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "student_notifications_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
@@ -5763,6 +7122,20 @@ export type Database = {
             foreignKeyName: "student_progress_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "student_progress_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "student_progress_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
@@ -5771,6 +7144,117 @@ export type Database = {
             columns: ["subject_id"]
             isOneToOne: false
             referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_progress_reports: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          gaps_json: Json
+          guardian_visible: boolean
+          id: string
+          lessons_json: Json
+          metrics_json: Json
+          objectives_json: Json
+          organization_id: string
+          pdf_storage_path: string | null
+          period_end: string
+          period_label: string
+          period_start: string
+          published_at: string | null
+          recommended_actions: string | null
+          report_number: string
+          results_json: Json
+          status: string
+          student_id: string
+          subjects_json: Json
+          summary_comment: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          gaps_json?: Json
+          guardian_visible?: boolean
+          id?: string
+          lessons_json?: Json
+          metrics_json?: Json
+          objectives_json?: Json
+          organization_id: string
+          pdf_storage_path?: string | null
+          period_end: string
+          period_label: string
+          period_start: string
+          published_at?: string | null
+          recommended_actions?: string | null
+          report_number: string
+          results_json?: Json
+          status?: string
+          student_id: string
+          subjects_json?: Json
+          summary_comment?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          gaps_json?: Json
+          guardian_visible?: boolean
+          id?: string
+          lessons_json?: Json
+          metrics_json?: Json
+          objectives_json?: Json
+          organization_id?: string
+          pdf_storage_path?: string | null
+          period_end?: string
+          period_label?: string
+          period_start?: string
+          published_at?: string | null
+          recommended_actions?: string | null
+          report_number?: string
+          results_json?: Json
+          status?: string
+          student_id?: string
+          subjects_json?: Json
+          summary_comment?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_progress_reports_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_progress_reports_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_progress_reports_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "student_progress_reports_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "student_progress_reports_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
             referencedColumns: ["id"]
           },
         ]
@@ -5824,6 +7308,20 @@ export type Database = {
             foreignKeyName: "student_score_snapshots_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "student_score_snapshots_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "student_score_snapshots_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
@@ -5831,40 +7329,58 @@ export type Database = {
       }
       students: {
         Row: {
+          archived_at: string | null
           created_at: string
+          default_hourly_rate: number | null
+          enrolment_notes: string | null
           grade: string | null
           id: string
           ngo_partner_id: string | null
           organization_id: string
           parent_contact: string | null
           parent_name: string | null
+          payment_arrangement: string
+          payment_arrangement_notes: string | null
           profile_id: string
           school: string | null
           status: Database["public"]["Enums"]["record_status"]
+          subjects: string[]
         }
         Insert: {
+          archived_at?: string | null
           created_at?: string
+          default_hourly_rate?: number | null
+          enrolment_notes?: string | null
           grade?: string | null
           id?: string
           ngo_partner_id?: string | null
           organization_id: string
           parent_contact?: string | null
           parent_name?: string | null
+          payment_arrangement?: string
+          payment_arrangement_notes?: string | null
           profile_id: string
           school?: string | null
           status?: Database["public"]["Enums"]["record_status"]
+          subjects?: string[]
         }
         Update: {
+          archived_at?: string | null
           created_at?: string
+          default_hourly_rate?: number | null
+          enrolment_notes?: string | null
           grade?: string | null
           id?: string
           ngo_partner_id?: string | null
           organization_id?: string
           parent_contact?: string | null
           parent_name?: string | null
+          payment_arrangement?: string
+          payment_arrangement_notes?: string | null
           profile_id?: string
           school?: string | null
           status?: Database["public"]["Enums"]["record_status"]
+          subjects?: string[]
         }
         Relationships: [
           {
@@ -6101,6 +7617,20 @@ export type Database = {
             foreignKeyName: "topic_mastery_evaluations_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "topic_mastery_evaluations_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "topic_mastery_evaluations_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
@@ -6325,6 +7855,13 @@ export type Database = {
             foreignKeyName: "tutor_applications_tutor_id_fkey"
             columns: ["tutor_id"]
             isOneToOne: true
+            referencedRelation: "tutor_work_summary"
+            referencedColumns: ["tutor_id"]
+          },
+          {
+            foreignKeyName: "tutor_applications_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: true
             referencedRelation: "tutors"
             referencedColumns: ["id"]
           },
@@ -6368,6 +7905,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "tutor_availability_slots_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "tutor_work_summary"
+            referencedColumns: ["tutor_id"]
+          },
           {
             foreignKeyName: "tutor_availability_slots_tutor_id_fkey"
             columns: ["tutor_id"]
@@ -6485,6 +8029,13 @@ export type Database = {
             foreignKeyName: "tutor_deletion_requests_tutor_id_fkey"
             columns: ["tutor_id"]
             isOneToOne: false
+            referencedRelation: "tutor_work_summary"
+            referencedColumns: ["tutor_id"]
+          },
+          {
+            foreignKeyName: "tutor_deletion_requests_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
             referencedRelation: "tutors"
             referencedColumns: ["id"]
           },
@@ -6534,6 +8085,13 @@ export type Database = {
           verified_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "tutor_documents_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "tutor_work_summary"
+            referencedColumns: ["tutor_id"]
+          },
           {
             foreignKeyName: "tutor_documents_tutor_id_fkey"
             columns: ["tutor_id"]
@@ -6618,7 +8176,21 @@ export type Database = {
             foreignKeyName: "tutor_interventions_session_id_fkey"
             columns: ["session_id"]
             isOneToOne: false
+            referencedRelation: "invoice_billable_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tutor_interventions_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
             referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tutor_interventions_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "tutoring_calendar_sessions"
             referencedColumns: ["id"]
           },
           {
@@ -6632,8 +8204,29 @@ export type Database = {
             foreignKeyName: "tutor_interventions_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "tutor_interventions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "tutor_interventions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tutor_interventions_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "tutor_work_summary"
+            referencedColumns: ["tutor_id"]
           },
           {
             foreignKeyName: "tutor_interventions_tutor_id_fkey"
@@ -6651,8 +8244,11 @@ export type Database = {
           notes: string | null
           paid_at: string | null
           payment_period: string
+          payroll_invoice_id: string | null
+          recorded_on: string | null
           status: Database["public"]["Enums"]["payment_status"]
           tutor_id: string
+          voided_on: string | null
         }
         Insert: {
           amount: number
@@ -6660,8 +8256,11 @@ export type Database = {
           notes?: string | null
           paid_at?: string | null
           payment_period: string
+          payroll_invoice_id?: string | null
+          recorded_on?: string | null
           status?: Database["public"]["Enums"]["payment_status"]
           tutor_id: string
+          voided_on?: string | null
         }
         Update: {
           amount?: number
@@ -6669,10 +8268,41 @@ export type Database = {
           notes?: string | null
           paid_at?: string | null
           payment_period?: string
+          payroll_invoice_id?: string | null
+          recorded_on?: string | null
           status?: Database["public"]["Enums"]["payment_status"]
           tutor_id?: string
+          voided_on?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "tutor_payments_payroll_invoice_id_fkey"
+            columns: ["payroll_invoice_id"]
+            isOneToOne: false
+            referencedRelation: "finance_payroll_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tutor_payments_payroll_invoice_id_fkey"
+            columns: ["payroll_invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tutor_payments_payroll_invoice_id_fkey"
+            columns: ["payroll_invoice_id"]
+            isOneToOne: false
+            referencedRelation: "tutor_payroll_statements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tutor_payments_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "tutor_work_summary"
+            referencedColumns: ["tutor_id"]
+          },
           {
             foreignKeyName: "tutor_payments_tutor_id_fkey"
             columns: ["tutor_id"]
@@ -6720,6 +8350,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "learning_recommendations"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tutor_recommendation_decisions_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "tutor_work_summary"
+            referencedColumns: ["tutor_id"]
           },
           {
             foreignKeyName: "tutor_recommendation_decisions_tutor_id_fkey"
@@ -6781,6 +8418,20 @@ export type Database = {
             foreignKeyName: "tutor_student_allocations_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "tutor_student_allocations_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "tutor_student_allocations_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
@@ -6790,6 +8441,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "subjects"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tutor_student_allocations_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "tutor_work_summary"
+            referencedColumns: ["tutor_id"]
           },
           {
             foreignKeyName: "tutor_student_allocations_tutor_id_fkey"
@@ -6846,6 +8504,90 @@ export type Database = {
             foreignKeyName: "tutor_vetting_records_tutor_id_fkey"
             columns: ["tutor_id"]
             isOneToOne: true
+            referencedRelation: "tutor_work_summary"
+            referencedColumns: ["tutor_id"]
+          },
+          {
+            foreignKeyName: "tutor_vetting_records_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: true
+            referencedRelation: "tutors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tutoring_session_series: {
+        Row: {
+          created_at: string
+          created_by: string
+          end_time: string
+          id: string
+          occurrence_count: number
+          organization_id: string
+          recurrence_frequency: string
+          recurrence_interval: number
+          request_hash: string
+          request_id: string
+          start_date: string
+          start_time: string
+          tutor_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          end_time: string
+          id?: string
+          occurrence_count: number
+          organization_id: string
+          recurrence_frequency: string
+          recurrence_interval: number
+          request_hash: string
+          request_id: string
+          start_date: string
+          start_time: string
+          tutor_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          end_time?: string
+          id?: string
+          occurrence_count?: number
+          organization_id?: string
+          recurrence_frequency?: string
+          recurrence_interval?: number
+          request_hash?: string
+          request_id?: string
+          start_date?: string
+          start_time?: string
+          tutor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tutoring_session_series_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tutoring_session_series_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tutoring_session_series_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "tutor_work_summary"
+            referencedColumns: ["tutor_id"]
+          },
+          {
+            foreignKeyName: "tutoring_session_series_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
             referencedRelation: "tutors"
             referencedColumns: ["id"]
           },
@@ -7038,6 +8780,13 @@ export type Database = {
             foreignKeyName: "volunteer_logs_tutor_id_fkey"
             columns: ["tutor_id"]
             isOneToOne: false
+            referencedRelation: "tutor_work_summary"
+            referencedColumns: ["tutor_id"]
+          },
+          {
+            foreignKeyName: "volunteer_logs_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
             referencedRelation: "tutors"
             referencedColumns: ["id"]
           },
@@ -7099,6 +8848,20 @@ export type Database = {
             foreignKeyName: "weekly_reports_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "weekly_reports_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "weekly_reports_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id"]
           },
@@ -7106,9 +8869,495 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      communication_clients: {
+        Row: {
+          email: string | null
+          email_enabled: boolean | null
+          guardian_id: string | null
+          organization_id: string | null
+          payment_reminders_enabled: boolean | null
+          phone: string | null
+          preferences_updated_at: string | null
+          profile_id: string | null
+          recipient_name: string | null
+          student_id: string | null
+          student_name: string | null
+          whatsapp_enabled: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "students_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "students_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      finance_charges: {
+        Row: {
+          amount: number | null
+          balance: number | null
+          billed_on: string | null
+          due_date: string | null
+          id: string | null
+          notes: string | null
+          payment_type: string | null
+          received: number | null
+          status: string | null
+          student_id: string | null
+          student_name: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "payments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "payments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      finance_contacts: {
+        Row: {
+          id: string | null
+          kind: string | null
+          label: string | null
+        }
+        Relationships: []
+      }
+      finance_entries: {
+        Row: {
+          account_id: string | null
+          amount: number | null
+          balance: number | null
+          detail: string | null
+          entry_date: string | null
+          id: string | null
+          kind: string | null
+          label: string | null
+          notes: string | null
+          received: number | null
+          related_id: string | null
+          search_text: string | null
+          status: string | null
+        }
+        Relationships: []
+      }
+      finance_payroll_items: {
+        Row: {
+          id: string | null
+          invoice_number: string | null
+          payable: boolean | null
+          payout_id: string | null
+          payout_status: Database["public"]["Enums"]["payment_status"] | null
+          period_end: string | null
+          period_start: string | null
+          total_amount: number | null
+          tutor_id: string | null
+          tutor_name: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoices_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "tutor_work_summary"
+            referencedColumns: ["tutor_id"]
+          },
+          {
+            foreignKeyName: "invoices_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "tutors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoice_billable_sessions: {
+        Row: {
+          date: string | null
+          duration_minutes: number | null
+          id: string | null
+          reserved_by: string | null
+          student_id: string | null
+          subject: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sessions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "sessions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "sessions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_directory_summary: {
+        Row: {
+          active_guardians_count: number | null
+          active_tutors_count: number | null
+          approved_hours: number | null
+          approved_sessions_count: number | null
+          archived_at: string | null
+          attendance_rate: number | null
+          average_mark: number | null
+          billing_guardian_email: string | null
+          billing_guardian_id: string | null
+          billing_guardian_name: string | null
+          billing_guardian_phone: string | null
+          created_at: string | null
+          default_hourly_rate: number | null
+          email: string | null
+          enrolment_notes: string | null
+          full_name: string | null
+          grade: string | null
+          household_name: string | null
+          invoice_count: number | null
+          ngo_partner_id: string | null
+          ngo_partner_name: string | null
+          outstanding_balance: number | null
+          overdue_balance: number | null
+          parent_contact: string | null
+          parent_name: string | null
+          payment_arrangement: string | null
+          payment_arrangement_notes: string | null
+          phone: string | null
+          present_or_late_count: number | null
+          profile_id: string | null
+          school: string | null
+          status: Database["public"]["Enums"]["record_status"] | null
+          student_id: string | null
+          subjects: string[] | null
+          submissions_count: number | null
+          total_billed: number | null
+          total_received: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "students_ngo_partner_id_fkey"
+            columns: ["ngo_partner_id"]
+            isOneToOne: false
+            referencedRelation: "ngo_partners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "students_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_invoice_receipts: {
+        Row: {
+          amount: number | null
+          id: string | null
+          invoice_id: string | null
+          received_on: string | null
+          reversal_of: string | null
+          reversed: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_receipts_reversal_of_fkey"
+            columns: ["reversal_of"]
+            isOneToOne: true
+            referencedRelation: "payment_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_receipts_reversal_of_fkey"
+            columns: ["reversal_of"]
+            isOneToOne: true
+            referencedRelation: "student_invoice_receipts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_invoice_register: {
+        Row: {
+          balance: number | null
+          discount: number | null
+          due_on: string | null
+          id: string | null
+          invoice_number: string | null
+          issued_on: string | null
+          payment_id: string | null
+          received: number | null
+          revision: number | null
+          status: string | null
+          student_id: string | null
+          student_name: string | null
+          subtotal: number | null
+          total: number | null
+          updated_at: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_invoices_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: true
+            referencedRelation: "finance_charges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_invoices_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: true
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_invoices_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "student_invoices_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "student_invoices_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tutor_payroll_statements: {
+        Row: {
+          adjustment_total: number | null
+          bonus_total: number | null
+          correction_total: number | null
+          created_at: string | null
+          deduction_total: number | null
+          id: string | null
+          invoice_number: string | null
+          invoice_status: string | null
+          paid_at: string | null
+          payable: boolean | null
+          payout_id: string | null
+          payout_status: string | null
+          period_end: string | null
+          period_start: string | null
+          period_status: string | null
+          session_count: number | null
+          session_earnings: number | null
+          total_amount: number | null
+          total_minutes: number | null
+          tutor_email: string | null
+          tutor_id: string | null
+          tutor_name: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoices_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "tutor_work_summary"
+            referencedColumns: ["tutor_id"]
+          },
+          {
+            foreignKeyName: "invoices_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "tutors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tutor_work_summary: {
+        Row: {
+          active_allocations_count: number | null
+          approved_earnings: number | null
+          approved_minutes: number | null
+          availability_slots_count: number | null
+          completed_sessions_count: number | null
+          pending_payouts: number | null
+          settled_payouts: number | null
+          tutor_id: string | null
+        }
+        Relationships: []
+      }
+      tutoring_calendar_sessions: {
+        Row: {
+          actual_duration_minutes: number | null
+          actual_end_time: string | null
+          actual_start_time: string | null
+          approved_at: string | null
+          approved_by: string | null
+          attendance_status: string | null
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          completed_at: string | null
+          created_at: string | null
+          date: string | null
+          duration_minutes: number | null
+          end_time: string | null
+          homework_assigned: string | null
+          id: string | null
+          learner_struggles: string | null
+          location: string | null
+          max_participants: number | null
+          mode: string | null
+          notes: string | null
+          organization_id: string | null
+          participant_ids: string[] | null
+          payout_override: boolean | null
+          report_review_note: string | null
+          rescheduled_at: string | null
+          scheduling_status: string | null
+          series_id: string | null
+          session_type: string | null
+          start_time: string | null
+          status: Database["public"]["Enums"]["session_status"] | null
+          student_id: string | null
+          student_names: string | null
+          student_summary: string | null
+          submitted_at: string | null
+          sync_key: string | null
+          topics_covered: string | null
+          tutor_id: string | null
+          tutor_name: string | null
+          tutor_private_notes: string | null
+          tutor_student_allocation_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sessions_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sessions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sessions_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "tutoring_session_series"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sessions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "sessions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "sessions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sessions_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "tutor_work_summary"
+            referencedColumns: ["tutor_id"]
+          },
+          {
+            foreignKeyName: "sessions_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "tutors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sessions_tutor_student_allocation_id_fkey"
+            columns: ["tutor_student_allocation_id"]
+            isOneToOne: false
+            referencedRelation: "tutor_student_allocations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
+      admin_global_search: {
+        Args: { p_limit?: number; p_query: string }
+        Returns: Json
+      }
+      admin_replace_tutor_availability: {
+        Args: { p_slots: Json; p_tutor_id: string }
+        Returns: {
+          active: boolean
+          created_at: string
+          day_of_week: number
+          end_time: string
+          id: string
+          mode: string
+          notes: string | null
+          start_time: string
+          tutor_id: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "tutor_availability_slots"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       anonymize_student: { Args: { p_student_id: string }; Returns: Json }
       apply_automatic_learning_evaluation: {
         Args: {
@@ -7118,6 +9367,14 @@ export type Database = {
           p_misconception_codes?: string[]
         }
         Returns: undefined
+      }
+      apply_finance_action: {
+        Args: { p_action: string; p_input: Json; p_request_id: string }
+        Returns: undefined
+      }
+      apply_student_invoice_action: {
+        Args: { p_action: string; p_input: Json; p_request_id: string }
+        Returns: string
       }
       approve_diagnostic_blueprint: {
         Args: { p_blueprint_id: string; p_reviewer_id: string }
@@ -7130,9 +9387,15 @@ export type Database = {
       approve_session: {
         Args: { p_session_id: string }
         Returns: {
+          actual_duration_minutes: number | null
+          actual_end_time: string | null
+          actual_start_time: string | null
           approved_at: string | null
           approved_by: string | null
           attendance_status: string | null
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          completed_at: string | null
           created_at: string
           date: string
           duration_minutes: number
@@ -7141,11 +9404,16 @@ export type Database = {
           id: string
           learner_struggles: string | null
           location: string | null
+          max_participants: number
           mode: string
           notes: string | null
           organization_id: string
           payout_override: boolean
           report_review_note: string | null
+          rescheduled_at: string | null
+          scheduling_status: string
+          series_id: string | null
+          session_type: string
           start_time: string
           status: Database["public"]["Enums"]["session_status"]
           student_id: string
@@ -7167,6 +9435,14 @@ export type Database = {
       approve_topic_mastery_policy_revision: {
         Args: { p_notes?: string; p_policy_id: string }
         Returns: undefined
+      }
+      archive_guardian_record: {
+        Args: { p_archive: boolean; p_guardian_id: string; p_reason?: string }
+        Returns: Json
+      }
+      archive_student_profile: {
+        Args: { p_archive: boolean; p_reason?: string; p_student_id: string }
+        Returns: Json
       }
       assert_learning_assessment_session_owner: {
         Args: { p_session_id: string }
@@ -7271,6 +9547,18 @@ export type Database = {
         Args: { p_storage_key: string }
         Returns: boolean
       }
+      cancel_scheduled_communication: {
+        Args: { p_message_id: string }
+        Returns: string
+      }
+      cancel_tutoring_session: {
+        Args: {
+          p_future_series?: boolean
+          p_reason: string
+          p_session_id: string
+        }
+        Returns: number
+      }
       check_and_record_edge_function_rate_limit: {
         Args: {
           p_function_name: string
@@ -7372,6 +9660,58 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      claim_next_communication_message: {
+        Args: never
+        Returns: {
+          attempt_count: number
+          blocked_reason: string | null
+          body_snapshot: string
+          category: string
+          channel: string
+          claim_token: string | null
+          created_at: string
+          created_by: string | null
+          delivered_at: string | null
+          document_id: string | null
+          document_kind: string | null
+          failed_at: string | null
+          guardian_id: string | null
+          id: string
+          idempotency_key: string
+          last_error: string | null
+          lease_expires_at: string | null
+          max_attempts: number
+          next_attempt_at: string
+          organization_id: string
+          provider: string | null
+          provider_language_snapshot: string
+          provider_message_id: string | null
+          provider_template_name_snapshot: string | null
+          read_at: string | null
+          recipient_email: string | null
+          recipient_name: string
+          recipient_phone: string | null
+          related_id: string | null
+          related_type: string | null
+          scheduled_at: string
+          sent_at: string | null
+          status: string
+          student_id: string
+          subject_snapshot: string | null
+          template_id: string | null
+          template_key: string
+          template_version: number
+          updated_at: string
+          variable_names_snapshot: Json
+          variables_json: Json
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "communication_messages"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       claim_next_notification_outbox_event: {
         Args: never
         Returns: {
@@ -7405,6 +9745,15 @@ export type Database = {
         }
         Returns: boolean
       }
+      complete_communication_message: {
+        Args: {
+          p_claim_token: string
+          p_message_id: string
+          p_provider: string
+          p_provider_message_id: string
+        }
+        Returns: undefined
+      }
       complete_my_learning_activity: {
         Args: { p_activity_code: string }
         Returns: undefined
@@ -7412,6 +9761,63 @@ export type Database = {
       complete_my_learning_retention_check: {
         Args: { p_activity_code: string; p_retention_check_id: string }
         Returns: string
+      }
+      complete_tutoring_session: {
+        Args: {
+          p_actual_minutes: number
+          p_attendance: Json
+          p_homework_assigned: string
+          p_lesson_notes: string
+          p_session_id: string
+          p_student_summary: string
+          p_topics_covered: string
+          p_tutor_private_notes: string
+        }
+        Returns: {
+          actual_duration_minutes: number | null
+          actual_end_time: string | null
+          actual_start_time: string | null
+          approved_at: string | null
+          approved_by: string | null
+          attendance_status: string | null
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          completed_at: string | null
+          created_at: string
+          date: string
+          duration_minutes: number
+          end_time: string
+          homework_assigned: string | null
+          id: string
+          learner_struggles: string | null
+          location: string | null
+          max_participants: number
+          mode: string
+          notes: string | null
+          organization_id: string
+          payout_override: boolean
+          report_review_note: string | null
+          rescheduled_at: string | null
+          scheduling_status: string
+          series_id: string | null
+          session_type: string
+          start_time: string
+          status: Database["public"]["Enums"]["session_status"]
+          student_id: string
+          student_summary: string | null
+          submitted_at: string | null
+          sync_key: string | null
+          topics_covered: string | null
+          tutor_id: string
+          tutor_private_notes: string | null
+          tutor_student_allocation_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       confirm_assignment_submission_attempt: {
         Args: {
@@ -7504,6 +9910,7 @@ export type Database = {
           status: Database["public"]["Enums"]["assignment_status"]
           subject_id: string | null
           title: string
+          work_type: string
         }
         SetofOptions: {
           from: "*"
@@ -7541,6 +9948,7 @@ export type Database = {
           status: Database["public"]["Enums"]["assignment_status"]
           subject_id: string | null
           title: string
+          work_type: string
         }
         SetofOptions: {
           from: "*"
@@ -7652,9 +10060,15 @@ export type Database = {
           p_tutor_student_allocation_id: string
         }
         Returns: {
+          actual_duration_minutes: number | null
+          actual_end_time: string | null
+          actual_start_time: string | null
           approved_at: string | null
           approved_by: string | null
           attendance_status: string | null
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          completed_at: string | null
           created_at: string
           date: string
           duration_minutes: number
@@ -7663,11 +10077,16 @@ export type Database = {
           id: string
           learner_struggles: string | null
           location: string | null
+          max_participants: number
           mode: string
           notes: string | null
           organization_id: string
           payout_override: boolean
           report_review_note: string | null
+          rescheduled_at: string | null
+          scheduling_status: string
+          series_id: string | null
+          session_type: string
           start_time: string
           status: Database["public"]["Enums"]["session_status"]
           student_id: string
@@ -7867,6 +10286,15 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      deliver_student_progress_report: {
+        Args: {
+          p_channels?: string[]
+          p_report_id: string
+          p_request_id: string
+          p_scheduled_at?: string
+        }
+        Returns: Json
+      }
       discard_assignment_staged_assets: {
         Args: {
           p_assignment_id: string
@@ -7883,6 +10311,21 @@ export type Database = {
         Args: { p_submission_id: string }
         Returns: boolean
       }
+      enqueue_client_communication: {
+        Args: {
+          p_channel: string
+          p_related_id?: string
+          p_related_type?: string
+          p_request_id: string
+          p_scheduled_at?: string
+          p_student_id: string
+          p_template_key: string
+          p_variables?: Json
+        }
+        Returns: string
+      }
+      enqueue_overdue_payment_reminders: { Args: never; Returns: number }
+      enqueue_upcoming_session_reminders: { Args: never; Returns: number }
       erase_student_privacy_data: {
         Args: { p_request_id: string }
         Returns: Json
@@ -7924,6 +10367,15 @@ export type Database = {
         }
         Returns: boolean
       }
+      fail_communication_message: {
+        Args: {
+          p_claim_token: string
+          p_error_code: string
+          p_message_id: string
+          p_retryable?: boolean
+        }
+        Returns: undefined
+      }
       fail_notification_outbox_event: {
         Args: {
           p_claim_token: string
@@ -7964,6 +10416,7 @@ export type Database = {
           status: Database["public"]["Enums"]["assignment_status"]
           subject_id: string | null
           title: string
+          work_type: string
         }
         SetofOptions: {
           from: "*"
@@ -7981,6 +10434,22 @@ export type Database = {
         Returns: Json
       }
       finalize_tutor_deletion: { Args: { p_request_id: string }; Returns: Json }
+      finance_monthly_report: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          expenses: number
+          month: string
+          operating_expenses: number
+          outstanding: number
+          overdue: number
+          overdue_count: number
+          payroll: number
+          profit: number
+          revenue: number
+          undated_payouts: number
+          undated_receipts: number
+        }[]
+      }
       generate_payroll_week: {
         Args: { p_week_start: string }
         Returns: {
@@ -7998,6 +10467,47 @@ export type Database = {
           to: "invoices"
           isOneToOne: false
           isSetofReturn: true
+        }
+      }
+      generate_student_progress_report: {
+        Args: {
+          p_guardian_visible?: boolean
+          p_period_end: string
+          p_period_label: string
+          p_period_start: string
+          p_recommended_actions?: string
+          p_student_id: string
+          p_summary_comment?: string
+        }
+        Returns: {
+          created_at: string
+          created_by: string | null
+          gaps_json: Json
+          guardian_visible: boolean
+          id: string
+          lessons_json: Json
+          metrics_json: Json
+          objectives_json: Json
+          organization_id: string
+          pdf_storage_path: string | null
+          period_end: string
+          period_label: string
+          period_start: string
+          published_at: string | null
+          recommended_actions: string | null
+          report_number: string
+          results_json: Json
+          status: string
+          student_id: string
+          subjects_json: Json
+          summary_comment: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "student_progress_reports"
+          isOneToOne: true
+          isSetofReturn: false
         }
       }
       generate_weekly_report: {
@@ -8032,6 +10542,10 @@ export type Database = {
           status: string
           submission_id: string
         }[]
+      }
+      get_admin_executive_dashboard: {
+        Args: { p_from?: string; p_to?: string }
+        Returns: Json
       }
       get_admin_learning_aggregate: {
         Args: { p_from?: string; p_to?: string }
@@ -8124,6 +10638,7 @@ export type Database = {
         Args: never
         Returns: Json
       }
+      get_grade9_term2_assessment_content_qa: { Args: never; Returns: Json }
       get_grade9_term2_content_qa: { Args: never; Returns: Json }
       get_learning_activity_content_catalog: { Args: never; Returns: Json }
       get_learning_assessment_management_catalog: { Args: never; Returns: Json }
@@ -8301,6 +10816,12 @@ export type Database = {
           object_name: string
         }[]
       }
+      get_orphaned_student_invoice_objects: {
+        Args: { p_limit: number }
+        Returns: {
+          object_name: string
+        }[]
+      }
       get_parent_learning_progress_summary: { Args: never; Returns: Json }
       get_parent_learning_updates: {
         Args: never
@@ -8347,6 +10868,15 @@ export type Database = {
           room_id: string
           sender_name: string
         }[]
+      }
+      get_student_academic_analytics: {
+        Args: {
+          p_period_end?: string
+          p_period_start?: string
+          p_released_only?: boolean
+          p_student_id: string
+        }
+        Returns: Json
       }
       get_student_accessible_assignments: {
         Args: never
@@ -8395,6 +10925,10 @@ export type Database = {
         }[]
       }
       get_student_dashboard_metrics: { Args: never; Returns: Json }
+      get_student_invoice_document: {
+        Args: { p_id: string; p_kind: string }
+        Returns: Json
+      }
       get_student_privacy_storage_manifest: {
         Args: { p_request_id: string }
         Returns: {
@@ -8402,16 +10936,23 @@ export type Database = {
           object_name: string
         }[]
       }
+      get_student_progress_report_document: {
+        Args: { p_report_id: string }
+        Returns: Json
+      }
       get_student_sessions: {
         Args: never
         Returns: {
           attendance_status: string
           date: string
+          duration_minutes: number
           end_time: string
           homework_assigned: string
           id: string
           location: string
           mode: string
+          scheduling_status: string
+          session_type: string
           start_time: string
           status: Database["public"]["Enums"]["session_status"]
           student_summary: string
@@ -8451,6 +10992,10 @@ export type Database = {
           time_spent_seconds: number
         }[]
       }
+      get_tutor_payslip_document: {
+        Args: { p_invoice_id: string }
+        Returns: Json
+      }
       import_learning_question_drafts: {
         Args: { p_dry_run?: boolean; p_records: Json }
         Returns: Json
@@ -8465,6 +11010,16 @@ export type Database = {
         Returns: string
       }
       is_platform_admin: { Args: never; Returns: boolean }
+      is_tutor_session_available: {
+        Args: {
+          p_date: string
+          p_end_time: string
+          p_exclude_session_id?: string
+          p_start_time: string
+          p_tutor_id: string
+        }
+        Returns: boolean
+      }
       join_study_room: { Args: { p_room_id: string }; Returns: undefined }
       learning_assessment_eligibility: {
         Args: { p_assessment_definition_id: string; p_student_id: string }
@@ -8839,6 +11394,18 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      record_communication_delivery: {
+        Args: {
+          p_event_type: string
+          p_occurred_at?: string
+          p_payload?: Json
+          p_provider: string
+          p_provider_event_id: string
+          p_provider_message_id: string
+          p_status: string
+        }
+        Returns: string
+      }
       record_intervention_outcome: {
         Args: {
           p_learning_attempt_skill_evidence_id?: string
@@ -9045,9 +11612,15 @@ export type Database = {
       reject_session: {
         Args: { p_reason: string; p_session_id: string }
         Returns: {
+          actual_duration_minutes: number | null
+          actual_end_time: string | null
+          actual_start_time: string | null
           approved_at: string | null
           approved_by: string | null
           attendance_status: string | null
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          completed_at: string | null
           created_at: string
           date: string
           duration_minutes: number
@@ -9056,11 +11629,16 @@ export type Database = {
           id: string
           learner_struggles: string | null
           location: string | null
+          max_participants: number
           mode: string
           notes: string | null
           organization_id: string
           payout_override: boolean
           report_review_note: string | null
+          rescheduled_at: string | null
+          scheduling_status: string
+          series_id: string | null
+          session_type: string
           start_time: string
           status: Database["public"]["Enums"]["session_status"]
           student_id: string
@@ -9080,6 +11658,16 @@ export type Database = {
         }
       }
       release_grade9_term1_content: {
+        Args: {
+          p_apply?: boolean
+          p_expected_fingerprint?: string
+          p_formal_review_reference?: string
+          p_include_formal?: boolean
+          p_review_reference?: string
+        }
+        Returns: Json
+      }
+      release_grade9_term2_content: {
         Args: {
           p_apply?: boolean
           p_expected_fingerprint?: string
@@ -9137,9 +11725,67 @@ export type Database = {
         Args: { p_reason?: string; p_submission_id: string }
         Returns: boolean
       }
+      reschedule_tutoring_session: {
+        Args: {
+          p_date: string
+          p_end_time: string
+          p_reason?: string
+          p_session_id: string
+          p_start_time: string
+        }
+        Returns: {
+          actual_duration_minutes: number | null
+          actual_end_time: string | null
+          actual_start_time: string | null
+          approved_at: string | null
+          approved_by: string | null
+          attendance_status: string | null
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          completed_at: string | null
+          created_at: string
+          date: string
+          duration_minutes: number
+          end_time: string
+          homework_assigned: string | null
+          id: string
+          learner_struggles: string | null
+          location: string | null
+          max_participants: number
+          mode: string
+          notes: string | null
+          organization_id: string
+          payout_override: boolean
+          report_review_note: string | null
+          rescheduled_at: string | null
+          scheduling_status: string
+          series_id: string | null
+          session_type: string
+          start_time: string
+          status: Database["public"]["Enums"]["session_status"]
+          student_id: string
+          student_summary: string | null
+          submitted_at: string | null
+          sync_key: string | null
+          topics_covered: string | null
+          tutor_id: string
+          tutor_private_notes: string | null
+          tutor_student_allocation_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       reset_local_golden_demo: {
         Args: { p_demo_email?: string }
         Returns: Json
+      }
+      retry_communication_message: {
+        Args: { p_message_id: string }
+        Returns: string
       }
       review_learning_activity_action: {
         Args: { p_action: string; p_activity_id: string; p_notes?: string }
@@ -9238,6 +11884,65 @@ export type Database = {
         }
         Returns: undefined
       }
+      schedule_tutoring_sessions: {
+        Args: {
+          p_allocation_ids: Json
+          p_end_time: string
+          p_location?: string
+          p_mode: string
+          p_notes?: string
+          p_recurrence?: Json
+          p_request_id: string
+          p_start_date: string
+          p_start_time: string
+          p_tutor_id: string
+        }
+        Returns: {
+          actual_duration_minutes: number | null
+          actual_end_time: string | null
+          actual_start_time: string | null
+          approved_at: string | null
+          approved_by: string | null
+          attendance_status: string | null
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          completed_at: string | null
+          created_at: string
+          date: string
+          duration_minutes: number
+          end_time: string
+          homework_assigned: string | null
+          id: string
+          learner_struggles: string | null
+          location: string | null
+          max_participants: number
+          mode: string
+          notes: string | null
+          organization_id: string
+          payout_override: boolean
+          report_review_note: string | null
+          rescheduled_at: string | null
+          scheduling_status: string
+          series_id: string | null
+          session_type: string
+          start_time: string
+          status: Database["public"]["Enums"]["session_status"]
+          student_id: string
+          student_summary: string | null
+          submitted_at: string | null
+          sync_key: string | null
+          topics_covered: string | null
+          tutor_id: string
+          tutor_private_notes: string | null
+          tutor_student_allocation_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "sessions"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       session_date_pay_period_locked: {
         Args: { p_date: string }
         Returns: boolean
@@ -9262,6 +11967,16 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_communication_preferences: {
+        Args: {
+          p_email_enabled: boolean
+          p_notes?: string
+          p_payment_reminders_enabled: boolean
+          p_student_id: string
+          p_whatsapp_enabled: boolean
+        }
+        Returns: string
+      }
       set_my_grade9_learning_context: {
         Args: {
           p_focus_skill_code?: string
@@ -9277,6 +11992,39 @@ export type Database = {
           p_topic_code: string
         }
         Returns: undefined
+      }
+      set_progress_report_visibility: {
+        Args: { p_guardian_visible: boolean; p_report_id: string }
+        Returns: {
+          created_at: string
+          created_by: string | null
+          gaps_json: Json
+          guardian_visible: boolean
+          id: string
+          lessons_json: Json
+          metrics_json: Json
+          objectives_json: Json
+          organization_id: string
+          pdf_storage_path: string | null
+          period_end: string
+          period_label: string
+          period_start: string
+          published_at: string | null
+          recommended_actions: string | null
+          report_number: string
+          results_json: Json
+          status: string
+          student_id: string
+          subjects_json: Json
+          summary_comment: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "student_progress_reports"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       start_my_learning_activity: {
         Args: { p_activity_code: string }
@@ -9338,9 +12086,15 @@ export type Database = {
       submit_session: {
         Args: { p_session_id: string }
         Returns: {
+          actual_duration_minutes: number | null
+          actual_end_time: string | null
+          actual_start_time: string | null
           approved_at: string | null
           approved_by: string | null
           attendance_status: string | null
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          completed_at: string | null
           created_at: string
           date: string
           duration_minutes: number
@@ -9349,11 +12103,16 @@ export type Database = {
           id: string
           learner_struggles: string | null
           location: string | null
+          max_participants: number
           mode: string
           notes: string | null
           organization_id: string
           payout_override: boolean
           report_review_note: string | null
+          rescheduled_at: string | null
+          scheduling_status: string
+          series_id: string | null
+          session_type: string
           start_time: string
           status: Database["public"]["Enums"]["session_status"]
           student_id: string
@@ -9383,9 +12142,15 @@ export type Database = {
           p_tutor_private_notes: string
         }
         Returns: {
+          actual_duration_minutes: number | null
+          actual_end_time: string | null
+          actual_start_time: string | null
           approved_at: string | null
           approved_by: string | null
           attendance_status: string | null
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          completed_at: string | null
           created_at: string
           date: string
           duration_minutes: number
@@ -9394,11 +12159,16 @@ export type Database = {
           id: string
           learner_struggles: string | null
           location: string | null
+          max_participants: number
           mode: string
           notes: string | null
           organization_id: string
           payout_override: boolean
           report_review_note: string | null
+          rescheduled_at: string | null
+          scheduling_status: string
+          series_id: string | null
+          session_type: string
           start_time: string
           status: Database["public"]["Enums"]["session_status"]
           student_id: string
@@ -9474,6 +12244,7 @@ export type Database = {
           status: Database["public"]["Enums"]["assignment_status"]
           subject_id: string | null
           title: string
+          work_type: string
         }
         SetofOptions: {
           from: "*"
@@ -9541,9 +12312,15 @@ export type Database = {
           p_start_time: string
         }
         Returns: {
+          actual_duration_minutes: number | null
+          actual_end_time: string | null
+          actual_start_time: string | null
           approved_at: string | null
           approved_by: string | null
           attendance_status: string | null
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          completed_at: string | null
           created_at: string
           date: string
           duration_minutes: number
@@ -9552,11 +12329,16 @@ export type Database = {
           id: string
           learner_struggles: string | null
           location: string | null
+          max_participants: number
           mode: string
           notes: string | null
           organization_id: string
           payout_override: boolean
           report_review_note: string | null
+          rescheduled_at: string | null
+          scheduling_status: string
+          series_id: string | null
+          session_type: string
           start_time: string
           status: Database["public"]["Enums"]["session_status"]
           student_id: string

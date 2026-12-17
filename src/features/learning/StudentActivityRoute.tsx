@@ -58,6 +58,8 @@ export function StudentActivityRoute() {
     && skill.skillCode === activityQuery.data?.targetSkillCode && (!returnSkillCode || skill.skillCode === returnSkillCode));
   const topicRoute = contextSkill ? `/dashboard/student/learning/topic/${encodeURIComponent(returnTopicCode)}` : '/dashboard/student/learning';
   const lessonParams = contextSkill ? new URLSearchParams({ lesson: contextSkill.skillCode }) : null;
+  const subtopic = searchParams.get('subtopic');
+  if (lessonParams && subtopic) lessonParams.set('subtopic', subtopic);
   if (lessonParams && retentionCheckId) lessonParams.set('retentionCheck', retentionCheckId);
   if (lessonParams && current) lessonParams.set('question', current.questionVersionId);
   const conceptRoute = contextSkill?.content && lessonParams ? `${topicRoute}?${lessonParams}` : undefined;

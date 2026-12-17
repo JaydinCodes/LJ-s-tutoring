@@ -140,7 +140,21 @@ Every strand of work traces back to a line in the North Star. If a proposed feat
 
 ---
 
-## 7. Open threads to work through next (documentation backlog)
+## 7. Admin operations delivery packets
+
+- [x] Packet 01 implementation — ZAR billing, instalments, reversals, overdue balances, tutor payouts, expenses, monthly reports, CSV export and admin UI.
+- [ ] Packet 01 review — confirm opening balances and review legacy paid records without settlement dates before rollout. Apply the finance migration and deploy the admin finance Edge Function with the frontend.
+- [x] Packet 02 — Generate student invoices from completed sessions, with custom hourly rates, discounts, manual line items, unique numbers, branded PDFs, payment receipts, duplicate-billing guards, audit history and Packet 01 reconciliation.
+- [ ] Packet 03 — Deliver invoices, receipts and reminders through WhatsApp Business and email.
+- [x] Packet 04 — Tutor profiles, subjects, qualifications, availability, custom allocation rates, automated earnings calculation, bonuses/deductions, period approval, downloadable PDF payslips, duplicate-payout prevention and Packet 01 payroll expense sync.
+- [ ] Packet 05 — Expand enrolment and student and guardian histories.
+- [ ] Packet 06 — Add scheduling, attendance, conflict prevention and automatic finance integration.
+- [ ] Packet 07 — Expand assessments, progress tracking and guardian reports.
+- [ ] Packet 08 — Expand dashboard performance, approvals, quick actions and recent activity.
+
+Finance uses Johannesburg business dates. Legacy bills without a billing date enter historical balances from their earliest known due or receipt date, or from migration day when both dates are missing. Settled legacy records without a payment date are flagged and excluded from dated cash totals.
+
+## 8. Open threads to work through next (documentation backlog)
 
 We're deliberately front-loading documentation so the build is solid.
 

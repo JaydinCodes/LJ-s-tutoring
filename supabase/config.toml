@@ -83,6 +83,23 @@ enabled = true
 verify_jwt = true
 entrypoint = "./functions/materialize-learning-retention/index.ts"
 
+[functions.admin-finance]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/admin-finance/index.ts"
+
+[functions.admin-invoicing]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/admin-invoicing/index.ts"
+static_files = ["./functions/admin-invoicing/assets/*"]
+
+[functions.admin-payroll-payslip]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/admin-payroll-payslip/index.ts"
+static_files = ["./functions/admin-payroll-payslip/assets/*"]
+
 [functions.cleanup-submission-assets]
 enabled = true
 verify_jwt = true
@@ -92,6 +109,19 @@ entrypoint = "./functions/cleanup-submission-assets/index.ts"
 enabled = true
 verify_jwt = true
 entrypoint = "./functions/dispatch-notification-outbox/index.ts"
+
+[functions.dispatch-communications]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/dispatch-communications/index.ts"
+static_files = ["./functions/admin-invoicing/assets/*", "./functions/progress-report-pdf/assets/*"]
+
+[functions.communication-webhook]
+enabled = true
+# Provider callbacks are public at the gateway and authenticated by provider
+# signatures in the function. JWT verification would reject webhooks.
+verify_jwt = false
+entrypoint = "./functions/communication-webhook/index.ts"
 
 [functions.refresh-stale-weekly-reports]
 enabled = true
@@ -114,3 +144,9 @@ entrypoint = "./functions/admin-invite-user/index.ts"
 enabled = true
 verify_jwt = true
 entrypoint = "./functions/complete-temporary-password/index.ts"
+
+[functions.progress-report-pdf]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/progress-report-pdf/index.ts"
+static_files = ["./functions/progress-report-pdf/assets/*"]

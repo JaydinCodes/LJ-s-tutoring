@@ -31,7 +31,7 @@ test('core Supabase dashboards throw query errors instead of rendering plausible
   assert.doesNotMatch(tutorOperations, /from\('students'\)/);
   assert.doesNotMatch(tutor + tutorOperations, /from\('profiles'\)\.select\('\*'\)\.in\('id'/);
 
-  assert.match(admin, /\[studentsResult, guardiansResult, studentGuardiansResult, tutorsResult, assignmentsResult, submissionsResult, paymentsResult, tutorPaymentsResult, ngoResult\][\s\S]*throw result\.error/);
+  assert.match(admin, /\[studentsResult, guardiansResult, studentGuardiansResult, tutorsResult, assignmentsResult, submissionsResult, ngoResult\][\s\S]*throw result\.error/);
   assert.match(admin, /if \(profilesResult\.error\) \{[\s\S]*?throw profilesResult\.error/);
   assert.match(storage, /createSignedUrls[\s\S]*if \(result\.error\) \{[\s\S]*throw result\.error/);
   assert.match(storage, /entry\.error[\s\S]*!entry\.path[\s\S]*!entry\.signedUrl/);

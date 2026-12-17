@@ -77,8 +77,9 @@ Important unified React routes:
 - Public: `/`, `/about`, `/programs`, `/privacy`, `/terms`
 - Auth/onboarding: `/dashboard/login`, `/onboarding/student`, `/onboarding/tutor`
 - Student: `/dashboard/student`, `/dashboard/student/assignments`, `/dashboard/student/progress`, `/dashboard/student/results`, `/dashboard/student/careers`, `/dashboard/student/reports`, `/dashboard/student/community`
-- Admin: `/dashboard/admin`, `/dashboard/admin/users`, `/dashboard/admin/students`, `/dashboard/admin/tutors`, `/dashboard/admin/allocations`, `/dashboard/admin/classes`, `/dashboard/admin/assignments`, `/dashboard/admin/approvals`, `/dashboard/admin/payments`, `/dashboard/admin/payroll`, `/dashboard/admin/reconciliation`, `/dashboard/admin/reports`, `/dashboard/admin/results`, `/dashboard/admin/audit`, `/dashboard/admin/privacy-requests`, `/dashboard/admin/retention`, `/dashboard/admin/ops-runbook`
-- Tutor: `/dashboard/tutor`, `/dashboard/tutor/classes`, `/dashboard/tutor/sessions`, `/dashboard/tutor/submissions`, `/dashboard/tutor/reports`, `/dashboard/tutor/risk`
+- Admin: `/dashboard/admin`, `/dashboard/admin/users`, `/dashboard/admin/students`, `/dashboard/admin/tutors`, `/dashboard/admin/allocations`, `/dashboard/admin/classes`, `/dashboard/admin/assignments`, `/dashboard/admin/approvals`, `/dashboard/admin/schedule`, `/dashboard/admin/invoices`, `/dashboard/admin/communications`, `/dashboard/admin/payments`, `/dashboard/admin/payroll`, `/dashboard/admin/reconciliation`, `/dashboard/admin/reports`, `/dashboard/admin/results`, `/dashboard/admin/audit`, `/dashboard/admin/privacy-requests`, `/dashboard/admin/retention`, `/dashboard/admin/ops-runbook`
+- Communications setup: `docs/ops/CLIENT_COMMUNICATIONS_SETUP.md` (providers, secrets, webhooks, test recipients and schedule bootstrap)
+- Tutor: `/dashboard/tutor`, `/dashboard/tutor/classes`, `/dashboard/tutor/assignments`, `/dashboard/tutor/sessions`, `/dashboard/tutor/submissions`, `/dashboard/tutor/reports`, `/dashboard/tutor/risk`
 - Parent: `/dashboard/parent/reports`
 - NGO partner: `/dashboard/ngo/reports`
 

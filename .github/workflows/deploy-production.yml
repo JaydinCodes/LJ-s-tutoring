@@ -45,6 +45,8 @@ jobs:
           cache: 'npm'
 
       - name: Install pinned deployment tooling
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
         run: HUSKY=0 npm ci
 
       - name: Confirm main still points at the tested commit
@@ -164,9 +166,24 @@ jobs:
           # Keep the provider model deployment-owned. The previous Llama model
           # was retired for developer-tier Groq accounts and returned 404s.
           npx supabase secrets set GROQ_MODEL=openai/gpt-oss-20b --project-ref "$SUPABASE_PRODUCTION_PROJECT_REF"
-          for function_name in admin-invite-user complete-temporary-password cleanup-submission-assets dispatch-notification-outbox evaluate-learning-attempt grade-submission materialize-learning-retention odie-careers-chat-stream process-privacy-deletion process-tutor-deletion refresh-stale-weekly-reports; do
-            npx supabase functions deploy "$function_name" --project-ref "$SUPABASE_PRODUCTION_PROJECT_REF" --use-api
+          # Deploy all 17 active Edge Functions in bounded parallel batches (4 at
+          # a time) to cut release duration while failing fast on any error.
+          pids=()
+          failed=0
+          for function_name in admin-finance admin-invite-user admin-invoicing admin-payroll-payslip cleanup-submission-assets communication-webhook complete-temporary-password dispatch-communications dispatch-notification-outbox evaluate-learning-attempt grade-submission materialize-learning-retention odie-careers-chat-stream process-privacy-deletion process-tutor-deletion progress-report-pdf refresh-stale-weekly-reports; do
+            npx supabase functions deploy "$function_name" --project-ref "$SUPABASE_PRODUCTION_PROJECT_REF" --use-api &
+            pids+=("$!")
+            if [ "${#pids[@]}" -ge 4 ]; then
+              for pid in "${pids[@]}"; do
+                wait "$pid" || failed=1
+              done
+              pids=()
+            fi
           done
+          for pid in "${pids[@]}"; do
+            wait "$pid" || failed=1
+          done
+          test "$failed" -eq 0 || { echo "One or more Edge Function deployments failed." >&2; exit 1; }
 
       - name: Bootstrap and verify recovery schedules
         env:
@@ -178,9 +195,11 @@ jobs:
           npx supabase db query --linked 'select private.ensure_recovery_schedules();'
           npx supabase db query --linked 'select private.ensure_notification_outbox_schedule();'
           npx supabase db query --linked 'select private.ensure_weekly_report_refresh_schedule();'
+          npx supabase db query --linked 'select private.ensure_communication_schedules();'
           npx supabase db query --linked 'select private.assert_recovery_schedules_ready();'
           npx supabase db query --linked 'select private.assert_notification_outbox_schedule_ready();'
           npx supabase db query --linked 'select private.assert_weekly_report_refresh_schedule_ready();'
+          npx supabase db query --linked 'select private.assert_communication_schedules_ready();'
 
       - name: Deploy Cloudflare security edge
         env:

@@ -158,11 +158,14 @@ details[open] > summary > .learning-chevron { transform: rotate(180deg); }
 a.learning-topic-milestone:hover { background: var(--learning-subtle); }
 .learning-topic-milestone-title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
 .learning-topic-milestone > svg { margin-left: auto; flex-shrink: 0; }
+.learning-topic-subtopics { display: grid; gap: 24px; padding: 24px 0; }
+.learning-topic-subtopic > h3 { font-size: 16px; }
+.learning-subtopic-empty { margin-top: 8px !important; font-size: 13px; }
 .learning-topic-journey { margin: 16px 0 !important; }
 .learning-topic-journey > li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: start; gap: 16px; border-left: 2px solid var(--learning-line); padding: 16px; min-height: 112px; }
 .learning-topic-journey > li[aria-current="step"] { border-left-color: var(--learning-accent); background: var(--learning-subtle); }
 .learning-topic-step { display: flex; height: 24px; align-items: center; justify-content: center; color: var(--learning-accent); font-variant-numeric: tabular-nums; }
-.learning-topic-skill h3 { font-size: 16px; }
+.learning-topic-skill h4 { margin: 0; font-size: 16px; }
 .learning-topic-skill > p { margin-top: 8px; max-width: 64ch; }
 .learning-topic-status { color: var(--learning-accent); font-size: 12px; }
 .learning-topic-skill-action { align-self: center; }
@@ -191,6 +194,7 @@ a.learning-topic-milestone:hover { background: var(--learning-subtle); }
 .learning-resource-list { display: grid; gap: 16px; padding: 16px 0; }
 .learning-lesson-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; border-top: 1px solid var(--learning-line); padding-top: 24px; }
 .learning-lesson-footer .learning-primary { margin: 0; }
+.learning-lesson-neighbours { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; }
 
 @media (max-width: 600px) {
   .learning-topic-journey > li { grid-template-columns: 24px minmax(0, 1fr); gap: 8px 16px; padding: 16px 8px; }

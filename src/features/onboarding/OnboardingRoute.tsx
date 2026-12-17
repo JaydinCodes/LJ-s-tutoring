@@ -56,7 +56,7 @@ export function OnboardingRoute({ role }: { role: Extract<UserRole, 'student' | 
         await completeTutorOnboarding({ fullName, phone, subjects, grades });
       }
       await auth.refresh();
-      navigate(getDashboardPath(role), { replace: true });
+      void navigate(getDashboardPath(role), { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not complete onboarding.');
     } finally {

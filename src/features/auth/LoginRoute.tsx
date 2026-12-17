@@ -30,7 +30,7 @@ export function LoginRoute() {
 
   useEffect(() => {
     if (auth.profile && !isOperationalBlocked) {
-      navigate(requestedPath || getDashboardPath(auth.profile.role), { replace: true });
+      void navigate(requestedPath || getDashboardPath(auth.profile.role), { replace: true });
     }
   }, [auth.profile, isOperationalBlocked, navigate, requestedPath]);
 
@@ -46,7 +46,7 @@ export function LoginRoute() {
     try {
       const result = await signInWithPassword(email.trim(), password);
       await auth.refresh();
-      navigate(requestedPath || getDashboardPath(result.profile?.role), { replace: true });
+      void navigate(requestedPath || getDashboardPath(result.profile?.role), { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not sign in.');
     } finally {

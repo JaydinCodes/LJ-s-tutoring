@@ -1,6 +1,7 @@
 import { ArrowRight, Check } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
+import { groupTopicSkills } from './grade9LearningSubtopics';
 import type { LearningJourney, LearningJourneyTopic, LearningJourneyTopicStatus, TopicLearningMap } from './studentLearningRepository';
 
 const TOPIC_STATUS: Record<LearningJourneyTopicStatus, string> = {
@@ -74,21 +75,29 @@ export function TopicLearningMap({ map, journey, topic }: { map: TopicLearningMa
 
   const topicRoute = `/dashboard/student/learning/topic/${encodeURIComponent(map.topicCode)}`;
   const currentSkill = map.skills.find((skill) => skill.practiceStatus !== 'completed' && (skill.lessonAvailable || skill.activityCode));
+  const subtopics = groupTopicSkills(map.topicCode, map.skills);
+  const currentSubtopic = subtopics.find((group) => group.skills.some((skill) => skill.skillCode === currentSkill?.skillCode));
+  const sharedSkills = new Set(subtopics.flatMap((group) => group.skills.filter((skill) => subtopics.filter((item) => item.skills.some((candidate) => candidate.skillCode === skill.skillCode)).length > 1).map((skill) => skill.skillCode)));
 
   return <section aria-labelledby="topic-roadmap-heading" className="learning-section">
     <div className="learning-section-heading"><h2 id="topic-roadmap-heading">Topic journey</h2><span className="learning-muted">{map.skills.length} skills</span></div>
     <AssessmentCheckpoint node={{ label: 'Baseline assessment', status: map.baseline.status, route: baselineRoute, explanation: map.baseline.status === 'available' ? 'Find your starting point.' : map.baseline.status === 'completed' ? 'Your starting evidence is saved.' : map.baseline.status === 'in_progress' ? 'Resume your saved assessment.' : 'Not available yet.' }} />
     {prerequisite ? <Link to={`/dashboard/student/learning/bridge/${encodeURIComponent(prerequisite.skillCode)}?returnTopic=${encodeURIComponent(returnTopic)}`} className="learning-topic-foundation"><span className="learning-text-link">Helpful Grade 8 detour <ArrowRight size={16} aria-hidden="true" /></span><span className="learning-muted">Review this foundation, then return to {map.topicName}.</span></Link> : null}
-    <ol className="learning-topic-journey" aria-label={`${map.topicName} curriculum skills`}>
-        {map.skills.map((skill, index) => {
-          const practiceLabel = skill.practiceStatus === 'completed' ? 'Practice completed' : skill.practiceStatus === 'in_progress' ? 'Practice in progress' : skill.practiceAttempted ? 'Practice attempted' : 'Not started';
-          return <li key={skill.skillCode} aria-current={skill.skillCode === currentSkill?.skillCode ? 'step' : undefined}>
+    <div className="learning-topic-subtopics" aria-label={`${map.topicName} subtopics`}>
+      {subtopics.map((subtopic) => <section className="learning-topic-subtopic" key={subtopic.title} aria-label={subtopic.title}>
+        <h3>{subtopic.title}</h3>
+        {subtopic.skills.length ? <ol className="learning-topic-journey" aria-label={`${subtopic.title} lessons`}>
+        {subtopic.skills.map((skill, index) => {
+          const practiceLabel = skill.practiceStatus === 'completed' ? 'Practice completed' : skill.practiceStatus === 'in_progress' ? 'Practice in progress' : skill.practiceAttempted ? 'Practice attempted' : skill.lessonAvailable || skill.activityCode ? 'Not started' : 'Not yet available';
+          return <li key={skill.skillCode} aria-current={skill.skillCode === currentSkill?.skillCode && subtopic === currentSubtopic ? 'step' : undefined}>
             <span className="learning-topic-step" aria-hidden="true">{skill.practiceStatus === 'completed' ? <Check size={16} /> : index + 1}</span>
-            <div className="learning-topic-skill"><h3>{skill.skillName}</h3><p className="learning-muted">{skill.skillDescription}</p><p className="learning-topic-status">{practiceLabel}</p></div>
-            <div className="learning-topic-skill-action">{skill.lessonAvailable ? <Link className="learning-text-link" to={`${topicRoute}?${new URLSearchParams({ lesson: skill.skillCode })}`}>{skill.practiceStatus === 'completed' ? 'Review lesson' : 'Start lesson'}<ArrowRight size={16} aria-hidden="true" /></Link> : skill.activityCode ? <Link className="learning-text-link" to={`/dashboard/student/learning/activity/${encodeURIComponent(skill.activityCode)}?${new URLSearchParams({ topic: map.topicCode, skill: skill.skillCode })}`}>Open practice <ArrowRight size={16} aria-hidden="true" /></Link> : <span className="learning-muted">Awaiting content</span>}</div>
+            <div className="learning-topic-skill"><h4>{skill.skillName}</h4><p className="learning-muted">{skill.skillDescription}</p><p className="learning-topic-status">{practiceLabel}{sharedSkills.has(skill.skillCode) ? ' · Shared lesson' : ''}</p></div>
+            <div className="learning-topic-skill-action">{skill.lessonAvailable ? <Link className="learning-text-link" to={`${topicRoute}?${new URLSearchParams({ lesson: skill.skillCode, subtopic: subtopic.title })}`}>{skill.practiceStatus === 'completed' ? 'Review lesson' : 'Start lesson'}<ArrowRight size={16} aria-hidden="true" /></Link> : skill.activityCode ? <Link className="learning-text-link" to={`/dashboard/student/learning/activity/${encodeURIComponent(skill.activityCode)}?${new URLSearchParams({ topic: map.topicCode, skill: skill.skillCode, subtopic: subtopic.title })}`}>Open practice <ArrowRight size={16} aria-hidden="true" /></Link> : <span className="learning-muted">Awaiting content</span>}</div>
           </li>;
         })}
-    </ol>
+        </ol> : <p className="learning-muted learning-subtopic-empty">A separate lesson for this subtopic is not available yet. Related ideas may appear in another lesson in this topic.</p>}
+      </section>)}
+    </div>
     <AssessmentCheckpoint node={{ label: challengeAvailable ? 'Mastery challenge' : 'Mastery milestone', status: challengeAvailable ? 'available' : topic?.status === 'mastered' ? 'completed' : 'unavailable', route: challengeRoute, explanation: challengeAvailable ? 'Your independent challenge is ready.' : topic?.status === 'mastered' ? 'Formal evidence has recorded mastery.' : 'Available when your assessment evidence makes it eligible.' }} />
     <AssessmentCheckpoint node={{ label: 'Endline assessment', status: map.endline.status, route: endlineRoute, explanation: map.endline.status === 'available' ? 'Your independent endline is ready.' : map.endline.status === 'completed' ? 'Your endline evidence is saved.' : map.endline.status === 'in_progress' ? 'Resume your saved endline.' : 'Available when you are eligible.' }} />
     <p className="learning-muted learning-notice">Practice builds skills. Only formal assessments record topic mastery.</p>

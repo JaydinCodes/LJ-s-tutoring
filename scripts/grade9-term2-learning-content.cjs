@@ -154,7 +154,7 @@ const lessons = [
   ),
 
   lesson(
-    'G9.ALG.SUBSTITUTE',
+    'G9.ALG.SUBSTITUTION',
     'Grade 9',
     'ALG-SUB',
     'Substituting values into algebraic expressions',
@@ -390,7 +390,7 @@ const lessons = [
   ),
 
   lesson(
-    'G9.ALG.SQUARE.BINOMIAL',
+    'G9.ALG.EXPAND.BINOMIAL_SQUARE',
     'Grade 9',
     'ALG-SQBIN',
     'Squaring a binomial',
@@ -688,7 +688,7 @@ const lessons = [
   // TOPIC 2: ALGEBRAIC EQUATIONS (6 Grade 9 skills)
   // =========================================================================
   lesson(
-    'G9.EQN.LINEAR',
+    'G9.EQN.MULTI_STEP',
     'Grade 9',
     'EQN-LIN',
     'Solving linear equations',

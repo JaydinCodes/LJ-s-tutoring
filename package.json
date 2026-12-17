@@ -20,10 +20,9 @@
     "react-dom": "^18.3.1",
     "react-dropzone": "^15.0.0",
     "react-markdown": "10.1.0",
-    "react-router-dom": "^6.30.4",
+    "react-router-dom": "^7.18.8",
     "remark-gfm": "4.0.1",
-    "sonner": "^2.0.7",
-    "split-type": "^0.3.4"
+    "sonner": "^2.0.7"
   },
   "devDependencies": {
     "@lhci/cli": "0.15.1",
@@ -36,7 +35,6 @@
     "@typescript-eslint/parser": "8.65.0",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
-    "cpy-cli": "^5.0.0",
     "dotenv": "^16.4.5",
     "eslint": "^8.57.0",
     "eslint-plugin-jsx-a11y": "6.10.2",
@@ -107,6 +105,7 @@
     "qa:grade9-term2-content": "node scripts/grade9-term2-content-qa.cjs --write",
     "generate:grade9-term1-final-academic-review": "node scripts/generate-grade9-term1-final-academic-review.cjs",
     "qa:grade9-term1-assessment-forms": "node scripts/grade9-term1-assessment-form-validation.cjs --write",
+    "qa:grade9-term2-assessment-forms": "node scripts/grade9-term2-assessment-qa.cjs --write",
     "generate:grade9-term1-assessment-blueprint-correction": "node scripts/generate-sprint4-assessment-blueprint-correction.cjs",
     "perf:budget": "node scripts/check-frontend-performance-budget.cjs",
     "perf:ai-queue": "node scripts/check-ai-queue-capacity.cjs",

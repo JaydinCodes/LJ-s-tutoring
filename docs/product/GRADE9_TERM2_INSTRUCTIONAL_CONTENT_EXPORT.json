@@ -243,7 +243,7 @@
       "publicationStatus": "draft_requires_admin_review"
     },
     {
-      "skillCode": "G9.ALG.SUBSTITUTE",
+      "skillCode": "G9.ALG.SUBSTITUTION",
       "grade": "Grade 9",
       "title": "Substituting values into algebraic expressions",
       "objective": "By the end of this lesson, you should be able to substitute positive and negative integers into expressions using brackets and order of operations.",
@@ -723,7 +723,7 @@
       "publicationStatus": "draft_requires_admin_review"
     },
     {
-      "skillCode": "G9.ALG.SQUARE.BINOMIAL",
+      "skillCode": "G9.ALG.EXPAND.BINOMIAL_SQUARE",
       "grade": "Grade 9",
       "title": "Squaring a binomial",
       "objective": "By the end of this lesson, you should be able to expand the square of a binomial accurately without omitting the middle term.",
@@ -1323,7 +1323,7 @@
       "publicationStatus": "draft_requires_admin_review"
     },
     {
-      "skillCode": "G9.EQN.LINEAR",
+      "skillCode": "G9.EQN.MULTI_STEP",
       "grade": "Grade 9",
       "title": "Solving linear equations",
       "objective": "By the end of this lesson, you should be able to solve linear equations with variables on one or both sides and verify solutions by substitution.",

@@ -14,6 +14,9 @@ const AdminOpsRunbookRoute = lazy(() => import('../features/admin/AdminOperation
 const AdminPrivacyRequestsRoute = lazy(() => import('../features/admin/AdminOperationsRoutes').then((module) => ({ default: module.AdminPrivacyRequestsRoute })));
 const AdminReconciliationRoute = lazy(() => import('../features/admin/AdminOperationsRoutes').then((module) => ({ default: module.AdminReconciliationRoute })));
 const AdminRetentionRoute = lazy(() => import('../features/admin/AdminOperationsRoutes').then((module) => ({ default: module.AdminRetentionRoute })));
+const AdminInvoicesRoute = lazy(() => import('../features/admin/AdminInvoicesRoute').then((module) => ({ default: module.AdminInvoicesRoute })));
+const AdminCommunicationsRoute = lazy(() => import('../features/admin/AdminCommunicationsRoute').then((module) => ({ default: module.AdminCommunicationsRoute })));
+const AdminSchedulingRoute = lazy(() => import('../features/scheduling/SchedulingRoutes').then((module) => ({ default: module.AdminSchedulingRoute })));
 const AdminPaymentsRoute = lazy(() => import('../features/admin/AdminPaymentsRoute').then((module) => ({ default: module.AdminPaymentsRoute })));
 const AdminPayrollRoute = lazy(() => import('../features/admin/AdminPayrollRoute').then((module) => ({ default: module.AdminPayrollRoute })));
 const AdminReportsRoute = lazy(() => import('../features/admin/AdminReportsRoute').then((module) => ({ default: module.AdminReportsRoute })));
@@ -47,6 +50,7 @@ const TutorLearningRoute = lazy(() => import('../features/tutors/TutorLearningRo
 const TutorReportsRoute = lazy(() => import('../features/tutors/TutorOperationsRoutes').then((module) => ({ default: module.TutorReportsRoute })));
 const TutorRiskRoute = lazy(() => import('../features/tutors/TutorOperationsRoutes').then((module) => ({ default: module.TutorRiskRoute })));
 const TutorSessionsRoute = lazy(() => import('../features/tutors/TutorOperationsRoutes').then((module) => ({ default: module.TutorSessionsRoute })));
+const TutorSchedulingRoute = lazy(() => import('../features/scheduling/SchedulingRoutes').then((module) => ({ default: module.TutorSchedulingRoute })));
 const TutorSubmissionsRoute = lazy(() => import('../features/tutors/TutorSubmissionsRoute').then((module) => ({ default: module.TutorSubmissionsRoute })));
 const PortalSettingsRoute = lazy(() => import('../features/settings/PortalSettingsRoute').then((module) => ({ default: module.PortalSettingsRoute })));
 const AboutRoute = lazy(() => import('./routes/PublicRoutes').then((module) => ({ default: module.AboutRoute })));
@@ -126,6 +130,9 @@ export function App() {
         <Route path="/dashboard/admin/classes" element={<ProtectedRoute roles={['admin']}><AdminClassesRoute /></ProtectedRoute>} />
         <Route path="/dashboard/admin/assignments" element={<Navigate replace to="/dashboard/admin/results" />} />
         <Route path="/dashboard/admin/approvals" element={<ProtectedRoute roles={['admin']}><AdminApprovalsRoute /></ProtectedRoute>} />
+        <Route path="/dashboard/admin/schedule" element={<ProtectedRoute roles={['admin']}><AdminSchedulingRoute /></ProtectedRoute>} />
+        <Route path="/dashboard/admin/communications" element={<ProtectedRoute roles={['admin']}><AdminCommunicationsRoute /></ProtectedRoute>} />
+        <Route path="/dashboard/admin/invoices" element={<ProtectedRoute roles={['admin']}><AdminInvoicesRoute /></ProtectedRoute>} />
         <Route path="/dashboard/admin/payments" element={<ProtectedRoute roles={['admin']}><AdminPaymentsRoute /></ProtectedRoute>} />
         <Route path="/dashboard/admin/payroll" element={<ProtectedRoute roles={['admin']}><AdminPayrollRoute /></ProtectedRoute>} />
         <Route path="/dashboard/admin/reconciliation" element={<ProtectedRoute roles={['admin']}><AdminReconciliationRoute /></ProtectedRoute>} />
@@ -142,8 +149,9 @@ export function App() {
         <Route path="/dashboard/tutor/learners/:studentId" element={<ProtectedRoute roles={['tutor']}><TutorLearnerBriefRoute /></ProtectedRoute>} />
         <Route path="/dashboard/tutor/classes" element={<ProtectedRoute roles={['tutor']}><TutorClassesRoute /></ProtectedRoute>} />
         <Route path="/dashboard/tutor/assignments" element={<ProtectedRoute roles={['tutor']}><TutorAssignmentsRoute /></ProtectedRoute>} />
-        <Route path="/dashboard/tutor/sessions" element={<ProtectedRoute roles={['tutor']}><TutorSessionsRoute /></ProtectedRoute>} />
         <Route path="/dashboard/tutor/submissions" element={<ProtectedRoute roles={['tutor']}><TutorSubmissionsRoute /></ProtectedRoute>} />
+        <Route path="/dashboard/tutor/sessions" element={<ProtectedRoute roles={['tutor']}><TutorSchedulingRoute /></ProtectedRoute>} />
+        <Route path="/dashboard/tutor/session-reports" element={<ProtectedRoute roles={['tutor']}><TutorSessionsRoute /></ProtectedRoute>} />
         <Route path="/dashboard/tutor/reports" element={<ProtectedRoute roles={['tutor']}><TutorReportsRoute /></ProtectedRoute>} />
         <Route path="/dashboard/tutor/learning" element={<ProtectedRoute roles={['tutor']}><TutorLearningRoute /></ProtectedRoute>} />
         <Route path="/dashboard/tutor/risk" element={<ProtectedRoute roles={['tutor']}><TutorRiskRoute /></ProtectedRoute>} />

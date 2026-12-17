@@ -64,7 +64,8 @@ export function StudentLearningRoute() {
   const diagnostics = diagnosticsQuery.data ?? [];
   const mastery = masteryQuery.data ?? [];
   const allCatalogue = catalogueQuery.data ?? [];
-  const catalogue = allCatalogue.filter((topic) => topic.term == null || topic.term === activeTerm);
+  const catalogue = allCatalogue.filter((topic) => (topic.term == null || topic.term === activeTerm)
+    && topic.skills.some((skill) => skill.hasExplanation || skill.activityCode));
   const foundationVideos = (videosQuery.data ?? []).filter((video) => video.skillCode.startsWith('G8-'));
   const journey = journeyQuery.data;
   const availableTerms = journey?.availableTerms?.length ? journey.availableTerms : [activeTerm];

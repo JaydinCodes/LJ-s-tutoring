@@ -13,6 +13,7 @@ import { formatDate } from '../../lib/utils/format';
 import type { DashboardMetric } from '../../types/lms';
 import type { NgoProgressReport, StudentProgressReport } from './adminProgressReportsRepository';
 import { loadAdminLearningAggregate, loadAdminProgressReports } from './adminProgressReportsRepository';
+import { AdminAcademicProgressWorkspace } from './AdminAcademicProgressWorkspace';
 
 export function AdminReportsRoute() {
   const { data, loading, error, reload } = useAsyncResource(loadAdminProgressReports, []);
@@ -66,6 +67,14 @@ export function AdminReportsRoute() {
       </Card>
 
       {data && !data.students.length ? <EmptyState title="No learner reports yet" description="Reports appear after learners, released marks, progress records, and guardian links are available." /> : null}
+      {selectedStudent ? (
+        <AdminAcademicProgressWorkspace
+          key={selectedStudent.student_id}
+          studentId={selectedStudent.student_id}
+          studentName={selectedStudent.student_name}
+          grade={selectedStudent.grade}
+        />
+      ) : null}
       {selectedStudent ? <StudentReportCard report={selectedStudent} /> : null}
       {data ? <NgoReportsSection rows={data.ngoReports} /> : null}
     </DashboardShell>

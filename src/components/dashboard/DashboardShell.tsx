@@ -4,16 +4,21 @@ import {
   Bell,
   BookOpen,
   Brain,
+  CalendarDays,
   ChevronDown,
   ChevronRight,
   ClipboardList,
   Clock,
   Compass,
   Ellipsis,
+  FileText,
   GraduationCap,
   Home,
   LayoutDashboard,
   LogOut,
+  MessageCircle,
+  PanelLeftClose,
+  PanelLeftOpen,
   ScrollText,
   Settings,
   ShieldCheck,
@@ -30,6 +35,7 @@ import {
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../../features/auth/AuthProvider';
 import { signOut } from '../../features/auth/authService';
+import { AdminGlobalSearchControl } from '../../features/admin/AdminGlobalSearchDialog';
 import { useStudentNotifications } from '../../features/students/useStudentNotifications';
 import { NotificationDialog } from '../../features/students/StudentNotificationsPanel';
 import { useModalDialog } from '../../hooks/useModalDialog';
@@ -90,6 +96,22 @@ const navigation = {
       items: [{ to: '/dashboard/admin', label: 'Today', icon: LayoutDashboard }],
     },
     {
+      label: 'Client care',
+      items: [
+        { to: '/dashboard/admin/communications', label: 'Communications', icon: MessageCircle },
+        { to: '/dashboard/admin/schedule', label: 'Tutoring schedule', icon: CalendarDays },
+      ],
+    },
+    {
+      label: 'Finance',
+      items: [
+        { to: '/dashboard/admin/payments', label: 'Finance', icon: WalletCards },
+        { to: '/dashboard/admin/invoices', label: 'Invoices', icon: FileText },
+        { to: '/dashboard/admin/payroll', label: 'Payroll', icon: TrendingUp },
+        { to: '/dashboard/admin/reconciliation', label: 'Reconciliation', icon: Clock },
+      ],
+    },
+    {
       label: 'Learners',
       items: [
         { to: '/dashboard/admin/students', label: 'Learners & guardians', shortLabel: 'Learners', icon: GraduationCap },
@@ -107,14 +129,6 @@ const navigation = {
         { to: '/dashboard/admin/classes', label: 'Classes', icon: BookOpen },
         { to: '/dashboard/admin/approvals', label: 'Session approvals', icon: ShieldCheck },
         { to: '/dashboard/admin/ai-grading', label: 'AI grading', icon: Sparkles },
-      ],
-    },
-    {
-      label: 'Finance',
-      items: [
-        { to: '/dashboard/admin/payments', label: 'Finance', icon: WalletCards },
-        { to: '/dashboard/admin/payroll', label: 'Payroll', icon: TrendingUp },
-        { to: '/dashboard/admin/reconciliation', label: 'Reconciliation', icon: Clock },
       ],
     },
     {
@@ -218,6 +232,18 @@ function useDashboardSignOut(refreshAuth: () => Promise<void>) {
 export function DashboardShell({ title, subtitle, section, children, identity }: ShellProps) {
   const auth = useAuth();
   const location = useLocation();
+  const [adminSidebarCollapsed, setAdminSidebarCollapsed] = useState(() => {
+    try {
+      return section === 'admin' && localStorage.getItem('odysseus.admin.sidebar') === 'collapsed';
+    } catch {
+      return false;
+    }
+  });
+  const collapsed = section === 'admin' && adminSidebarCollapsed;
+  const sidebarColumns = {
+    admin: collapsed ? 'lg:grid-cols-[4.25rem_minmax(0,1fr)]' : 'lg:grid-cols-[13.75rem_minmax(0,1fr)]',
+    student: 'lg:grid-cols-[13.5rem_minmax(0,1fr)]',
+  };
   const groups = navigation[section];
   const navItems = useMemo(() => flattenNavigation(groups), [groups]);
   const homeHref = getSectionHome(section);
@@ -228,10 +254,19 @@ export function DashboardShell({ title, subtitle, section, children, identity }:
     : title;
   const { handleSignOut, isSigningOut, signOutError } = useDashboardSignOut(auth.refresh);
 
+  function toggleAdminSidebar() {
+    setAdminSidebarCollapsed(!collapsed);
+    try {
+      localStorage.setItem('odysseus.admin.sidebar', collapsed ? 'expanded' : 'collapsed');
+    } catch {
+      // The local choice remains usable if browser storage is unavailable.
+    }
+  }
+
   return (
     <div className={`academy-app-bg overflow-x-clip ${section === 'student' ? 'student-parchment-bg' : ''}`}>
-      <div className={`mx-auto grid min-h-screen w-full max-w-[1720px] grid-cols-1 ${section === 'student' ? 'lg:grid-cols-[13.5rem_minmax(0,1fr)]' : 'lg:grid-cols-[16.5rem_minmax(0,1fr)]'}`} data-modal-background>
-        <DesktopSidebar groups={groups} homeHref={homeHref} role={section} onSignOut={() => void handleSignOut()} signingOut={isSigningOut} />
+      <div className={`mx-auto grid min-h-screen w-full max-w-[1720px] grid-cols-1 ${section === 'admin' || section === 'student' ? sidebarColumns[section] : 'lg:grid-cols-[16.5rem_minmax(0,1fr)]'}`} data-modal-background>
+        <DesktopSidebar groups={groups} homeHref={homeHref} role={section} onSignOut={() => void handleSignOut()} signingOut={isSigningOut} collapsed={collapsed} onToggle={section === 'admin' ? toggleAdminSidebar : undefined} />
         <main className={`min-w-0 px-4 pb-[calc(6.75rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))] sm:px-6 lg:pb-8 lg:pt-5 ${section === 'student' ? 'lg:px-9 xl:px-12' : 'lg:px-7 xl:px-9'}`}>
           <DashboardHeader
             title={displayTitle}
@@ -239,7 +274,13 @@ export function DashboardShell({ title, subtitle, section, children, identity }:
             name={identity?.name || auth.profile?.full_name}
             role={identity?.meta || auth.profile?.role}
             section={section}
-            notificationControl={section === 'student' ? <StudentNotificationControl /> : undefined}
+            notificationControl={
+              section === 'student'
+                ? <StudentNotificationControl />
+                : section === 'admin'
+                  ? <AdminGlobalSearchControl />
+                  : undefined
+            }
           />
           {signOutError ? (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-400/30 dark:bg-red-950/40 dark:text-red-100" role="alert">
@@ -277,11 +318,11 @@ function DashboardHeader({
   notificationControl?: ReactNode;
 }) {
   return (
-    <header className="flex min-w-0 items-start justify-between gap-4 border-b border-slate-200/80 pb-4 dark:border-white/10">
+    <header className="flex min-w-0 items-start justify-between gap-4 border-b border-slate-200/80 pb-3.5 dark:border-white/10">
       <div className="min-w-0">
-        <p className={`text-[0.7rem] font-bold uppercase tracking-[0.2em] text-academy-aegean dark:text-academy-gold ${section === 'student' ? 'lg:hidden' : ''}`}>Project Odysseus</p>
-        <h1 className={`mt-1 break-words font-display font-semibold leading-tight text-academy-navy dark:text-academy-parchment ${section === 'student' ? 'text-[clamp(1.8rem,4vw,3.3rem)]' : 'text-[clamp(1.8rem,3vw,2.65rem)]'}`}>{title}</h1>
-        <p className={`mt-2 text-sm leading-6 text-academy-muted ${section === 'student' ? 'max-w-5xl line-clamp-3 sm:line-clamp-2 lg:line-clamp-1' : 'max-w-3xl'}`}>{subtitle}</p>
+        <p className={`text-[0.7rem] font-bold uppercase tracking-[0.2em] text-academy-aegean dark:text-academy-gold ${section === 'student' || section === 'admin' ? 'lg:hidden' : ''}`}>Project Odysseus</p>
+        <h1 className={`mt-0.5 break-words font-display font-semibold leading-tight text-academy-navy dark:text-academy-parchment ${section === 'student' ? 'text-[clamp(1.8rem,4vw,3.3rem)]' : 'text-[clamp(1.65rem,2.6vw,2.25rem)]'}`}>{title}</h1>
+        <p className={`mt-1 text-sm leading-5 text-academy-muted ${section === 'student' ? 'max-w-5xl line-clamp-3 sm:line-clamp-2 lg:line-clamp-1' : 'max-w-3xl'}`}>{subtitle}</p>
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {notificationControl}
@@ -336,40 +377,51 @@ function DesktopSidebar({
   role,
   onSignOut,
   signingOut,
+  collapsed,
+  onToggle,
 }: {
   groups: DashboardNavGroup[];
   homeHref: string;
   role: DashboardSection;
   onSignOut: () => void;
   signingOut: boolean;
+  collapsed: boolean;
+  onToggle?: () => void;
 }) {
   return (
-    <aside className="sticky top-0 hidden h-screen min-h-0 bg-academy-navy text-white lg:flex lg:flex-col" data-testid={`${role}-desktop-sidebar`}>
-      <NavLink className={`shrink-0 border-b border-white/10 ${role === 'student' ? 'flex flex-col items-center gap-2 px-4 py-6 text-center' : 'flex items-center gap-3 px-5 py-5'}`} to={homeHref}>
-        <img className={role === 'student' ? 'h-28 w-32 scale-110 object-contain' : 'h-12 w-12 object-contain'} src="/images/project-odysseus-logo-transparent.png" alt="" />
-        <span className="min-w-0">
+    <aside className="sticky top-0 hidden h-screen min-h-0 bg-academy-navy text-white [color-scheme:dark] lg:flex lg:flex-col" data-lenis-prevent data-testid={`${role}-desktop-sidebar`}>
+      <NavLink aria-label={collapsed ? 'Odysseus admin home' : undefined} className={`shrink-0 border-b border-white/10 ${role === 'student' ? 'flex flex-col items-center gap-2 px-4 py-6 text-center' : 'flex items-center gap-3 px-5 py-5'} ${role === 'admin' ? '!gap-2 !px-3 !py-3' : ''} ${collapsed ? 'justify-center' : ''}`} to={homeHref}>
+        <img className={role === 'student' ? 'h-28 w-32 scale-110 object-contain' : role === 'admin' ? 'h-10 w-10 object-contain' : 'h-12 w-12 object-contain'} src="/images/project-odysseus-logo-transparent.png" alt="" />
+        <span className={collapsed ? 'sr-only' : 'min-w-0'}>
           {role === 'student' ? null : <span className="block font-display text-xl font-semibold text-white">Odysseus</span>}
           <span className={`block font-semibold uppercase text-academy-gold ${role === 'student' ? 'rounded-lg border border-academy-gold/70 px-4 py-1 text-[0.62rem] tracking-[0.18em]' : 'text-[0.65rem] tracking-[0.16em]'}`}>{role} portal</span>
         </span>
       </NavLink>
-      <nav aria-label={`${role} dashboard`} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 [scrollbar-gutter:stable]" data-testid={`${role}-desktop-navigation`}>
+      {onToggle ? (
+        <button aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} type="button" onClick={onToggle}
+          className={`mx-3 mt-2 flex min-h-10 shrink-0 items-center gap-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-white/10 hover:text-white ${collapsed ? 'justify-center' : 'px-2.5'}`}>
+          {collapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <><PanelLeftClose size={18} aria-hidden="true" /> Collapse sidebar</>}
+        </button>
+      ) : null}
+      <nav aria-label={`${role} dashboard`} className={`sidebar-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 ${role === 'admin' ? 'py-2.5' : 'py-4'}`} data-lenis-prevent data-testid={`${role}-desktop-navigation`}>
         {groups.map((group) => (
-          <div className="mb-5 last:mb-0" key={group.label}>
-            <p className="mb-1 px-3 text-[0.65rem] font-bold uppercase tracking-[0.18em] text-slate-400">{group.label}</p>
-            <div className="space-y-1">
+          <div className={role === 'admin' ? 'mb-3 border-b border-white/[0.06] pb-2.5 last:mb-0 last:border-b-0 last:pb-0' : 'mb-5 last:mb-0'} key={group.label}>
+            <p className={collapsed ? 'sr-only' : 'mb-1 px-2.5 text-[0.62rem] font-bold uppercase tracking-[0.16em] text-slate-400/90'}>{group.label}</p>
+            <div className="space-y-0.5">
               {group.items.map((item) => {
                 const Icon = item.icon;
                 return (
                   <NavLink
                     key={item.to}
-                    className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors ${isActive ? 'bg-white/[0.12] text-white ring-1 ring-white/10' : 'text-slate-300 hover:bg-white/[0.07] hover:text-white'}`}
+                    title={collapsed ? item.label : undefined}
+                    className={({ isActive }) => `flex items-center gap-2.5 rounded-lg font-medium transition-all ${role === 'admin' ? 'min-h-8 text-[0.8125rem]' : 'min-h-11 text-sm font-semibold'} ${collapsed ? 'justify-center' : 'px-2.5'} ${isActive ? 'bg-white/[0.14] font-semibold text-white shadow-sm ring-1 ring-white/15 border-l-2 border-academy-gold' : 'text-slate-300 hover:bg-white/[0.07] hover:text-white'}`}
                     end={item.to === homeHref}
                     to={item.to}
                   >
                     {({ isActive }) => <>
-                      <Icon className={`h-[1.1rem] w-[1.1rem] shrink-0 ${isActive && role === 'student' ? 'text-academy-gold' : 'text-current'}`} aria-hidden="true" />
-                      <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                      <ChevronRight className={`h-3.5 w-3.5 shrink-0 ${isActive && role === 'student' ? 'text-academy-gold' : 'opacity-40'}`} aria-hidden="true" />
+                      <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-academy-gold' : 'text-current opacity-85'}`} aria-hidden="true" />
+                      <span className={collapsed ? 'sr-only' : 'min-w-0 flex-1 truncate'}>{item.label}</span>
+                      {role !== 'admin' ? <ChevronRight className={`h-3.5 w-3.5 shrink-0 ${isActive && role === 'student' ? 'text-academy-gold' : 'opacity-40'}`} aria-hidden="true" /> : null}
                     </>}
                   </NavLink>
                 );
@@ -379,9 +431,9 @@ function DesktopSidebar({
         ))}
       </nav>
       <div className="shrink-0 border-t border-white/10 p-3">
-        <button className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-slate-300 hover:bg-white/[0.07] hover:text-white" disabled={signingOut} onClick={onSignOut} type="button">
+        <button title={collapsed ? 'Sign out' : undefined} className={`flex min-h-11 w-full items-center gap-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-white/[0.07] hover:text-white ${collapsed ? 'justify-center' : 'px-3'}`} disabled={signingOut} onClick={onSignOut} type="button">
           <LogOut className="h-[1.1rem] w-[1.1rem]" aria-hidden="true" />
-          {signingOut ? 'Signing out...' : 'Sign out'}
+          <span className={collapsed ? 'sr-only' : undefined}>{signingOut ? 'Signing out...' : 'Sign out'}</span>
         </button>
       </div>
     </aside>

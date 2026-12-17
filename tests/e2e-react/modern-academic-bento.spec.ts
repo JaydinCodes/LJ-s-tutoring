@@ -94,7 +94,7 @@ test('after screenshots cover the redesigned student, tutor, and admin portals',
     if (users[role].primaryTestId) {
       await expect(page.getByTestId(users[role].primaryTestId!)).toBeVisible({ timeout: 15_000 });
     } else {
-      await expect(page.getByText('Active learners', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByText('Active learners & tutors', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
     }
     await page.screenshot({ fullPage: true, path: `artifacts/dashboard-redesign/after-${role}-mobile.png` });
     await page.setViewportSize({ width: 1440, height: 1000 });
@@ -102,7 +102,7 @@ test('after screenshots cover the redesigned student, tutor, and admin portals',
     if (users[role].primaryTestId) {
       await expect(page.getByTestId(users[role].primaryTestId!)).toBeVisible({ timeout: 15_000 });
     } else {
-      await expect(page.getByText('Active learners', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByText('Active learners & tutors', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
     }
     await page.screenshot({ fullPage: true, path: `artifacts/dashboard-redesign/after-${role}-desktop.png` });
     await page.evaluate(() => window.localStorage.removeItem('project-odysseus:e2e-auth'));

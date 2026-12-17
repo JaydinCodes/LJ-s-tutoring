@@ -128,6 +128,7 @@ async function main() {
   const envFile = path.join(temporaryDir, '.env');
   fs.writeFileSync(envFile, [
     `SUPABASE_URL=${local.API_URL}`,
+    `SUPABASE_ANON_KEY=${local.ANON_KEY}`,
     `SUPABASE_SERVICE_ROLE_KEY=${local.SERVICE_ROLE_KEY}`,
     'GROQ_API_KEY=local-test-key-not-sent-upstream',
     'GEMINI_API_KEY=local-test-key-not-sent-upstream',
@@ -143,11 +144,56 @@ async function main() {
     const expiredToken = forgedJwt({ sub: 'stale-user', role: 'authenticated', exp: 1 });
 
     for (const token of [forgedServiceRole, expiredToken]) {
-      for (const name of ['grade-submission', 'odie-careers-chat-stream', 'refresh-stale-weekly-reports']) {
+      for (const name of [
+        'grade-submission',
+        'odie-careers-chat-stream',
+        'refresh-stale-weekly-reports',
+        'admin-finance',
+        'admin-invoicing',
+        'admin-payroll-payslip',
+        'progress-report-pdf',
+      ]) {
         const result = await edge(local.API_URL, local.ANON_KEY, name, token, {});
         if (result.status !== 401) throw new Error(`${name} must reject forged or expired tokens; received ${result.status}`);
       }
     }
+
+    await expectEdgeStatus(
+      local.API_URL,
+      local.ANON_KEY,
+      'admin-finance',
+      studentToken,
+      { requestId: '00000000-0000-4000-8000-000000000111', action: 'record_expense', input: { amount: 100 } },
+      403,
+      'must reject a student JWT calling admin finance mutations',
+    );
+    await expectEdgeStatus(
+      local.API_URL,
+      local.ANON_KEY,
+      'admin-invoicing',
+      studentToken,
+      { requestId: '00000000-0000-4000-8000-000000000112', action: 'save_draft', input: {} },
+      403,
+      'must reject a student JWT calling admin invoicing mutations',
+    );
+    await expectEdgeStatus(
+      local.API_URL,
+      local.ANON_KEY,
+      'admin-payroll-payslip',
+      studentToken,
+      { invoiceId: '00000000-0000-4000-8000-000000000113' },
+      404,
+      'must not expose payslips to a student JWT',
+    );
+    await expectEdgeStatus(
+      local.API_URL,
+      local.ANON_KEY,
+      'progress-report-pdf',
+      tutorToken,
+      { reportId: '00000000-0000-4000-8000-000000000114' },
+      404,
+      'must not expose unrelated progress reports to a tutor JWT',
+    );
 
     for (const name of ['grade-submission', 'odie-careers-chat-stream']) {
       // Odie is lazily compiled by the local Edge runtime. Retry a transient

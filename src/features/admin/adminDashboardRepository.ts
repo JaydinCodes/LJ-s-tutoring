@@ -1,9 +1,8 @@
-import { formatCurrency } from '../../lib/utils/format';
 import { isE2EAuthMockEnabled } from '../../lib/e2e/mockAuth';
 import { getE2EAdminDashboard } from '../../lib/e2e/mockRoleData';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase/client';
 import { resolveSignedUrls } from '../../lib/supabase/storage';
-import type { AdminDashboardView, Assignment, AssignmentSubmission, Guardian, NgoPartner, Payment, Profile, SessionRecord, Student, StudentGuardian, Tutor, TutorPayment } from '../../types/lms';
+import type { AdminDashboardView, Assignment, AssignmentSubmission, Guardian, NgoPartner, Profile, SessionRecord, Student, StudentGuardian, Tutor } from '../../types/lms';
 
 // Single-stack migration: the legacy /admin/dashboard API is retired. When
 // Supabase is unavailable we render an empty dashboard rather than calling the
@@ -21,8 +20,6 @@ function emptyAdminDashboard(): AdminDashboardView {
     tutors: [],
     assignments: [],
     submissions: [],
-    payments: [],
-    tutorPayments: [],
     ngoPartners: [],
     sessions: [],
     team: [
@@ -38,19 +35,17 @@ async function loadFromSupabase(): Promise<AdminDashboardView | null> {
     return null;
   }
 
-  const [studentsResult, guardiansResult, studentGuardiansResult, tutorsResult, assignmentsResult, submissionsResult, paymentsResult, tutorPaymentsResult, ngoResult] = await Promise.all([
+  const [studentsResult, guardiansResult, studentGuardiansResult, tutorsResult, assignmentsResult, submissionsResult, ngoResult] = await Promise.all([
     supabase.from('students').select('*').order('created_at', { ascending: false }).limit(25),
     supabase.from('guardians').select('*').order('created_at', { ascending: false }).limit(100),
     supabase.from('student_guardians').select('*').order('created_at', { ascending: false }).limit(200),
     supabase.from('tutors').select('*').order('created_at', { ascending: false }).limit(25),
     supabase.from('assignments').select('*').order('created_at', { ascending: false }).limit(25),
     supabase.from('assignment_submissions').select('*').order('submitted_at', { ascending: false }).limit(50),
-    supabase.from('payments').select('*').order('due_date', { ascending: true }).limit(25),
-    supabase.from('tutor_payments').select('*').order('payment_period', { ascending: false }).limit(25),
     supabase.from('ngo_partners').select('*').order('name', { ascending: true }),
   ]);
 
-  for (const result of [studentsResult, guardiansResult, studentGuardiansResult, tutorsResult, assignmentsResult, submissionsResult, paymentsResult, tutorPaymentsResult, ngoResult]) {
+  for (const result of [studentsResult, guardiansResult, studentGuardiansResult, tutorsResult, assignmentsResult, submissionsResult, ngoResult]) {
     if (result.error) {
       throw result.error;
     }
@@ -62,8 +57,6 @@ async function loadFromSupabase(): Promise<AdminDashboardView | null> {
   const tutors = (tutorsResult.data || []) as Tutor[];
   const assignments = (assignmentsResult.data || []) as Assignment[];
   const submissions = (submissionsResult.data || []) as AssignmentSubmission[];
-  const payments = (paymentsResult.data || []) as Payment[];
-  const tutorPayments = (tutorPaymentsResult.data || []) as TutorPayment[];
   const sessionsResult = await supabase.from('sessions').select('id, tutor_id, student_id, date, start_time, end_time, status, topics_covered').order('date', { ascending: true }).order('start_time', { ascending: true }).limit(50);
   if (sessionsResult.error) {
     throw sessionsResult.error;
@@ -89,7 +82,6 @@ async function loadFromSupabase(): Promise<AdminDashboardView | null> {
   // short-lived signed URL so admins can actually open the file (see
   // src/lib/supabase/storage.ts).
   const submissionUrlByPath = await resolveSignedUrls(supabase, 'assignment-submissions', submissions.map((submission) => submission.file_url));
-  const outstanding = payments.filter((item) => item.status !== 'paid').reduce((total, item) => total + Number(item.amount || 0), 0);
   const assignmentTitleById = new Map(assignments.map((assignment) => [assignment.id, assignment.title]));
   const studentNameById = new Map(students.map((student) => [student.id, [student.grade, student.school].filter(Boolean).join(' | ') || student.id]));
   const studentDisplayNameById = new Map(students.map((student) => [student.id, profileById.get(student.profile_id)?.full_name || [student.grade, student.school].filter(Boolean).join(' | ') || student.id]));
@@ -102,7 +94,6 @@ async function loadFromSupabase(): Promise<AdminDashboardView | null> {
       { label: 'Students', value: String(students.length), helper: 'Recent learner records.', tone: 'teal' },
       { label: 'Tutors', value: String(visibleTutors.length), helper: 'Recent tutor records.', tone: 'violet' },
       { label: 'Guardians', value: String(guardians.length), helper: 'Guardian records linked to learner support.', tone: 'amber' },
-      { label: 'Outstanding payments', value: formatCurrency(outstanding), helper: 'Student payments not marked as paid.', tone: 'blue' },
     ],
     students: students.map((student) => ({
       ...student,
@@ -133,14 +124,6 @@ async function loadFromSupabase(): Promise<AdminDashboardView | null> {
       assignment_rubric: assignments.find((assignment) => assignment.id === submission.assignment_id)?.rubric_json || null,
       student_name: studentNameById.get(submission.student_id),
       file_url: (submission.file_url && submissionUrlByPath.get(submission.file_url)) || submission.file_url,
-    })),
-    payments: payments.map((payment) => ({
-      ...payment,
-      student_label: studentNameById.get(payment.student_id),
-    })),
-    tutorPayments: tutorPayments.map((payment) => ({
-      ...payment,
-      tutor_label: tutorNameById.get(payment.tutor_id),
     })),
     ngoPartners,
     sessions: sessions.map((session) => ({

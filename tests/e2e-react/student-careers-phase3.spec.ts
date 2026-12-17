@@ -44,8 +44,8 @@ test('desktop Careers journey supports discovery, detail, pathway and saved care
 
   await page.getByRole('button', { name: /Explore career/ }).first().click();
   await expect(page).toHaveURL(/view=career/);
-  const careerTitle = await page.locator('h2').first().textContent();
   await expect(page.getByRole('button', { name: 'Open My Future Plan' })).toBeVisible();
+  const careerTitle = await page.locator('h2').first().textContent();
   await capture(page, 'desktop-career-detail');
   await page.getByRole('button', { name: /Save career/ }).click();
   await expect(page.getByRole('button', { name: /Saved career/ })).toBeVisible();

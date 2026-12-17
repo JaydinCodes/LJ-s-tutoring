@@ -70,26 +70,40 @@ on conflict (question_type_code) do update set
   source_reference = excluded.source_reference,
   updated_at = now();
 
--- Ensure every already-seeded Term 2 skill (G9.ALG.* and G9.EQN.*) also has a
+-- Ensure every active already-seeded Term 2 skill (G9.ALG.* and G9.EQN.*) also has a
 -- matching review-gated question-type evidence stream.
 insert into public.curriculum_question_types (skill_id, question_type_code, title, description, representation, cognitive_demand, source_reference, review_status)
 select skill.id, skill.skill_code || '-FORM', skill.title || ' question family', coalesce(skill.description, skill.title),
   'symbolic',
-  case when skill.skill_code in ('G9.ALG.EXPAND.BINOMIAL', 'G9.ALG.SQUARE.BINOMIAL', 'G9.ALG.FACTOR.DOTS', 'G9.ALG.FACTOR.TRINOMIAL', 'G9.ALG.FRACTIONS.SIMPLIFY', 'G9.EQN.FRACTIONS', 'G9.EQN.FACTORISED') then 'reasoning'
+  case when skill.skill_code in ('G9.ALG.EXPAND.BINOMIAL', 'G9.ALG.EXPAND.BINOMIAL_SQUARE', 'G9.ALG.FACTOR.DOTS', 'G9.ALG.FACTOR.TRINOMIAL', 'G9.ALG.FRACTIONS.SIMPLIFY', 'G9.EQN.FRACTIONS', 'G9.EQN.FACTORISED') then 'reasoning'
        else 'procedure' end,
   'Project Odysseus Grade 9 Term 2 curriculum foundation; teacher verification required.', 'teacher_review'
 from public.curriculum_skills skill
 where skill.grade = 'Grade 9'
+  and skill.is_active
   and (skill.skill_code like 'G9.ALG.%' or skill.skill_code like 'G9.EQN.%')
 on conflict (question_type_code) do nothing;
 
--- 3. Map the new Term 2 skills into grade9_skill_metadata under CAPS-MATH-G9-2026.
+-- 3. Replace the three softly-retired pilot skills in grade9_skill_metadata with
+--    their canonical active replacements from 20260826123020, and map the four
+--    new Term 2 skills under CAPS-MATH-G9-2026 so every Term 2 skill is active.
+delete from public.grade9_skill_metadata metadata
+using public.curriculum_skills skill, public.curriculum_versions version
+where metadata.curriculum_skill_id = skill.id
+  and metadata.curriculum_version_id = version.id
+  and version.code = 'CAPS-MATH-G9-2026'
+  and metadata.term = 2
+  and skill.skill_code in ('G9.ALG.SUBSTITUTE', 'G9.ALG.SQUARE.BINOMIAL', 'G9.EQN.LINEAR');
+
 insert into public.grade9_skill_metadata (curriculum_skill_id, curriculum_version_id, curriculum_topic_id, term, valid_from, display_order)
 select skill.id, version.id, topic.id, 2::smallint, date '2026-01-01', seed.display_order
 from public.curriculum_versions version
 join public.curriculum_areas area on area.curriculum_version_id = version.id
 join public.curriculum_topics topic on topic.curriculum_area_id = area.id
 join (values
+  ('ALGEBRAIC-EXPRESSIONS', 'G9.ALG.SUBSTITUTION', 3),
+  ('ALGEBRAIC-EXPRESSIONS', 'G9.ALG.EXPAND.BINOMIAL_SQUARE', 7),
+  ('ALGEBRAIC-EQUATIONS', 'G9.EQN.MULTI_STEP', 1),
   ('ALGEBRAIC-EQUATIONS', 'G9.EQN.EXPONENTIAL', 6),
   ('FUNCTIONS-RELATIONSHIPS', 'G9.FUNC.INPUT_OUTPUT', 1),
   ('FUNCTIONS-RELATIONSHIPS', 'G9.FUNC.RULE_FROM_TABLE', 2),
@@ -111,7 +125,7 @@ with links(skill_code, prerequisite_skill_code, strength) as (
     -- Grade 8 bridges -> Algebraic Expressions
     ('G9.ALG.LANGUAGE', 'G8-ALG-LANGUAGE-TERMS', 1.00::numeric),
     ('G9.ALG.LIKE_TERMS', 'G8-ALG-SIMPLIFY-LIKE-TERMS', 1.00::numeric),
-    ('G9.ALG.SUBSTITUTE', 'G8-NUM-INTEGERS-OPERATIONS', 0.90::numeric),
+    ('G9.ALG.SUBSTITUTION', 'G8-NUM-INTEGERS-OPERATIONS', 0.90::numeric),
     ('G9.ALG.DISTRIBUTIVE', 'G8-NUM-INTEGERS-OPERATIONS', 0.85::numeric),
     ('G9.ALG.EXPAND.MONOMIAL', 'G8-EXP-LAWS-SCI', 0.90::numeric),
     -- Term 1 -> Algebraic Expressions
@@ -120,16 +134,16 @@ with links(skill_code, prerequisite_skill_code, strength) as (
     ('G9.ALG.FRACTIONS.SIMPLIFY', 'G9.ALG.FACTOR.DOTS', 0.90::numeric),
     ('G9.ALG.FRACTIONS.SIMPLIFY', 'G9.ALG.FACTOR.TRINOMIAL', 0.90::numeric),
     -- Grade 8 bridges -> Algebraic Equations
-    ('G9.EQN.LINEAR', 'G8-EQ-LINEAR-INVERSES', 1.00::numeric),
+    ('G9.EQN.MULTI_STEP', 'G8-EQ-LINEAR-INVERSES', 1.00::numeric),
     ('G9.EQN.FRACTIONS', 'G8-NUM-FRACTIONS-OPERATIONS', 0.95::numeric),
     -- Term 1 & Term 2 -> Algebraic Equations
     ('G9.EQN.FACTORISED', 'G9.ALG.FACTOR.TRINOMIAL', 0.95::numeric),
-    ('G9.EQN.EXPONENTIAL', 'G9.EQN.LINEAR', 0.90::numeric),
+    ('G9.EQN.EXPONENTIAL', 'G9.EQN.MULTI_STEP', 0.90::numeric),
     ('G9.EQN.EXPONENTIAL', 'G9-EXP-LAWS-EXTENDED', 1.00::numeric),
     ('G9.EQN.EXPONENTIAL', 'G9-EXP-NEGATIVE-SCI', 0.90::numeric),
     -- Grade 8 bridges & Term 1 -> Functions and Relationships
     ('G9.FUNC.INPUT_OUTPUT', 'G8-FUNC-INPUT-OUTPUT', 1.00::numeric),
-    ('G9.FUNC.INPUT_OUTPUT', 'G9.ALG.SUBSTITUTE', 0.90::numeric),
+    ('G9.FUNC.INPUT_OUTPUT', 'G9.ALG.SUBSTITUTION', 0.90::numeric),
     ('G9.FUNC.RULE_FROM_TABLE', 'G9.FUNC.INPUT_OUTPUT', 1.00::numeric),
     ('G9.FUNC.RULE_FROM_TABLE', 'G8-PAT-REPRESENT-RULE', 0.90::numeric),
     ('G9.FUNC.RULE_FROM_TABLE', 'G9-PAT-GENERAL-RULE', 0.90::numeric),
@@ -148,7 +162,7 @@ insert into public.misconceptions (skill_id, code, name, description, diagnostic
 select skill.id, seed.code, seed.name, seed.description, seed.notes, seed.intervention::public.intervention_type
 from public.curriculum_skills skill
 join (values
-  ('G9.ALG.SQUARE.BINOMIAL', 'BINOMIAL_SQUARE_OMITS_MIDDLE_TERM', 'Middle term omitted when squaring a binomial', 'Squares each term separately and writes (a + b)² as a² + b² without the 2ab middle term.', 'Rewrite (a + b)² as (a + b)(a + b) and use an area model.', 'contrasting_examples'),
+  ('G9.ALG.EXPAND.BINOMIAL_SQUARE', 'BINOMIAL_SQUARE_OMITS_MIDDLE_TERM', 'Middle term omitted when squaring a binomial', 'Squares each term separately and writes (a + b)² as a² + b² without the 2ab middle term.', 'Rewrite (a + b)² as (a + b)(a + b) and use an area model.', 'contrasting_examples'),
   ('G9.ALG.FRACTIONS.SIMPLIFY', 'ALGEBRAIC_FRACTION_TERM_CANCELLATION', 'Cancelling addends instead of factors', 'Cancels a single term across a sum or difference in a numerator or denominator without factorising first.', 'Contrast (2x + 4)/2 with a numeric check using x = 3.', 'error_analysis'),
   ('G9.EQN.FRACTIONS', 'EQUATION_FRACTION_PARTIAL_LCD', 'Partial LCD multiplication in fractional equations', 'Multiplies only the fraction terms by the lowest common denominator and leaves integer terms unchanged.', 'Require every term on both sides to be multiplied by the LCD.', 'worked_example'),
   ('G9.EQN.EXPONENTIAL', 'EXPONENTIAL_EQUATION_DIVIDES_BY_BASE', 'Dividing by base in an exponential equation', 'Treats a^x = b as a·x = b and divides by the base instead of expressing both sides with an equal base.', 'Contrast 2^x = 8 with 2x = 8.', 'contrasting_examples'),
@@ -188,17 +202,17 @@ join (values
   -- independent formal forms balanced at 4 samples per critical skill).
   ('G9-T2-ALG-EXPR-MASTERY', 'G9.ALG.LANGUAGE', true, false, false),
   ('G9-T2-ALG-EXPR-MASTERY', 'G9.ALG.LIKE_TERMS', true, false, false),
-  ('G9-T2-ALG-EXPR-MASTERY', 'G9.ALG.SUBSTITUTE', true, false, false),
+  ('G9-T2-ALG-EXPR-MASTERY', 'G9.ALG.SUBSTITUTION', true, false, false),
   ('G9-T2-ALG-EXPR-MASTERY', 'G9.ALG.DISTRIBUTIVE', true, true, false),
   ('G9-T2-ALG-EXPR-MASTERY', 'G9.ALG.EXPAND.MONOMIAL', true, false, false),
   ('G9-T2-ALG-EXPR-MASTERY', 'G9.ALG.EXPAND.BINOMIAL', true, true, true),
-  ('G9-T2-ALG-EXPR-MASTERY', 'G9.ALG.SQUARE.BINOMIAL', true, false, true),
+  ('G9-T2-ALG-EXPR-MASTERY', 'G9.ALG.EXPAND.BINOMIAL_SQUARE', true, false, true),
   ('G9-T2-ALG-EXPR-MASTERY', 'G9.ALG.FACTOR.COMMON', true, true, false),
   ('G9-T2-ALG-EXPR-MASTERY', 'G9.ALG.FACTOR.DOTS', true, true, true),
   ('G9-T2-ALG-EXPR-MASTERY', 'G9.ALG.FACTOR.TRINOMIAL', true, false, true),
   ('G9-T2-ALG-EXPR-MASTERY', 'G9.ALG.FRACTIONS.SIMPLIFY', true, false, true),
   -- Algebraic Equations (6 essential skills; 4 critical skills).
-  ('G9-T2-ALG-EQN-MASTERY', 'G9.EQN.LINEAR', true, true, false),
+  ('G9-T2-ALG-EQN-MASTERY', 'G9.EQN.MULTI_STEP', true, true, false),
   ('G9-T2-ALG-EQN-MASTERY', 'G9.EQN.BRACKETS', true, true, false),
   ('G9-T2-ALG-EQN-MASTERY', 'G9.EQN.FRACTIONS', true, true, true),
   ('G9-T2-ALG-EQN-MASTERY', 'G9.EQN.ZERO_PRODUCT', true, false, false),
