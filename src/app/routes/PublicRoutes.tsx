@@ -2,10 +2,37 @@ import type { FormEvent, ReactNode } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Atom, BookOpen, ChartPie, GraduationCap, TriangleRight, UsersRound } from 'lucide-react';
+import { AboutContent } from './AboutContent';
 import { StructuredData } from '../../components/seo/StructuredData';
 import { GreekDivider } from '../../components/ui/GreekDivider';
-import marketingCss from '../../styles/marketing.css?inline';
+import '../../styles/marketing.css';
+import '../../styles/about.css';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
+
+// Library-mode Vite emits this public-only stylesheet separately. Wait for it
+// before rendering so the page does not flash unstyled content on navigation.
+let publicStylesPromise: Promise<void> | null = null;
+export async function withPublicStyles<T>(route: T): Promise<T> {
+  if (import.meta.env.DEV) return route;
+  if (!publicStylesPromise) {
+    publicStylesPromise = new Promise<void>((resolve, reject) => {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      const version = document.querySelector<HTMLMetaElement>('meta[name="po-release"]')?.content;
+      link.href = '/react-app-dist/PublicRoutes.css' + (version ? `?v=${version}` : '');
+      link.onload = () => resolve();
+      link.onerror = () => {
+        publicStylesPromise = null;
+        link.remove();
+        reject(new Error('Public page stylesheet could not be loaded'));
+      };
+      document.head.appendChild(link);
+    });
+  }
+  await publicStylesPromise;
+  return route;
+}
+
 
 
 const tutors = [
@@ -312,17 +339,7 @@ export function PublicHomeRoute() {
 export function AboutRoute() {
   return (
     <PublicLayout>
-      <section className="bg-slate-950 px-6 py-20 text-white">
-        <div className="mx-auto max-w-4xl">
-          <p className="text-sm font-semibold uppercase tracking-[0.24em] text-brand-gold">About</p>
-          <h1 className="mt-4 text-5xl font-semibold tracking-tight">A tutor who knows where to start.</h1>
-          <p className="mt-6 text-lg leading-8 text-slate-200">
-            Project Odysseus helps Grade 8-12 learners strengthen foundations, prepare for assessments, and approach difficult work with a clearer next step for learner and tutor.
-          </p>
-        </div>
-      </section>
-      <WhyOdysseusSection />
-      <TutorSection />
+      <AboutContent contactEmail={contactEmail} tutors={<TutorSection />} />
     </PublicLayout>
   );
 }
@@ -594,7 +611,6 @@ function PublicLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="po-site min-h-screen text-slate-950">
-      <style>{marketingCss}</style>
       <header className="sticky top-0 z-40 border-b border-brand-navy/10 bg-white/80 shadow-sm shadow-brand-navy/10 backdrop-blur-xl supports-[backdrop-filter]:bg-white/70">
         <nav className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link className="flex min-w-0 items-center gap-2 rounded-lg text-base font-semibold tracking-tight text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-aegean focus-visible:ring-offset-2 sm:gap-3 sm:text-lg" to="/" onClick={closeMenu}>

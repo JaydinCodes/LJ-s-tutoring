@@ -149,10 +149,11 @@ assertGzipSizeIfBuiltPath(reactCss, 'react-app-dist/react-app-<hash>.css', 55_00
 // practice, diagnostic and assessment pages do not pay for the studio styles.
 // Keep strict per-asset caps AND an aggregate deferred cap so splitting CSS
 // cannot silently hide unlimited stylesheet growth.
+const publicCss = path.join(reactAppDistDir, 'PublicRoutes.css');
 const learnerCss = path.join(reactAppDistDir, 'student-learning.css');
 const studioCss = path.join(reactAppDistDir, 'WholeNumbersStudio.css');
 if (fs.existsSync(reactAppDistDir)) {
-  for (const [file, name] of [[learnerCss, 'student-learning.css'], [studioCss, 'WholeNumbersStudio.css']]) {
+  for (const [file, name] of [[learnerCss, 'student-learning.css'], [studioCss, 'WholeNumbersStudio.css'], [publicCss, 'PublicRoutes.css']]) {
     assert(fs.existsSync(file), `${name} is missing from the production build`);
     assert(fs.statSync(file).size > 0, `${name} must contain real stylesheet rules`);
   }
@@ -161,8 +162,12 @@ assertSizeIfBuiltPath(learnerCss, 'student-learning.css', 25_000);
 assertGzipSizeIfBuiltPath(learnerCss, 'student-learning.css', 6_000);
 assertSizeIfBuiltPath(studioCss, 'WholeNumbersStudio.css', 15_000);
 assertGzipSizeIfBuiltPath(studioCss, 'WholeNumbersStudio.css', 5_000);
+// Marketing styles used to be inline in the public JS chunk. Budget the
+// extracted public-only stylesheet separately; the learner caps stay unchanged.
+assertSizeIfBuiltPath(publicCss, 'PublicRoutes.css', 22_000);
+assertGzipSizeIfBuiltPath(publicCss, 'PublicRoutes.css', 6_000);
 const deferredCss = collectFiles(reactAppDistDir, (filePath) => filePath.endsWith('.css'))
-  .filter((filePath) => filePath !== reactCss);
+  .filter((filePath) => filePath !== reactCss && filePath !== publicCss);
 const expectedDeferredCss = new Set([learnerCss, studioCss]);
 assert(deferredCss.every((file) => expectedDeferredCss.has(file)),
   'unexpected deferred CSS asset: ' + deferredCss.filter((file) => !expectedDeferredCss.has(file)).join(', '));

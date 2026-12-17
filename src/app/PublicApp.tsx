@@ -2,11 +2,11 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { routeRedirects } from './routeManifest';
 
-const AboutRoute = lazy(() => import('./routes/PublicRoutes').then((module) => ({ default: module.AboutRoute })));
-const PrivacyRoute = lazy(() => import('./routes/PublicRoutes').then((module) => ({ default: module.PrivacyRoute })));
-const ProgramsRoute = lazy(() => import('./routes/PublicRoutes').then((module) => ({ default: module.ProgramsRoute })));
-const PublicHomeRoute = lazy(() => import('./routes/PublicRoutes').then((module) => ({ default: module.PublicHomeRoute })));
-const TermsRoute = lazy(() => import('./routes/PublicRoutes').then((module) => ({ default: module.TermsRoute })));
+const AboutRoute = lazy(() => import('./routes/PublicRoutes').then((module) => module.withPublicStyles({ default: module.AboutRoute })));
+const PrivacyRoute = lazy(() => import('./routes/PublicRoutes').then((module) => module.withPublicStyles({ default: module.PrivacyRoute })));
+const ProgramsRoute = lazy(() => import('./routes/PublicRoutes').then((module) => module.withPublicStyles({ default: module.ProgramsRoute })));
+const PublicHomeRoute = lazy(() => import('./routes/PublicRoutes').then((module) => module.withPublicStyles({ default: module.PublicHomeRoute })));
+const TermsRoute = lazy(() => import('./routes/PublicRoutes').then((module) => module.withPublicStyles({ default: module.TermsRoute })));
 const NotFoundRoute = lazy(() => import('./routes/NotFoundRoute').then((module) => ({ default: module.NotFoundRoute })));
 
 export function PublicApp() {
