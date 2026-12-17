@@ -137,7 +137,6 @@
 .po-about-future-plan li:nth-child(odd) { border-right: 1px solid var(--about-line); }
 .po-about-future-plan li:nth-child(-n+2) { border-bottom: 1px solid var(--about-line); }
 .po-about-future-plan li svg { width: 28px; height: 28px; color: var(--sea); stroke-width: 1.5; }
-.po-about #tutors { background: var(--about-green); }
 .po-about-action { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 70px); }
 .po-about-action-links a {
   display: flex;
