@@ -120,6 +120,33 @@ test('public tutor bios fit on small screens and the carousel stays put', async 
   await expect(page.getByRole('button', { name: 'Show Jaydin Morrison' })).toHaveAttribute('aria-pressed', 'true');
 });
 
+for (const width of [768, 1440]) {
+  test(`opening a tutor bio keeps other cards at their original height at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+
+    const cards = page.locator('#tutors article:visible');
+    await expect(cards).toHaveCount(5);
+    const card = cards.filter({ has: page.getByRole('heading', { name: 'Nicholas Dreyer' }) });
+    const heights = () => cards.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height));
+    const collapsed = await heights();
+
+    await card.getByRole('button', { name: 'Read tutor bio' }).click();
+    await expect(card.getByText(/Nicholas makes Physics feel less abstract/)).toBeVisible();
+
+    const expanded = await heights();
+    expect(expanded[1]).toBeGreaterThan(collapsed[1]);
+    for (const index of [0, 2, 3, 4]) {
+      expect(expanded[index]).toBeCloseTo(collapsed[index], 0);
+    }
+
+    await card.getByRole('button', { name: 'Hide tutor bio' }).click();
+    await expect(card.getByText(/Nicholas makes Physics feel less abstract/)).toBeHidden();
+    await expect.poll(heights).toEqual(collapsed);
+  });
+}
+
 test('public mobile contact button clears the enquiry form', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');

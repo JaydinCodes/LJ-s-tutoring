@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { ArrowDown, ArrowRight, ArrowUpRight, BookOpen, GraduationCap, MapPin, UsersRound } from 'lucide-react';
 
@@ -57,7 +56,7 @@ function LearningJourney() {
   );
 }
 
-export function AboutContent({ contactEmail, tutors }: { contactEmail: string; tutors: ReactNode }) {
+export function AboutContent({ contactEmail }: { contactEmail: string }) {
   const tutorEnquiry = `mailto:${contactEmail}?subject=${encodeURIComponent('Prospective tutor enquiry')}`;
   const partnershipEnquiry = `mailto:${contactEmail}?subject=${encodeURIComponent('Community partnership enquiry')}`;
 
@@ -141,8 +140,6 @@ export function AboutContent({ contactEmail, tutors }: { contactEmail: string; t
           </div>
         </div>
       </section>
-
-      {tutors}
 
       <section className="po-about-action po-wrap po-about-section" aria-labelledby="about-action">
         <div>
