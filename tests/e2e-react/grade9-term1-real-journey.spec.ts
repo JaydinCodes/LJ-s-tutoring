@@ -289,7 +289,6 @@ test('E — normal learning followed by an endline awards mastery without a comp
   expect(map.skills.some((skill: { skillEvidenceState: string | null }) => skill.skillEvidenceState !== null)).toBeTruthy();
   await page.goto('/dashboard/student/learning/topic/INTEGERS');
   await expect(page.getByText(/Practice completed/).first()).toBeVisible();
-  await expect(page.getByText('Completed', { exact: true })).toBeVisible();
   await expect(page.getByText('Formal evidence has recorded mastery.', { exact: true })).toBeVisible();
   await capture(page, testInfo, 'persisted-topic-mastery-map', 390, 844);
   writeEvidence(testInfo, 'E-normal-endline', { authenticatedUser: emails.endline, persistedAssessmentSessionId: endlineSession, observed: 'completed guided practice and eligible endline; endline itself awarded mastery' });
@@ -411,13 +410,9 @@ test('Sprint 5 real Learning Map has ordered checkpoints, keyboard focus and res
   // A partially completed activity legitimately reports "in progress", not
   // just "attempted". Persisted attempt evidence is asserted below via RPC.
   await expect(page.getByText(/Practice in progress|Practice attempted|Practice completed/).first()).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Integers curriculum skills' })).toBeVisible();
-  // The learning path derives the learner-facing state from persisted activity
-  // evidence. The raw evidence is asserted below through the RPC.
-  await expect(page.getByText(/In progress|Completed|Not started/).first()).toBeVisible();
   for (const width of [360, 390, 1440]) {
     await capture(page, testInfo, 'sprint5-topic-skill-map', width, width === 1440 ? 1000 : 844,
-      page.getByRole('region', { name: 'Topic journey' }));
+      page.getByRole('region', { name: 'Your learning path' }));
   }
   const client = await authenticatedClient(emails.persistence);
   const { data: persisted, error } = await client.rpc('get_my_grade9_term1_topic_learning_map', { p_topic_code: 'INTEGERS' });

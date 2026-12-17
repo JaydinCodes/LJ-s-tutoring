@@ -31,12 +31,9 @@ export function JourneyMap({ journey }: { journey: LearningJourney }) {
   const currentCode = journey.currentTopic?.topicCode ?? journey.primary.topicCode ?? journey.context.selectedTopicCode;
 
   return (
-    <section aria-labelledby="learning-map-heading" className="learning-section">
-      <div className="learning-section-heading"><h2 id="learning-map-heading">Learning journey</h2><span className="learning-muted">Term {term}</span></div>
-      <ol className="learning-journey" aria-label={`Grade 9 Term ${term} topic map`}>
     <section id="learning-path" aria-labelledby="learning-map-heading" className="learning-section">
-      <div className="learning-section-heading"><h2 id="learning-map-heading">Your learning path</h2><span className="learning-muted">Grade 9 Mathematics · Term 1</span></div>
-      <ol className="learning-journey" aria-label="Grade 9 Term 1 topic map">
+      <div className="learning-section-heading"><h2 id="learning-map-heading">Your learning path</h2><span className="learning-muted">Grade 9 Mathematics · Term {term}</span></div>
+      <ol className="learning-journey" aria-label={`Grade 9 Term ${term} topic map`}>
         {journey.topics.map((topic, index) => {
           const isCurrent = topic.topicCode === currentCode;
           const state = topicState(topic, isCurrent);
@@ -103,21 +100,13 @@ export function TopicLearningMap({ map, journey, topic }: { map: TopicLearningMa
         <h3>{subtopic.title}</h3>
         {subtopic.skills.length ? <ol className="learning-topic-journey" aria-label={`${subtopic.title} lessons`}>
         {subtopic.skills.map((skill, index) => {
+          const presentation = learnerSkillPresentation(map.topicCode, skill.skillCode, { title: skill.skillName, description: skill.skillDescription });
+          const lessonRoute = `${topicRoute}?${new URLSearchParams({ lesson: skill.skillCode, subtopic: subtopic.title })}`;
           const practiceLabel = skill.practiceStatus === 'completed' ? 'Practice completed' : skill.practiceStatus === 'in_progress' ? 'Practice in progress' : skill.practiceAttempted ? 'Practice attempted' : skill.lessonAvailable || skill.activityCode ? 'Not started' : 'Not yet available';
           return <li key={skill.skillCode} aria-current={skill.skillCode === currentSkill?.skillCode && subtopic === currentSubtopic ? 'step' : undefined}>
             <span className="learning-topic-step" aria-hidden="true">{skill.practiceStatus === 'completed' ? <Check size={16} /> : index + 1}</span>
-            <div className="learning-topic-skill"><h4>{skill.skillName}</h4><p className="learning-muted">{skill.skillDescription}</p><p className="learning-topic-status">{practiceLabel}{sharedSkills.has(skill.skillCode) ? ' · Shared lesson' : ''}</p></div>
-            <div className="learning-topic-skill-action">{skill.lessonAvailable ? <Link className="learning-text-link" to={`${topicRoute}?${new URLSearchParams({ lesson: skill.skillCode, subtopic: subtopic.title })}`}>{skill.practiceStatus === 'completed' ? 'Review lesson' : 'Start lesson'}<ArrowRight size={16} aria-hidden="true" /></Link> : skill.activityCode ? <Link className="learning-text-link" to={`/dashboard/student/learning/activity/${encodeURIComponent(skill.activityCode)}?${new URLSearchParams({ topic: map.topicCode, skill: skill.skillCode, subtopic: subtopic.title })}`}>Open practice <ArrowRight size={16} aria-hidden="true" /></Link> : <span className="learning-muted">Awaiting content</span>}</div>
-    <ol className="learning-topic-journey" aria-label={`${map.topicName} curriculum skills`}>
-        {map.skills.map((skill, index) => {
-          const presentation = learnerSkillPresentation(map.topicCode, skill.skillCode, { title: skill.skillName, description: skill.skillDescription });
-          const practiceLabel = skill.practiceStatus === 'completed' ? 'Completed' : skill.practiceStatus === 'in_progress' || skill.practiceAttempted ? 'In progress' : 'Not started';
-          const lessonRoute = `${topicRoute}?${new URLSearchParams({ lesson: skill.skillCode })}`;
-          const isCurrent = skill.skillCode === currentSkill?.skillCode;
-          return <li key={skill.skillCode} aria-current={skill.skillCode === currentSkill?.skillCode ? 'step' : undefined}>
-            <span className="learning-topic-step" aria-hidden="true">{skill.practiceStatus === 'completed' ? <Check size={16} /> : index + 1}</span>
-            <div className="learning-topic-skill"><h3>{skill.lessonAvailable ? <Link to={lessonRoute}>{presentation.title}</Link> : presentation.title}</h3><p className="learning-muted">{presentation.description}</p><p className="learning-topic-status">{practiceLabel}</p></div>
-            <div className="learning-topic-skill-action">{isCurrent && skill.lessonAvailable ? <Link className="learning-text-link" to={lessonRoute}>{skill.practiceStatus === 'completed' ? 'Review' : 'Continue'}<ArrowRight size={16} aria-hidden="true" /></Link> : isCurrent && skill.activityCode ? <Link className="learning-text-link" to={`/dashboard/student/learning/activity/${encodeURIComponent(skill.activityCode)}?${new URLSearchParams({ topic: map.topicCode, skill: skill.skillCode })}`}>Continue<ArrowRight size={16} aria-hidden="true" /></Link> : !skill.lessonAvailable && !skill.activityCode ? <span className="learning-muted">Awaiting content</span> : null}</div>
+            <div className="learning-topic-skill"><h4>{skill.lessonAvailable ? <Link to={lessonRoute}>{presentation.title}</Link> : presentation.title}</h4><p className="learning-muted">{presentation.description}</p><p className="learning-topic-status">{practiceLabel}{sharedSkills.has(skill.skillCode) ? ' · Shared lesson' : ''}</p></div>
+            <div className="learning-topic-skill-action">{skill.lessonAvailable ? <Link className="learning-text-link" to={lessonRoute}>{skill.practiceStatus === 'completed' ? 'Review lesson' : 'Start lesson'}<ArrowRight size={16} aria-hidden="true" /></Link> : skill.activityCode ? <Link className="learning-text-link" to={`/dashboard/student/learning/activity/${encodeURIComponent(skill.activityCode)}?${new URLSearchParams({ topic: map.topicCode, skill: skill.skillCode, subtopic: subtopic.title })}`}>Open practice <ArrowRight size={16} aria-hidden="true" /></Link> : <span className="learning-muted">Awaiting content</span>}</div>
           </li>;
         })}
         </ol> : <p className="learning-muted learning-subtopic-empty">A separate lesson for this subtopic is not available yet. Related ideas may appear in another lesson in this topic.</p>}

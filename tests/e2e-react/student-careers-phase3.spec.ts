@@ -45,7 +45,6 @@ test('desktop Careers journey supports discovery, detail, pathway and saved care
   await page.getByRole('button', { name: /Explore career/ }).first().click();
   await expect(page).toHaveURL(/view=career/);
   await expect(page.getByRole('button', { name: 'Open My Future Plan' })).toBeVisible();
-  const careerTitle = await page.locator('h2').first().textContent();
   // The address bar can change before React replaces the compass results.
   const careerTitle = await page.getByRole('heading', { level: 2 }).first().innerText();
   expect(careerTitle.trim()).not.toBe('');

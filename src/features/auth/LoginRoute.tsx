@@ -46,7 +46,6 @@ export function LoginRoute() {
     try {
       const result = await signInWithPassword(email.trim(), password);
       await auth.refresh();
-      void navigate(requestedPath || getDashboardPath(result.profile?.role), { replace: true });
       await navigate(requestedPath || getDashboardPath(result.profile?.role), { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not sign in.');

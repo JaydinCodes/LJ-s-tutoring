@@ -26,7 +26,6 @@ export function StudentAssessmentIntroductionRoute() {
     if (!assessment || start.isPending) return;
     try {
       const sessionId = await start.mutateAsync({ definitionId: assessment.definitionId, idempotencyKey: crypto.randomUUID() });
-      void navigate(`/dashboard/student/learning/assessment/session/${encodeURIComponent(sessionId)}`, { replace: true });
       await navigate(`/dashboard/student/learning/assessment/session/${encodeURIComponent(sessionId)}`, { replace: true });
     } catch { /* The mutation error remains visible on this screen. */ }
   }

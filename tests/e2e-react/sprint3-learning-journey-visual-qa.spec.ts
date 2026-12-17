@@ -402,7 +402,7 @@ test('topic subtopics organise published lessons and preserve lesson navigation'
   await expect(page.getByText('Subtopic: Addition and subtraction')).toBeVisible();
   await page.getByRole('link', { name: /Next: Integer powers and roots/ }).click();
   await expect(page.getByRole('heading', { name: 'Integer powers', exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'See worked example', exact: true }).click();
+  await page.getByRole('link', { name: 'See examples', exact: true }).click();
   await expect(page.getByRole('list', { name: 'Worked example reasoning' }).getByRole('listitem')).toHaveCount(3);
   await expect(page.getByRole('link', { name: /Previous: Integer operations/ })).toBeVisible();
   await page.goto(`/dashboard/student/learning/topic/${topicCode}`);
@@ -410,11 +410,11 @@ test('topic subtopics organise published lessons and preserve lesson navigation'
   await expect(sharedSubtopic.getByText('Not started · Shared lesson')).toBeVisible();
   await sharedSubtopic.getByRole('link', { name: 'Start lesson', exact: true }).click();
   await expect(page.getByText('Subtopic: Multiplication and division')).toBeVisible();
-  await page.getByRole('link', { name: 'See worked example', exact: true }).click();
-  await page.getByRole('link', { name: 'Try it yourself', exact: true }).click();
+  await page.getByRole('link', { name: 'See examples', exact: true }).click();
+  await page.getByRole('link', { name: 'Move up a level', exact: true }).click();
   await page.getByRole('radio', { name: '−4', exact: true }).check();
   await page.getByRole('button', { name: 'Check answer', exact: true }).click();
-  await page.getByRole('link', { name: 'Review worked example', exact: true }).click();
+  await page.getByRole('link', { name: 'Review examples', exact: true }).click();
   await expect(page.getByText('Subtopic: Multiplication and division')).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
@@ -440,7 +440,7 @@ test('topic lesson loop connects the idea, worked example, practice and saved jo
   await expect(page.getByRole('heading', { name: 'Activity complete', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Return to topic', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Your learning path', exact: true })).toBeVisible();
-  await expect(page.getByText('Completed', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Practice completed/).first()).toBeVisible();
 });
 
 test('Number Families lesson explorer is usable by keyboard and remains readable on desktop and mobile', async ({ page }, testInfo) => {

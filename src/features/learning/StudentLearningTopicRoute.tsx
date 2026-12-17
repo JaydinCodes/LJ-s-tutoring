@@ -128,7 +128,8 @@ export function StudentLearningTopicRoute() {
   if (lesson) {
     const lessonIndex = topic.skills.findIndex((skill) => skill.skillCode === lesson.skillCode);
     const skillVideos = (videosQuery.data ?? []).filter((video) => video.skillCode === lesson.skillCode);
-    const exampleSteps = workedExampleSteps(lesson.content?.workedExample ?? '');
+    const authoredExample = lesson.content?.workedExample ?? '';
+    const exampleSteps = /\n\s*\d+[.)]\s/.test(authoredExample) ? workedExampleSteps(authoredExample) : [];
     const lessonGroups = groupTopicSkills(topicCode, topic.skills);
     const matchesLesson = (group: (typeof lessonGroups)[number]) => group.skills.some((skill) => skill.skillCode === lesson.skillCode);
     const lessonGroup = lessonGroups.find((group) => group.title === searchParams.get('subtopic') && matchesLesson(group)) ?? lessonGroups.find(matchesLesson);
@@ -156,8 +157,7 @@ export function StudentLearningTopicRoute() {
     const studioLesson = isWholeNumbersStudioLesson(lesson.skillCode);
     const discovery = searchParams.get('discovery');
 
-    return <PageShell title={lesson.skillName} subtitle={`${map.topicName} · Lesson ${availableIndex >= 0 ? availableIndex + 1 : lessonIndex + 1} of ${availableIndex >= 0 ? availableLessons.length : topic.skills.length}`} section="student">
-    return <PageShell title={presentation?.learnerTitle ?? lesson.skillName} subtitle={`${map.topicName} · Lesson ${lessonIndex + 1} of ${topic.skills.length}`} section="student">
+    return <PageShell title={presentation?.learnerTitle ?? lesson.skillName} subtitle={`${map.topicName} · Lesson ${availableIndex >= 0 ? availableIndex + 1 : lessonIndex + 1} of ${availableIndex >= 0 ? availableLessons.length : topic.skills.length}`} section="student">
       <div className="learning-overview learning-lesson">
         <Link className="learning-text-link" to={topicRoute}><ArrowLeft size={16} aria-hidden="true" /> {map.topicName}</Link>
         {lessonGroup && lessonGroup.title !== 'Lessons' ? <p className="learning-muted">Subtopic: {lessonGroup.title}</p> : null}
@@ -171,7 +171,7 @@ export function StudentLearningTopicRoute() {
               {presentation?.hook ? <aside className="learning-lesson-hook"><h3>{presentation.hook.title}</h3><p>{presentation.hook.body}</p></aside> : null}
               {presentation?.idea ? <><h3 className="learning-idea-heading">{presentation.idea.title}</h3><p className="learning-lesson-copy">{presentation.idea.body}</p><ConceptSteps items={presentation.conceptSteps} />{lesson.skillCode === 'G9-NUM-REAL-IRRATIONAL' ? <NumberFamiliesExplorer /> : <NumberSetHierarchy items={presentation.numberHierarchy} />}</> : <p className="learning-lesson-copy">{formatLearnerMath(lesson.content.explanation)}</p>}
             </> : <>
-              {presentation?.examples?.length ? <WorkedExamples activeIndex={activeExampleIndex} exampleRoute={exampleRoute} examples={presentation.examples} skillCode={lesson.skillCode} /> : <div className="learning-worked-example"><p>{formatLearnerMath(lesson.content.workedExample)}</p></div>}
+              {presentation?.examples?.length ? <WorkedExamples activeIndex={activeExampleIndex} exampleRoute={exampleRoute} examples={presentation.examples} skillCode={lesson.skillCode} /> : <div className="learning-worked-example">{exampleSteps.length ? <ol aria-label="Worked example reasoning">{exampleSteps.map((exampleStep, index) => <li key={index}>{formatLearnerMath(exampleStep)}</li>)}</ol> : <p>{formatLearnerMath(lesson.content.workedExample)}</p>}</div>}
               {lesson.content.commonMisconception ? <aside className="learning-useful-check"><h3>A useful check</h3><p>{lesson.content.commonMisconception}</p></aside> : null}
             </>}
           </section>

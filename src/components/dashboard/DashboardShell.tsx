@@ -22,8 +22,6 @@ import {
   ScrollText,
   Settings,
   ShieldCheck,
-  PanelLeftClose,
-  PanelLeftOpen,
   Sparkles,
   Target,
   TrendingUp,
@@ -242,10 +240,6 @@ export function DashboardShell({ title, subtitle, section, children, identity }:
     }
   });
   const collapsed = section === 'admin' && adminSidebarCollapsed;
-  const sidebarColumns = {
-    admin: collapsed ? 'lg:grid-cols-[4.25rem_minmax(0,1fr)]' : 'lg:grid-cols-[13.75rem_minmax(0,1fr)]',
-    student: 'lg:grid-cols-[13.5rem_minmax(0,1fr)]',
-  };
   const groups = navigation[section];
   const navItems = useMemo(() => flattenNavigation(groups), [groups]);
   const homeHref = getSectionHome(section);
@@ -263,6 +257,10 @@ export function DashboardShell({ title, subtitle, section, children, identity }:
     }
   });
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
+  const sidebarColumns = {
+    admin: collapsed ? 'lg:grid-cols-[4.25rem_minmax(0,1fr)]' : 'lg:grid-cols-[13.75rem_minmax(0,1fr)]',
+    student: sidebarCollapsed ? 'lg:grid-cols-[0px_minmax(0,1fr)]' : 'lg:grid-cols-[13.5rem_minmax(0,1fr)]',
+  };
 
   const toggleSidebar = () => {
     setSidebarCollapsed((collapsed) => {
@@ -287,10 +285,8 @@ export function DashboardShell({ title, subtitle, section, children, identity }:
 
   return (
     <div className={`academy-app-bg overflow-x-clip ${section === 'student' ? 'student-parchment-bg' : ''}`}>
-      <div className={`mx-auto grid min-h-screen w-full max-w-[1720px] grid-cols-1 ${section === 'admin' || section === 'student' ? sidebarColumns[section] : 'lg:grid-cols-[16.5rem_minmax(0,1fr)]'}`} data-modal-background>
-        <DesktopSidebar groups={groups} homeHref={homeHref} role={section} onSignOut={() => void handleSignOut()} signingOut={isSigningOut} collapsed={collapsed} onToggle={section === 'admin' ? toggleAdminSidebar : undefined} />
-      <div className={`mx-auto grid min-h-screen w-full max-w-[1720px] grid-cols-1 transition-[grid-template-columns] duration-200 motion-reduce:transition-none ${section === 'student' ? (sidebarCollapsed ? 'lg:grid-cols-[0px_minmax(0,1fr)]' : 'lg:grid-cols-[13.5rem_minmax(0,1fr)]') : 'lg:grid-cols-[16.5rem_minmax(0,1fr)]'}`} data-modal-background>
-        <DesktopSidebar collapsed={section === 'student' && sidebarCollapsed} groups={groups} homeHref={homeHref} role={section} onSignOut={() => void handleSignOut()} signingOut={isSigningOut} />
+      <div className={`mx-auto grid min-h-screen w-full max-w-[1720px] grid-cols-1 transition-[grid-template-columns] duration-200 motion-reduce:transition-none ${section === 'admin' || section === 'student' ? sidebarColumns[section] : 'lg:grid-cols-[16.5rem_minmax(0,1fr)]'}`} data-modal-background>
+        <DesktopSidebar groups={groups} homeHref={homeHref} role={section} onSignOut={() => void handleSignOut()} signingOut={isSigningOut} collapsed={collapsed || (section === 'student' && sidebarCollapsed)} onToggle={section === 'admin' ? toggleAdminSidebar : undefined} />
         <main className={`min-w-0 px-4 pb-[calc(6.75rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))] sm:px-6 lg:pb-8 lg:pt-5 ${section === 'student' ? 'lg:px-9 xl:px-12' : 'lg:px-7 xl:px-9'}`}>
           <DashboardHeader
             title={displayTitle}
@@ -305,7 +301,6 @@ export function DashboardShell({ title, subtitle, section, children, identity }:
                   ? <AdminGlobalSearchControl />
                   : undefined
             }
-            notificationControl={section === 'student' ? <StudentNotificationControl /> : undefined}
             mobileNavigationOpen={mobileNavigationOpen}
             sidebarCollapsed={sidebarCollapsed}
             onOpenMobileNavigation={() => setMobileNavigationOpen(true)}
@@ -357,11 +352,6 @@ function DashboardHeader({
   onToggleSidebar?: () => void;
 }) {
   return (
-    <header className="flex min-w-0 items-start justify-between gap-4 border-b border-slate-200/80 pb-3.5 dark:border-white/10">
-      <div className="min-w-0">
-        <p className={`text-[0.7rem] font-bold uppercase tracking-[0.2em] text-academy-aegean dark:text-academy-gold ${section === 'student' || section === 'admin' ? 'lg:hidden' : ''}`}>Project Odysseus</p>
-        <h1 className={`mt-0.5 break-words font-display font-semibold leading-tight text-academy-navy dark:text-academy-parchment ${section === 'student' ? 'text-[clamp(1.8rem,4vw,3.3rem)]' : 'text-[clamp(1.65rem,2.6vw,2.25rem)]'}`}>{title}</h1>
-        <p className={`mt-1 text-sm leading-5 text-academy-muted ${section === 'student' ? 'max-w-5xl line-clamp-3 sm:line-clamp-2 lg:line-clamp-1' : 'max-w-3xl'}`}>{subtitle}</p>
     <header className="flex min-w-0 items-start justify-between gap-4 border-b border-slate-200/80 pb-4 dark:border-white/10">
       <div className="flex min-w-0 items-start gap-2 sm:gap-3">
         {section === 'student' ? <>
@@ -373,7 +363,7 @@ function DashboardHeader({
           </button>
         </> : null}
         <div className="min-w-0">
-        <p className={`text-[0.7rem] font-bold uppercase tracking-[0.2em] text-academy-aegean dark:text-academy-gold ${section === 'student' ? 'lg:hidden' : ''}`}>Project Odysseus</p>
+        <p className={`text-[0.7rem] font-bold uppercase tracking-[0.2em] text-academy-aegean dark:text-academy-gold ${section === 'student' || section === 'admin' ? 'lg:hidden' : ''}`}>Project Odysseus</p>
         <h1 className={`mt-1 break-words font-display font-semibold leading-tight text-academy-navy dark:text-academy-parchment ${section === 'student' ? 'text-[clamp(1.8rem,4vw,3.3rem)]' : 'text-[clamp(1.8rem,3vw,2.65rem)]'}`}>{title}</h1>
         <p className={`mt-2 text-sm leading-6 text-academy-muted ${section === 'student' ? 'max-w-5xl line-clamp-3 sm:line-clamp-2 lg:line-clamp-1' : 'max-w-3xl'}`}>{subtitle}</p>
         </div>
@@ -432,7 +422,6 @@ function DesktopSidebar({
   role,
   onSignOut,
   signingOut,
-  collapsed,
   onToggle,
 }: {
   collapsed: boolean;
@@ -441,18 +430,14 @@ function DesktopSidebar({
   role: DashboardSection;
   onSignOut: () => void;
   signingOut: boolean;
-  collapsed: boolean;
   onToggle?: () => void;
 }) {
+  const hidden = role === 'student' && collapsed;
   return (
-    <aside className="sticky top-0 hidden h-screen min-h-0 bg-academy-navy text-white [color-scheme:dark] lg:flex lg:flex-col" data-lenis-prevent data-testid={`${role}-desktop-sidebar`}>
-      <NavLink aria-label={collapsed ? 'Odysseus admin home' : undefined} className={`shrink-0 border-b border-white/10 ${role === 'student' ? 'flex flex-col items-center gap-2 px-4 py-6 text-center' : 'flex items-center gap-3 px-5 py-5'} ${role === 'admin' ? '!gap-2 !px-3 !py-3' : ''} ${collapsed ? 'justify-center' : ''}`} to={homeHref}>
+    <aside aria-hidden={hidden || undefined} className={`sticky top-0 hidden h-screen min-h-0 min-w-0 overflow-hidden bg-academy-navy text-white [color-scheme:dark] transition-opacity duration-200 motion-reduce:transition-none lg:flex lg:flex-col ${hidden ? 'pointer-events-none opacity-0' : 'opacity-100'}`} data-lenis-prevent data-testid={`${role}-desktop-sidebar`}>
+      <NavLink aria-label={role === 'admin' && collapsed ? 'Odysseus admin home' : undefined} tabIndex={hidden ? -1 : undefined} className={`shrink-0 border-b border-white/10 ${role === 'student' ? 'flex flex-col items-center gap-2 px-4 py-6 text-center' : 'flex items-center gap-3 px-5 py-5'} ${role === 'admin' ? '!gap-2 !px-3 !py-3' : ''} ${collapsed ? 'justify-center' : ''}`} to={homeHref}>
         <img className={role === 'student' ? 'h-28 w-32 scale-110 object-contain' : role === 'admin' ? 'h-10 w-10 object-contain' : 'h-12 w-12 object-contain'} src="/images/project-odysseus-logo-transparent.png" alt="" />
         <span className={collapsed ? 'sr-only' : 'min-w-0'}>
-    <aside aria-hidden={collapsed || undefined} className={`sticky top-0 hidden h-screen min-h-0 min-w-0 overflow-hidden bg-academy-navy text-white transition-opacity duration-200 motion-reduce:transition-none lg:flex lg:flex-col ${collapsed ? 'pointer-events-none opacity-0' : 'opacity-100'}`} data-testid={`${role}-desktop-sidebar`}>
-      <NavLink className={`shrink-0 border-b border-white/10 ${role === 'student' ? 'flex flex-col items-center gap-2 px-4 py-6 text-center' : 'flex items-center gap-3 px-5 py-5'}`} tabIndex={collapsed ? -1 : undefined} to={homeHref}>
-        <img className={role === 'student' ? 'h-28 w-32 scale-110 object-contain' : 'h-12 w-12 object-contain'} src="/images/project-odysseus-logo-transparent.png" alt="" />
-        <span className="min-w-0">
           {role === 'student' ? null : <span className="block font-display text-xl font-semibold text-white">Odysseus</span>}
           <span className={`block font-semibold uppercase text-academy-gold ${role === 'student' ? 'rounded-lg border border-academy-gold/70 px-4 py-1 text-[0.62rem] tracking-[0.18em]' : 'text-[0.65rem] tracking-[0.16em]'}`}>{role} portal</span>
         </span>
@@ -463,8 +448,7 @@ function DesktopSidebar({
           {collapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <><PanelLeftClose size={18} aria-hidden="true" /> Collapse sidebar</>}
         </button>
       ) : null}
-      <nav aria-label={`${role} dashboard`} className={`sidebar-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 ${role === 'admin' ? 'py-2.5' : 'py-4'}`} data-lenis-prevent data-testid={`${role}-desktop-navigation`}>
-      <nav aria-label={`${role} dashboard`} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 [scrollbar-gutter:stable]" data-testid={`${role}-desktop-navigation`} id={`${role}-desktop-navigation`}>
+      <nav aria-label={`${role} dashboard`} className={`sidebar-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 ${role === 'admin' ? 'py-2.5' : 'py-4'}`} data-lenis-prevent data-testid={`${role}-desktop-navigation`} id={`${role}-desktop-navigation`}>
         {groups.map((group) => (
           <div className={role === 'admin' ? 'mb-3 border-b border-white/[0.06] pb-2.5 last:mb-0 last:border-b-0 last:pb-0' : 'mb-5 last:mb-0'} key={group.label}>
             <p className={collapsed ? 'sr-only' : 'mb-1 px-2.5 text-[0.62rem] font-bold uppercase tracking-[0.16em] text-slate-400/90'}>{group.label}</p>
@@ -477,7 +461,7 @@ function DesktopSidebar({
                     title={collapsed ? item.label : undefined}
                     className={({ isActive }) => `flex items-center gap-2.5 rounded-lg font-medium transition-all ${role === 'admin' ? 'min-h-8 text-[0.8125rem]' : 'min-h-11 text-sm font-semibold'} ${collapsed ? 'justify-center' : 'px-2.5'} ${isActive ? 'bg-white/[0.14] font-semibold text-white shadow-sm ring-1 ring-white/15 border-l-2 border-academy-gold' : 'text-slate-300 hover:bg-white/[0.07] hover:text-white'}`}
                     end={item.to === homeHref}
-                    tabIndex={collapsed ? -1 : undefined}
+                    tabIndex={hidden ? -1 : undefined}
                     to={item.to}
                   >
                     {({ isActive }) => <>
@@ -493,8 +477,7 @@ function DesktopSidebar({
         ))}
       </nav>
       <div className="shrink-0 border-t border-white/10 p-3">
-        <button title={collapsed ? 'Sign out' : undefined} className={`flex min-h-11 w-full items-center gap-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-white/[0.07] hover:text-white ${collapsed ? 'justify-center' : 'px-3'}`} disabled={signingOut} onClick={onSignOut} type="button">
-        <button className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-slate-300 hover:bg-white/[0.07] hover:text-white" disabled={signingOut} onClick={onSignOut} tabIndex={collapsed ? -1 : undefined} type="button">
+        <button title={collapsed ? 'Sign out' : undefined} className={`flex min-h-11 w-full items-center gap-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-white/[0.07] hover:text-white ${collapsed ? 'justify-center' : 'px-3'}`} disabled={signingOut} onClick={onSignOut} tabIndex={hidden ? -1 : undefined} type="button">
           <LogOut className="h-[1.1rem] w-[1.1rem]" aria-hidden="true" />
           <span className={collapsed ? 'sr-only' : undefined}>{signingOut ? 'Signing out...' : 'Sign out'}</span>
         </button>

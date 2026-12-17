@@ -339,7 +339,7 @@ export function PublicHomeRoute() {
 export function AboutRoute() {
   return (
     <PublicLayout>
-      <AboutContent contactEmail={contactEmail} tutors={<TutorSection />} />
+      <AboutContent contactEmail={contactEmail} />
     </PublicLayout>
   );
 }
@@ -792,7 +792,7 @@ function TutorSection() {
         </div>
 
         {/* Tablet + desktop grid */}
-        <div className="mt-10 hidden gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 hidden items-start gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-3">
           {tutors.map((tutor) => (
             <TutorCard key={tutor.name} tutor={tutor} />
           ))}

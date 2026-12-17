@@ -1,8 +1,6 @@
 import { ArrowRight, Check, ChevronDown, ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Link } from 'react-router-dom';
-
 import { ErrorState, PageShell } from '../../components/dashboard/DashboardDesignSystem';
 import type { AvailableLearningAssessment, AvailableLearningDiagnostic, DueRetentionStep, LearnerVideoResource, LearningJourney } from './studentLearningRepository';
 import { JourneyMap } from './LearningMap';
@@ -17,17 +15,6 @@ import {
 } from './studentLearningQueries';
 import './student-learning.css';
 
-function parseTermParam(value: string | null): number {
-  const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed >= 1 && parsed <= 4 ? parsed : 1;
-}
-
-export function StudentLearningRoute() {
-  const [progressOpen, setProgressOpen] = useState(false);
-  const [searchParams, setSearchParams] = useSearchParams();
-  const requestedTerm = parseTermParam(searchParams.get('term'));
-  const diagnosticsQuery =
-    useAvailableLearningDiagnostics();
 type UpcomingAction =
   | { kind: 'foundation'; id: string; skillCode: string; returnTopic: string; videos: LearnerVideoResource[] }
   | { kind: 'assessment'; id: string; assessment: AvailableLearningAssessment }
@@ -42,8 +29,15 @@ function primaryActionLabel(action: LearningJourney['primary']['action']) {
   return 'Continue learning';
 }
 
+function parseTermParam(value: string | null): number {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= 1 && parsed <= 4 ? parsed : 1;
+}
+
 export function StudentLearningRoute() {
   const [showAllActions, setShowAllActions] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTerm = parseTermParam(searchParams.get('term'));
   const diagnosticsQuery = useAvailableLearningDiagnostics();
   const retentionQuery = useDueRetentionStep();
   const masteryQuery = useLearnerMasterySummary();
@@ -61,7 +55,6 @@ export function StudentLearningRoute() {
         subtitle={pageSubtitle}
         section="student"
       >
-      <PageShell title="Learning" subtitle="Grade 9 Mathematics · Term 1" section="student">
         <div className="learning-overview" role="status" aria-busy="true">
           <span className="sr-only">Loading your learning...</span>
           <div className="learning-placeholder" aria-hidden="true" />
@@ -78,7 +71,6 @@ export function StudentLearningRoute() {
         subtitle={pageSubtitle}
         section="student"
       >
-      <PageShell title="Learning" subtitle="Grade 9 Mathematics · Term 1" section="student">
         <ErrorState
           title="Learning could not be loaded"
           description="Check your connection and try again."
@@ -91,22 +83,10 @@ export function StudentLearningRoute() {
     );
   }
 
-  const diagnostics = diagnosticsQuery.data ?? [];
-  const mastery = masteryQuery.data ?? [];
-  const allCatalogue = catalogueQuery.data ?? [];
-  const catalogue = allCatalogue.filter((topic) => (topic.term == null || topic.term === activeTerm)
+  const journey = journeyQuery.data;
+  const catalogue = (catalogueQuery.data ?? []).filter((topic) => (topic.term == null || topic.term === activeTerm)
     && topic.skills.some((skill) => skill.hasExplanation || skill.activityCode));
-  const foundationVideos = (videosQuery.data ?? []).filter((video) => video.skillCode.startsWith('G8-'));
-  const journey = journeyQuery.data;
   const availableTerms = journey?.availableTerms?.length ? journey.availableTerms : [activeTerm];
-  // This supporting query renders an optional retrieval link only. The
-  // journey RPC remains the single source for the dominant action and its
-  // precedence when work is resumable.
-  const dueRetention = retentionQuery.data;
-  const masteredTopicCount = journey?.topics.filter((topic) => topic.status === 'mastered').length ?? 0;
-  const currentTopicCode = journey?.currentTopic?.topicCode ?? journey?.primary.topicCode ?? journey?.context.selectedTopicCode;
-  const journey = journeyQuery.data;
-  const catalogue = catalogueQuery.data ?? [];
   const primary = journey?.primary;
   const currentTopicCode = journey?.currentTopic?.topicCode ?? primary?.topicCode ?? journey?.context.selectedTopicCode;
   const currentTopic = journey?.topics.find((topic) => topic.topicCode === currentTopicCode);
@@ -119,16 +99,12 @@ export function StudentLearningRoute() {
   const mastery = masteryQuery.data ?? [];
   const demonstratedSkillCount = mastery.filter((skill) => skill.state === 'secure' || skill.state === 'retained').length;
   const hasNextAction = primary && !(primary.action === 'explore_topic' && primary.route === '/dashboard/student/learning');
-  const assessments = (assessmentsQuery.data ?? []).filter((assessment) =>
-    (assessment.term == null || assessment.term === activeTerm)
-    && primary?.route !== `/dashboard/student/learning/assessment/${encodeURIComponent(assessment.definitionId)}`);
-  const otherDiagnostics = diagnostics.filter((diagnostic) => primary?.route !== `/dashboard/student/learning/diagnostic/${encodeURIComponent(diagnostic.code)}`);
 
   const prerequisite = journey?.prerequisiteRecommendation ?? null;
   const bridgeReturnTopic = journey?.context.originTopicCode || journey?.context.selectedTopicCode || journey?.currentTopic?.topicCode || primary?.topicCode || '';
   const foundationVideos = (videosQuery.data ?? []).filter((video) => video.skillCode.startsWith('G8-'));
   const prerequisiteVideos = prerequisite ? foundationVideos.filter((video) => video.skillCode === prerequisite.skillCode) : [];
-  const assessments = (assessmentsQuery.data ?? []).filter((assessment) => primary?.route !== `/dashboard/student/learning/assessment/${encodeURIComponent(assessment.definitionId)}`);
+  const assessments = (assessmentsQuery.data ?? []).filter((assessment) => (assessment.term == null || assessment.term === activeTerm) && primary?.route !== `/dashboard/student/learning/assessment/${encodeURIComponent(assessment.definitionId)}`);
   const diagnostics = (diagnosticsQuery.data ?? []).filter((diagnostic) => primary?.route !== `/dashboard/student/learning/diagnostic/${encodeURIComponent(diagnostic.code)}`);
   const dueRetention = retentionQuery.data;
   const optionalReview = dueRetention && primary?.action !== 'retention_review';
@@ -171,9 +147,6 @@ export function StudentLearningRoute() {
             ))}
           </nav>
         ) : null}
-        <section className="learning-continue" aria-label="Continue learning">
-    <PageShell title="Learning" subtitle="Grade 9 Mathematics · Term 1" section="student">
-      <div className="learning-overview">
         <section className="learning-continue" aria-labelledby="continue-learning-heading">
           <div className="learning-next">
             <p className="learning-eyebrow">Continue learning</p>

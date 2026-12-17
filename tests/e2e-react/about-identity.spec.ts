@@ -28,7 +28,8 @@ for (const width of [320, 768, 1440]) {
     await expect(cta.getByRole('link', { name: /Parents & guardians/ })).toHaveAttribute('href', '/#enquiry');
     await expect(cta.getByRole('link', { name: /Prospective tutors/ })).toHaveAttribute('href', /^mailto:.*subject=Prospective%20tutor/);
     await expect(cta.getByRole('link', { name: /Community partners/ })).toHaveAttribute('href', /^mailto:.*subject=Community%20partnership/);
-    await expect(page.getByRole('heading', { name: 'Meet your tutors' })).toBeVisible();
+    await expect(page.locator('#tutors')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Meet your tutors' })).toHaveCount(0);
 
     const heroImage = page.getByRole('img', { name: 'A teacher guiding a learner through written work' });
     await expect(heroImage).toBeVisible();
@@ -37,13 +38,7 @@ for (const width of [320, 768, 1440]) {
     const overflow = await page.locator('.po-about').evaluate((element) =>
       [element, ...element.querySelectorAll(':scope > section')].filter((section) => section.scrollWidth > section.clientWidth + 1).map((section) => section.className));
     expect(overflow).toEqual([]);
-    // Scroll the existing lazy-loaded portraits into view before capturing the
-    // page; reset the sticky header to the top of the screenshot.
-    const portraits = page.locator('#tutors article:visible img');
-    for (const portrait of await portraits.all()) {
-      await portrait.scrollIntoViewIfNeeded();
-      await expect.poll(() => portrait.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
-    }
+    // Reset the sticky header to the top of the screenshot.
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: testInfo.outputPath(`about-${width}.png`), fullPage: true });
 

@@ -6,9 +6,8 @@ import { EmptyState, ErrorState, PageShell } from '../../components/dashboard/Da
 import { LessonSteps } from './LearningMap';
 import { getConfidenceFeedback, getMisconceptionExplanation, type MisconceptionDetail } from './misconceptionExplanations';
 import { QuestionResponseInput } from './QuestionResponseInput';
-import { isGrade9Term1TopicCode, type LearnerConfidence } from './studentLearningRepository';
 import { formatLearnerMath } from './studentLearningPresentation';
-import { type LearnerConfidence } from './studentLearningRepository';
+import { isGrade9Term1TopicCode, type LearnerConfidence } from './studentLearningRepository';
 import { useActivityProgress, useCompleteLearningActivityMutation, useGrade9LearningTopic, useGrade9Term1LearningJourney, useGrade9Term1TopicLearningMap, useLearnerActivity, useLearnerQuestion, useSubmitLearningAttemptMutation } from './studentLearningQueries';
 import './student-learning.css';
 
