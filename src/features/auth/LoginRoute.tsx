@@ -1,7 +1,9 @@
 import type { FormEvent } from 'react';
-import { useEffect, useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Card } from '../../components/ui/Card';
+import { useState } from 'react';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Button } from '../../components/ui/Button';
+import { AccountShell } from './AccountShell';
+import { PasswordField } from './PasswordField';
 import { FormField, TextInput } from '../../components/ui/FormField';
 import { useAuth } from './AuthProvider';
 import { getDashboardPath, sendMagicLink, signInWithPassword, signOut, updateRecoveredPassword } from './authService';
@@ -13,7 +15,8 @@ export function LoginRoute() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<'password' | 'link' | 'recovery' | 'signout' | null>(null);
+  const busy = pending !== null;
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [recoveryPassword, setRecoveryPassword] = useState('');
@@ -32,11 +35,10 @@ export function LoginRoute() {
     auth.operationalAccess === 'blocked'
   );
 
-  useEffect(() => {
-    if (auth.profile && !isOperationalBlocked && !isRecoveryFlow) {
-      void navigate(getPostLoginPath(auth.profile.role, requestedPath), { replace: true });
-    }
-  }, [auth.profile, isOperationalBlocked, isRecoveryFlow, navigate, requestedPath]);
+  const invitedRole = auth.status === 'missing_profile' ? auth.session?.user.app_metadata?.onboarding_role : null;
+  if (!isRecoveryFlow && (invitedRole === 'student' || invitedRole === 'tutor')) {
+    return <Navigate to={`/onboarding/${invitedRole}`} replace />;
+  }
 
   if (auth.profile && !isOperationalBlocked && !isRecoveryFlow) {
     return <Navigate to={getPostLoginPath(auth.profile.role, requestedPath)} replace />;
@@ -44,22 +46,22 @@ export function LoginRoute() {
 
   async function submitPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusy(true);
+    if (busy) return;
+    setPending('password');
     setMessage(null);
     setError(null);
     try {
-      const result = await signInWithPassword(email.trim(), password);
+      await signInWithPassword(email.trim(), password);
       await auth.refresh();
-      await navigate(getPostLoginPath(result.profile?.role, requestedPath), { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not sign in.');
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   }
 
   async function submitMagicLink() {
-    setBusy(true);
+    setPending('link');
     setMessage(null);
     setError(null);
     try {
@@ -68,7 +70,7 @@ export function LoginRoute() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not send magic link.');
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   }
 
@@ -82,7 +84,7 @@ export function LoginRoute() {
       setError('The passwords do not match.');
       return;
     }
-    setBusy(true);
+    setPending('recovery');
     setError(null);
     try {
       await updateRecoveredPassword(recoveryPassword);
@@ -92,92 +94,53 @@ export function LoginRoute() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not update your password.');
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   }
 
+  const title = isRecoveryFlow ? 'Set a new password' : isOperationalBlocked ? 'Account access restricted' : 'Dashboard access';
   return (
-    <main className="min-h-screen bg-slate-950 px-4 py-10 text-white">
-      <div className="mx-auto grid min-h-[calc(100vh-5rem)] max-w-5xl content-center gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
-        <section>
-          <Link className="inline-flex items-center rounded-lg bg-white/10 px-3 py-2 text-sm font-semibold text-slate-200" to="/">Project Odysseus</Link>
-          <h1 className="mt-6 text-4xl font-semibold tracking-tight md:text-6xl">Sign in to your learning portal.</h1>
-          <p className="mt-5 max-w-xl text-sm leading-7 text-slate-300">
-            Access your learner, tutor, or admin dashboard with your Project Odysseus account.
-          </p>
-        </section>
-        <Card className="text-slate-950 dark:!border-white/20 dark:!bg-white/[0.94] dark:!text-slate-950 dark:[&_input]:!border-brand-marble dark:[&_input]:!bg-white dark:[&_input]:!text-brand-obsidian dark:[&_label>span]:!text-slate-800">
-          {isRecoveryFlow ? (
-            <div>
-              <h2 className="text-2xl font-semibold tracking-tight">Set a new password</h2>
-              <p className="mt-3 text-sm leading-6 text-slate-700">Choose a new password for this account. This secure link can only be used once.</p>
-              {!auth.session && auth.loading ? <p className="mt-5 text-sm text-slate-600">Completing secure sign-in…</p> : null}
-              {auth.session ? (
-                <form className="mt-5 grid gap-4" onSubmit={(event) => void submitRecovery(event)}>
-                  <FormField label="New password"><TextInput autoComplete="new-password" minLength={10} required type="password" value={recoveryPassword} onChange={(event) => setRecoveryPassword(event.target.value)} /></FormField>
-                  <FormField label="Confirm new password"><TextInput autoComplete="new-password" minLength={10} required type="password" value={recoveryConfirmation} onChange={(event) => setRecoveryConfirmation(event.target.value)} /></FormField>
-                  <button disabled={busy} className="rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" type="submit">{busy ? 'Saving…' : 'Update password'}</button>
-                </form>
-              ) : null}
-              {error || auth.error ? <p className="mt-4 text-sm font-semibold text-red-700">{error || auth.error}</p> : null}
-            </div>
-          ) : isOperationalBlocked ? (
-            <div>
-              <h2 className="text-2xl font-semibold tracking-tight">Account access restricted</h2>
-              <p className="mt-3 text-sm leading-6 text-slate-700">
-                You are currently signed in as <strong className="font-semibold">{auth.session?.user?.email ?? 'your account'}</strong>, but this account is not currently active for portal access.
-              </p>
-              <div className="mt-5 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  className="rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
-                  onClick={() => {
-                    void (async () => {
-                      await signOut();
-                      await auth.refresh();
-                    })();
-                  }}
-                >
-                  Sign out
-                </button>
-                <Link
-                  to="/"
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-900 transition hover:bg-slate-50"
-                >
-                  Return to home
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <>
-              <h2 className="text-2xl font-semibold tracking-tight">Dashboard access</h2>
-              {!auth.configured ? (
-                <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm leading-6 text-amber-800">
-                  Sign-in is temporarily unavailable. Please contact support if you need urgent access.
-                </p>
-              ) : null}
-              <form className="mt-5 grid gap-4" onSubmit={(event) => void submitPassword(event)}>
-                <FormField label="Email">
-                  <TextInput autoComplete="email" inputMode="email" name="email" required type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
-                </FormField>
-                <FormField label="Password">
-                  <TextInput autoComplete="current-password" name="password" required type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Your password" />
-                </FormField>
-                <div className="flex flex-wrap items-center gap-3">
-                  <button disabled={busy || !auth.configured} className="rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60" type="submit">
-                    {busy ? 'Signing in...' : 'Sign in'}
-                  </button>
-                  <button disabled={busy || !auth.configured || !email.trim()} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-900 disabled:cursor-not-allowed disabled:opacity-60" type="button" onClick={() => void submitMagicLink()}>
-                    Send magic link
-                  </button>
-                </div>
-                {message ? <p className="text-sm font-semibold text-emerald-700">{message}</p> : null}
-                {error || auth.error ? <p className="text-sm font-semibold text-red-700">{error || auth.error}</p> : null}
-              </form>
-            </>
-          )}
-        </Card>
+    <AccountShell title={title} description={isRecoveryFlow ? 'Choose a private password with at least 10 characters.' : isOperationalBlocked ? undefined : 'Sign in with the email address linked to your tutoring account.'}>
+      {isRecoveryFlow ? (
+        auth.session ? <form className="studio-form" onSubmit={submitRecovery}>
+          <PasswordField label="New password" autoComplete="new-password" minLength={10} required value={recoveryPassword} onChange={event => setRecoveryPassword(event.target.value)} />
+          <PasswordField label="Confirm new password" autoComplete="new-password" minLength={10} required value={recoveryConfirmation} onChange={event => setRecoveryConfirmation(event.target.value)} />
+          <Button disabled={busy} type="submit">{busy ? 'Saving…' : 'Update password'}</Button>
+        </form> : <p className="studio-feedback" role="status">{auth.loading ? 'Checking your recovery link…' : 'Open the latest recovery link from your email, or contact the tutoring team for help.'}</p>
+      ) : isOperationalBlocked ? (
+        <div className="studio-form">
+          <p>This account is currently restricted. Contact the tutoring team for help with access.</p>
+          <Button type="button" disabled={busy} onClick={async () => {
+            setPending('signout');
+            setError(null);
+            try { await signOut(); await auth.refresh(); }
+            catch { setError('Could not sign out. Check your connection and try again.'); }
+            finally { setPending(null); }
+          }}>{busy ? 'Signing out…' : 'Sign out'}</Button>
+        </div>
+      ) : (
+        <form className="studio-form" onSubmit={submitPassword}>
+          {!auth.configured && <p role="alert" className="studio-feedback">Sign-in is temporarily unavailable. Contact the tutoring team for help.</p>}
+          <FormField label="Email">
+            <TextInput autoComplete="email" inputMode="email" name="email" required type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" />
+          </FormField>
+          <PasswordField label="Password" autoComplete="current-password" name="password" required value={password} onChange={event => setPassword(event.target.value)} />
+          <Button disabled={busy || !auth.configured} type="submit">{pending === 'password' ? 'Signing in…' : 'Sign in'}</Button>
+          <Button variant="secondary" type="button" disabled={busy || !auth.configured} onClick={event => {
+            const input = event.currentTarget.form?.elements.namedItem('email');
+            if (input instanceof HTMLInputElement && input.reportValidity()) void submitMagicLink();
+          }}>{pending === 'link' ? 'Sending link…' : 'Send magic link'}</Button>
+        </form>
+      )}
+      {message && !isOperationalBlocked && <p role="status" className="studio-feedback studio-success">{message}</p>}
+      {(error || auth.error) && <p role="alert" className="studio-feedback studio-error">{error || auth.error}</p>}
+      <div className="studio-assistance">
+        <h2>{isRecoveryFlow || isOperationalBlocked ? 'Need help with access?' : 'New to Project Odysseus?'}</h2>
+        {isRecoveryFlow || isOperationalBlocked
+          ? <p>The tutoring team can help you regain access.</p>
+          : <p>Open your invitation email to get started. Forgot your password? Use a magic link or ask the team for a reset.</p>}
+        <a href="/#enquiry">Enquire or get account help <span aria-hidden="true">↗</span></a>
       </div>
-    </main>
+    </AccountShell>
   );
 }

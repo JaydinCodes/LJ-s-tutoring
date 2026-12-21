@@ -13,9 +13,11 @@ test('careers page is a URL-backed future plan with the required student section
   const source = read('src', 'features', 'students', 'StudentCareersRoute.tsx');
   const components = read('src', 'features', 'students', 'StudentPathwayBuilderComponents.tsx');
 
-  for (const label of ['My Future Plan', 'Plan a way forward']) {
-    assert.ok(source.includes(label), `${label} must be present`);
-  }
+  const plan = read('src', 'features', 'students', 'StudentFuturePathway.tsx');
+  assert.ok(source.includes('<StudentFuturePathway'), 'the route must render the selected career plan');
+  assert.ok(plan.includes('My Future Plan'), 'the plan must identify itself in its header');
+  assert.ok(plan.includes('data-testid="pathway-primary-action"'), 'the plan must offer a recommended next step');
+  assert.ok(components.includes('Choose a career to plan for'), 'the empty plan must offer career selection');
   for (const label of ['Your pathway', 'Career goal', 'Subject and APS fit', 'Study routes', 'Programme eligibility', 'What to improve next', 'Alternative routes', 'Ask Odie to explain this pathway']) {
     assert.ok(components.includes(label), `${label} section must be present`);
   }

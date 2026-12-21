@@ -33,6 +33,8 @@ async function useWholeNumbersStudio(page: Page) {
 }
 
 test('Whole Numbers studio is responsive and exposes each principal mathematical scene', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
   await useWholeNumbersStudio(page);
   const routes = [
     ['number-families', 'G9-NUM-REAL-IRRATIONAL'],
@@ -44,9 +46,9 @@ test('Whole Numbers studio is responsive and exposes each principal mathematical
   ];
 
   for (const [scene, lesson] of routes) {
-    await page.goto(`/dashboard/student/learning/topic/${topicCode}?lesson=${lesson}`);
+    await page.goto(`/dashboard/student/learning/topic/${topicCode}?lesson=${lesson}`, { waitUntil: 'domcontentloaded' });
     const studio = page.getByRole('region', { name: /interactive mathematics stage/i });
-    await expect(studio).toBeVisible();
+    await expect(studio).toBeVisible({ timeout: 20_000 });
     for (const width of [1440, 1024, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

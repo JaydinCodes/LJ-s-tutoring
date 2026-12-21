@@ -37,7 +37,7 @@ export function StudentAssignmentDetailRoute() {
       {loading ? <SkeletonCard /> : null}
       {error ? <ErrorState title="Assignment unavailable" description={error} onRetry={() => void reload()} /> : null}
       {data && !assignment ? (
-        <div className="border-t border-[#d9d2c5] py-8 dark:border-white/20">
+        <div className="border-t border-[var(--studio-line)] py-8 dark:border-white/20">
           <h2 className="text-lg font-semibold text-academy-navy dark:text-white">Assignment not found</h2>
           <p className="mt-2 text-sm text-academy-muted">This assignment may have been removed or may not be assigned to you.</p>
         </div>
@@ -66,15 +66,14 @@ function AssignmentDetailWorkspace({
   const learningAction = canShowFeedback ? parseLearningAction(submission?.rubric_scores_json) : null;
 
   return (
-    <article className="min-w-0 text-sm text-academy-ink dark:text-slate-100">
-      <div className="border-b border-[#d9d2c5] pb-4 dark:border-white/20">
-        <h2 className="text-2xl font-semibold text-academy-navy dark:text-white">
-          {assignment.title} <span className="text-base font-medium text-academy-muted">— {getAssignmentStatusLabel(status)}</span>
-        </h2>
+    <article className="student-work">
+      <div className="border-b border-[var(--studio-line)] pb-4 dark:border-white/20">
+        <h2>{assignment.title}</h2>
+        <p className="record-caption">{getAssignmentStatusLabel(status)}</p>
         <p className="mt-1 text-academy-muted">{assignment.subject || 'Subject not listed'}</p>
       </div>
 
-      <dl className="mt-5 grid grid-cols-[minmax(7rem,11rem)_minmax(0,1fr)] gap-x-3 gap-y-2 leading-6">
+      <dl className="work-facts">
         <dt className="font-semibold">Due date</dt><dd>{formatDueDate(assignment.due_date, dueDelta)}</dd>
         {assignment.total_marks != null ? <><dt className="font-semibold">Total marks</dt><dd>{assignment.total_marks}</dd></> : null}
         <dt className="font-semibold">Submitted</dt><dd>{submission?.submitted_at ? formatSubmissionTime(submission.submitted_at) : 'Not submitted'}{submission?.is_late ? ' · Late' : null}</dd>
@@ -82,7 +81,7 @@ function AssignmentDetailWorkspace({
       </dl>
 
       <section aria-labelledby="instructions-heading" className="mt-7">
-        <h3 id="instructions-heading" className="border-b border-[#d9d2c5] pb-2 text-base font-semibold text-academy-navy dark:border-white/20 dark:text-white">Instructions</h3>
+        <h3 id="instructions-heading" className="border-b border-[var(--studio-line)] pb-2 text-base font-semibold text-academy-navy dark:border-white/20 dark:text-white">Instructions</h3>
         <p className="mt-3 whitespace-pre-wrap leading-7">
           {assignment.description || 'No additional instructions were provided.'}
         </p>
@@ -90,27 +89,9 @@ function AssignmentDetailWorkspace({
 
       {assignment.attachment_url ? <a className="academy-btn academy-btn-outline mt-3 w-full sm:w-auto" href={paperDownloadUrl(assignment.attachment_url)} target="_blank" rel="noreferrer" download>Download question paper</a> : null}
 
-      <section aria-labelledby="upload-heading" className="mt-5 border-t border-[#d9d2c5] pt-4 dark:border-white/20">
-        <h3 id="upload-heading" className="text-base font-semibold text-academy-navy dark:text-white">Submit work</h3>
-        {uploadDisabled ? <p className="mt-2 text-academy-muted">
-          {assignment.status === 'published' && !deadlinePassed ? 'This assignment accepts one submission only.' : 'This assignment no longer accepts submissions.'}
-        </p> : deadlinePassed ? <p className="mt-2 text-amber-800 dark:text-amber-300">You can still submit. Your work will be marked late.</p> : null}
-        <AssignmentUploadPanel assignment={assignment} submission={submission} disabled={uploadDisabled} />
-      </section>
-
-      <section aria-labelledby="submitted-heading" className="mt-7">
-        <h3 id="submitted-heading" className="border-b border-[#d9d2c5] pb-2 text-base font-semibold text-academy-navy dark:border-white/20 dark:text-white">Submitted Attachments</h3>
-        {submission ? (
-          <div className="mt-3 space-y-2">
-            <p className="font-medium">Submission received {submission.submitted_at ? formatSubmissionTime(submission.submitted_at) : ''}</p>
-            <SubmittedFiles submission={submission} />
-            {submission.text_answer ? <p className="whitespace-pre-wrap leading-6">{submission.text_answer}</p> : null}
-          </div>
-        ) : <p className="mt-3 text-academy-muted">No submission uploaded yet.</p>}
-      </section>
-
       <section aria-labelledby="feedback-heading" className="mt-7">
-        <h3 id="feedback-heading" className="border-b border-[#d9d2c5] pb-2 text-base font-semibold text-academy-navy dark:border-white/20 dark:text-white">Tutor's comments about your submission</h3>
+        <h3 id="feedback-heading" className="border-b border-[var(--studio-line)] pb-2 text-base font-semibold text-academy-navy dark:border-white/20 dark:text-white">Tutor's comments about your submission</h3>
+        {canShowMark && submission && <Link className="record-link" to={`/dashboard/student/results/${encodeURIComponent(submission.id)}`}>View released result</Link>}
         {canShowFeedback ? <p className="mt-3 whitespace-pre-wrap leading-7">{submission?.feedback}</p> :
           <p className="mt-3 text-academy-muted">No feedback released yet.</p>}
         {learningAction ? (
@@ -123,8 +104,28 @@ function AssignmentDetailWorkspace({
         ) : null}
       </section>
 
+      <section aria-labelledby="upload-heading" className="mt-5 border-t border-[var(--studio-line)] pt-4 dark:border-white/20">
+        <h3 id="upload-heading" className="text-base font-semibold text-academy-navy dark:text-white">Submit work</h3>
+        {uploadDisabled ? <p className="mt-2 text-academy-muted">
+          {assignment.status === 'published' && !deadlinePassed ? 'This assignment accepts one submission only.' : 'This assignment no longer accepts submissions.'}
+        </p> : deadlinePassed ? <p className="mt-2 text-amber-800 dark:text-amber-300">You can still submit. Your work will be marked late.</p> : null}
+        {!uploadDisabled && <p className="record-note">Maximum file size: 5 MiB. Up to 8 files, 8 MiB in total.</p>}
+        <AssignmentUploadPanel assignment={assignment} submission={submission} disabled={uploadDisabled} />
+      </section>
+
+      <section aria-labelledby="submitted-heading" className="mt-7">
+        <h3 id="submitted-heading" className="border-b border-[var(--studio-line)] pb-2 text-base font-semibold text-academy-navy dark:border-white/20 dark:text-white">Submitted Attachments</h3>
+        {submission ? (
+          <div className="mt-3 space-y-2">
+            <p className="font-medium">Submission received {submission.submitted_at ? formatSubmissionTime(submission.submitted_at) : ''}</p>
+            <SubmittedFiles submission={submission} />
+            {submission.text_answer ? <p className="whitespace-pre-wrap leading-6">{submission.text_answer}</p> : null}
+          </div>
+        ) : <p className="mt-3 text-academy-muted">No submission uploaded yet.</p>}
+      </section>
+
       <section aria-labelledby="history-heading" className="mt-7">
-        <h3 id="history-heading" className="border-b border-[#d9d2c5] pb-2 text-base font-semibold text-academy-navy dark:border-white/20 dark:text-white">Submission History</h3>
+        <h3 id="history-heading" className="border-b border-[var(--studio-line)] pb-2 text-base font-semibold text-academy-navy dark:border-white/20 dark:text-white">Submission History</h3>
         {submissionHistory.length ? <SubmissionHistory submissions={submissionHistory} assignment={assignment} /> :
           <p className="mt-3 text-academy-muted">Your submission history will appear here after you submit work.</p>}
       </section>
@@ -188,6 +189,7 @@ function formatDueDate(value?: string | null, delta?: number | null) {
   if (!Number.isFinite(deadline.getTime())) return 'Due date pending';
   const dateAndTime = new Intl.DateTimeFormat('en-ZA', { dateStyle: 'medium', timeStyle: 'short' }).format(deadline);
   if (delta === 0) return `Today, ${new Intl.DateTimeFormat('en-ZA', { timeStyle: 'short' }).format(deadline)}`;
+  if (typeof delta === 'number' && Math.abs(delta) > 30) return dateAndTime;
   if (typeof delta === 'number' && delta < 0) return `${Math.abs(delta)} day${Math.abs(delta) === 1 ? '' : 's'} overdue`;
   if (typeof delta === 'number') return `${dateAndTime} (${delta} day${delta === 1 ? '' : 's'} left)`;
   return dateAndTime;

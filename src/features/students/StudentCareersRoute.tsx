@@ -1,3 +1,4 @@
+import discoveryStyles from './student-discovery.css?inline';
 import type { FormEvent } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
@@ -258,19 +259,25 @@ export function StudentCareersRoute() {
   }
 
   return (
-    <PageShell title="Careers" subtitle="Explore what you love, discover what you could become, and plan your next steps with Odie." section="student" identity={dashboardQuery.data ? { name: dashboardQuery.data.profile.name, meta: dashboardQuery.data.profile.grade || 'Student' } : undefined}>
-      <section className="min-w-0 space-y-4">
+    <PageShell title="Careers" subtitle={view === 'home' ? '' : 'Explore subjects, study options and careers.'} section="student" identity={dashboardQuery.data ? { name: dashboardQuery.data.profile.name, meta: dashboardQuery.data.profile.grade || 'Student' } : undefined}>
+      <section className="discovery">
+        <style>{discoveryStyles}</style>
         <p
           aria-atomic="true"
-          className="sr-only"
+          className={profileSaveStatus === 'idle' ? 'sr-only' : 'discovery-save'}
           data-testid="career-profile-save-status"
           role="status"
         >
           {profileSaveStatus === 'saving' ? 'Saving Careers changes…' : null}
           {profileSaveStatus === 'saved' ? 'Careers changes saved.' : null}
         </p>
-        {!online ? <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-400/30 dark:bg-amber-950/40 dark:text-amber-100" role="status">You are offline. Cached pathway information remains visible, but profile changes and Odie need a connection.</div> : null}
-        {profileError ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-400/30 dark:bg-amber-950/40 dark:text-amber-100" role="alert"><span>{profileError.message}</span><button className="min-h-11 rounded-xl border border-current px-4 font-bold" disabled={profileBusy || !online} onClick={() => void persistProfile(profileError.failedProfile)} type="button">Retry save</button></div> : null}
+        {!online && !profileError && <p role="status">You’re offline. Reconnect to save changes or ask Odie.</p>}
+        {profileError && <div className="discovery-line" role="alert">
+          <span>{profileError.message}</span>
+          <button disabled={profileBusy || !online} onClick={() => void persistProfile(profileError.failedProfile)} type="button">
+            Retry save
+          </button>
+        </div>}
         {careersQuery.loading ? <><SkeletonCard /><SkeletonCard /></> : null}
         {careersQuery.error && !careersQuery.data ? <ErrorState title="Careers is unavailable" description={careersQuery.error} onRetry={() => void careersQuery.reload()} /> : null}
         {!careersQuery.loading && careersQuery.data ? (
@@ -279,12 +286,14 @@ export function StudentCareersRoute() {
             {view === 'compass' ? <CareerCompass careers={careers} profile={profile} subjects={careersQuery.data.supportedSubjects ?? []} onSaveAnswers={(interests, preferredSubjects) => updateProfile({ interests, preferredSubjects })} onNavigate={navigate} onAskOdie={openOdie} /> : null}
             {view === 'worlds' ? <CareerWorlds careers={careers} selectedWorldId={searchParams.get('world') ?? ''} focusSearch={searchParams.get('focus') === 'search'} savedIds={profile.savedCareers} onNavigate={navigate} onToggleSave={(careerId) => updateProfile({ savedCareers: toggleValue(optimisticProfileRef.current.savedCareers, careerId) })} /> : null}
             {view === 'career' && selectedCareer ? <CareerDetail career={selectedCareer} careers={careers} programmes={programmes} saved={profile.savedCareers.includes(selectedCareer.id)} onNavigate={navigate} onToggleSave={() => updateProfile({ savedCareers: toggleValue(optimisticProfileRef.current.savedCareers, selectedCareer.id) })} onAskOdie={openOdie} /> : null}
-            {view === 'pathway' ? <div className="space-y-4">
-              <button className="min-h-11 text-sm font-bold text-academy-aegean focus-visible:ring-2 focus-visible:ring-academy-gold dark:text-academy-gold" onClick={() => selectedCareer ? navigate('career', { career: selectedCareer.id }) : navigate('home')} type="button"><ArrowLeft className="mr-2 inline h-4 w-4" aria-hidden="true" />{selectedCareer ? 'Career overview' : 'Careers home'}</button>
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-academy-aegean dark:text-academy-gold">My Future Plan</p><h2 className="mt-1 font-display text-3xl font-semibold text-academy-navy dark:text-white">Plan a way forward</h2><p className="mt-1 text-sm text-academy-muted">Explore one step at a time: subjects, study routes, requirements and practical next actions.</p></div><CareerTargetControl careers={careers} selectedId={selectedCareerId} onChange={selectCareer} /></div>
+            {view === 'pathway' ? <div className="discovery-plan">
+              <div className="discovery-line">
+                <button onClick={() => selectedCareer ? navigate('career', { career: selectedCareer.id }) : navigate('home')} type="button"><ArrowLeft aria-hidden="true" />{selectedCareer ? 'Career overview' : 'Careers home'}</button>
+                <CareerTargetControl careers={careers} selectedId={selectedCareerId} onChange={selectCareer} />
+              </div>
             {selectedCareer ? (
               <>
-                {resultsQuery.error ? <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-400/30 dark:bg-red-950/40 dark:text-red-100" role="alert">Learner results could not be loaded. Eligibility stays in a missing-results state rather than treating the missing data as failure. <button className="ml-2 min-h-11 font-bold underline" onClick={() => void resultsQuery.reload()} type="button">Try again</button></div> : null}
+                {resultsQuery.error ? <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-400/30 dark:bg-red-950/40 dark:text-red-100" role="alert">Learner results could not be loaded. You can still explore programme requirements. <button className="ml-2 min-h-11 font-bold underline" onClick={() => void resultsQuery.reload()} type="button">Try again</button></div> : null}
                 {resultsQuery.loading ? (
                   <section aria-busy="true" aria-label="Loading pathway evidence" className="rounded-[1.35rem] border border-white/10 bg-academy-navy p-6 text-white shadow-[0_18px_42px_rgba(7,19,38,0.2)]">
                     <p className="text-xs font-bold uppercase tracking-[0.2em] text-academy-gold">Your pathway</p>
@@ -292,11 +301,11 @@ export function StudentCareersRoute() {
                     <div className="mt-6 grid gap-3 sm:grid-cols-3"><div className="h-20 animate-pulse rounded-2xl bg-white/10 motion-reduce:animate-none" /><div className="h-20 animate-pulse rounded-2xl bg-white/10 motion-reduce:animate-none" /><div className="h-20 animate-pulse rounded-2xl bg-white/10 motion-reduce:animate-none" /></div>
                     <p className="sr-only" role="status">Loading released results and pathway evidence</p>
                   </section>
-                ) : <StudentFuturePathway career={selectedCareer} grade={dashboardQuery.data?.profile.grade} eligibility={eligibility} aps={aps} targetAps={targetAps} targetBusy={profileBusy} relevantSubjects={relevantSubjects} improvementActions={improvementActions} onTargetChange={(value) => updateProfile({ apsTarget: normalizeApsTarget(value) })} onAskOdie={openOdie} />}
+                ) : <StudentFuturePathway key={selectedCareer.id} career={selectedCareer} grade={dashboardQuery.data?.profile.grade} eligibility={eligibility} aps={aps} targetAps={targetAps} targetBusy={profileBusy} relevantSubjects={relevantSubjects} improvementActions={improvementActions} onTargetChange={(value) => updateProfile({ apsTarget: normalizeApsTarget(value) })} onAskOdie={openOdie} />}
               </>
             ) : (
               <>
-                {selectedCareerId ? <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-400/30 dark:bg-amber-950/40 dark:text-amber-100" role="alert">That career is not available in the current catalogue. Choose another target below.</div> : null}
+                {selectedCareerId ? <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-400/30 dark:bg-amber-950/40 dark:text-amber-100" role="alert">That career is not available in the current catalogue. Choose another target.</div> : null}
                 <CareerSelectionState careers={careers} savedIds={profile.savedCareers} onBuild={selectCareer} onToggleSave={(careerId) => updateProfile({ savedCareers: toggleValue(optimisticProfileRef.current.savedCareers, careerId) })} />
               </>
             )}</div> : null}

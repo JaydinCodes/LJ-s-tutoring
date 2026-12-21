@@ -54,7 +54,6 @@ test('student pages use PageShell and shared dashboard primitives', () => {
   const primaryRoutes = [
     'StudentDashboardRoute.tsx',
     'StudentAssignmentsRoute.tsx',
-    'StudentProgressRoute.tsx',
     'StudentResultsRoute.tsx',
     'StudentCareersRoute.tsx',
     'StudentSupportRoutes.tsx',
@@ -70,7 +69,12 @@ test('student pages use PageShell and shared dashboard primitives', () => {
     assert.ok(!source.includes('<DashboardShell'), `${file} must not bypass PageShell`);
   }
 
-  for (const primitive of ['GreekHeroCard', 'MetricCard', 'InsightCard', 'ProgressRing', 'TimelineCard', 'ErrorState', 'SkeletonCard', 'PremiumButton']) {
+  const results = read('src', 'features', 'students', 'StudentResultsRoute.tsx');
+  const progress = read('src', 'features', 'students', 'StudentProgressRoute.tsx');
+  assert.match(results, /<PageShell title="Progress"[\s\S]+<StudentProgressRoute view=/);
+  assert.doesNotMatch(progress, /<(?:PageShell|DashboardShell)/, 'embedded progress must not create a second shell');
+  assert.match(results, /<ResultsHero[\s\S]*<SubjectResultRows/);
+  for (const primitive of ['GreekHeroCard', 'MetricCard', 'InsightCard', 'TimelineCard', 'ErrorState', 'SkeletonCard', 'PremiumButton']) {
     assert.ok(joined.includes(primitive), `student pages must use ${primitive}`);
   }
 });

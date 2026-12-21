@@ -312,19 +312,18 @@ export function CareerSelectionState({
   const matches = careers.filter((career) => (!category || career.category === category) && (!query.trim() || `${career.title} ${career.description ?? ''}`.toLowerCase().includes(query.trim().toLowerCase()))).sort((left, right) => Number(savedIds.includes(right.id)) - Number(savedIds.includes(left.id)) || left.title.localeCompare(right.title));
   return (
     <section className="space-y-5" aria-labelledby="career-selection-title">
-      <div className="rounded-[1.35rem] border border-white/10 bg-academy-navy p-5 text-white sm:p-7">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-academy-gold">Career Explorer</p>
-        <h2 id="career-selection-title" className="mt-2 font-display text-3xl font-semibold">Choose a career idea to build</h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">Start from the real catalogue or a Saved Career. Choosing a target opens Subject Match, the APS Planner and the Opportunity Map without forcing a quiz.</p>
+      <div>
+        <h2 id="career-selection-title">Choose a career to plan for</h2>
+        <p>Compare the subjects and entry requirements for a career that interests you.</p>
         <div className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
-          <div className="relative"><label className="sr-only" htmlFor="career-search">Search careers</label><Search className="pointer-events-none absolute left-4 top-3.5 h-4 w-4 text-slate-400" aria-hidden="true" /><TextInput className="pl-10" id="career-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search careers" /></div>
+          <div className="relative"><label className="sr-only" htmlFor="career-search">Search careers</label><TextInput id="career-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search careers" /></div>
           <div><label className="sr-only" htmlFor="career-category">Filter by career category</label><select className={inputClassName} id="career-category" value={category} onChange={(event) => setCategory(event.target.value)}><option value="">All categories</option>{categories.map((item) => <option value={item} key={item}>{item}</option>)}</select></div>
         </div>
       </div>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div>
         {matches.map((career) => {
           const saved = savedIds.includes(career.id);
-          return <article className={`${surface} flex min-h-56 flex-col p-5`} key={career.id}><p className="text-xs font-bold uppercase tracking-[0.14em] text-academy-aegean dark:text-academy-gold">{career.category || 'Career'}</p><h3 className="mt-2 font-display text-xl font-semibold text-academy-navy dark:text-white">{career.title}</h3><p className="mt-2 line-clamp-3 text-sm leading-6 text-academy-muted">{career.description || 'Explore the subjects, APS evidence and study routes linked to this career.'}</p><div className="mt-auto flex flex-wrap gap-2 pt-5"><button aria-label={`${saved ? 'Remove' : 'Save'} ${career.title}`} aria-pressed={saved} className="academy-btn academy-btn-outline min-h-11" onClick={() => onToggleSave(career.id)} type="button"><Sparkles className="h-4 w-4" aria-hidden="true" />{saved ? 'Saved' : 'Save'}</button><button className="academy-btn academy-btn-gold min-h-11 flex-1" onClick={() => onBuild(career.id)} type="button">Build pathway <ArrowRight className="h-4 w-4" aria-hidden="true" /></button></div></article>;
+          return <article className="discovery-block" key={career.id}><p className="text-xs font-bold uppercase tracking-[0.14em] text-academy-aegean dark:text-academy-gold">{career.category || 'Career'}</p><h3 className="mt-2 font-display text-xl font-semibold text-academy-navy dark:text-white">{career.title}</h3><p className="mt-2 line-clamp-3 text-sm leading-6 text-academy-muted">{career.description || 'Explore the subjects, APS evidence and study routes linked to this career.'}</p><div className="discovery-actions"><button aria-label={`${saved ? 'Remove' : 'Save'} ${career.title}`} aria-pressed={saved}  onClick={() => onToggleSave(career.id)} type="button">{saved ? 'Saved' : 'Save'}</button><button  onClick={() => onBuild(career.id)} type="button">Build pathway <ArrowRight className="h-4 w-4" aria-hidden="true" /></button></div></article>;
         })}
       </div>
       {!matches.length ? <EmptyState title="No careers match those filters" description="Clear the search or choose another category to keep exploring." actionLabel="View all careers" actionHref="/dashboard/student/careers" icon={Route} /> : null}

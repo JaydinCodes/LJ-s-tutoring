@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 import { initErrorReporting } from '../lib/monitoring/errorReporting';
 import '../styles/tailwind.css';
+import '../features/students/student-record.css';
 
 const PortalApp = lazy(() => import('./PortalApp').then((module) => ({ default: module.PortalApp })));
 const PublicApp = lazy(() => import('./PublicApp').then((module) => ({ default: module.PublicApp })));

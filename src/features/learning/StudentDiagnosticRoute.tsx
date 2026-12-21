@@ -1,3 +1,4 @@
+import { MathText } from './LearnerMath';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -444,7 +445,7 @@ export function StudentDiagnosticRoute() {
         </div>
 
         <h2 className="mt-5 whitespace-pre-wrap text-xl font-semibold leading-8 text-brand-navy dark:text-brand-parchment sm:text-2xl">
-          {question.prompt}
+          <MathText value={question.prompt} />
         </h2>
 
         <div className="mt-7">
@@ -489,7 +490,7 @@ export function StudentDiagnosticRoute() {
                         Hint {hint.level}:
                       </span>
 
-                      {hint.prompt}
+                      <MathText value={hint.prompt} />
                     </div>
                   ),
                 )}

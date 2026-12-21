@@ -162,7 +162,7 @@ function buildFallbackFromDashboard(data: StudentDashboardView): StudentResultsA
     submittedAt: item.submitted_at || undefined,
     completedAt: item.submitted_at || undefined,
     markedAt: item.submitted_at || undefined,
-    feedbackSummary: item.feedback || 'Marked assignment.',
+    feedbackSummary: item.feedback_released ? item.feedback || undefined : undefined,
     topicBreakdown: [],
     cognitiveBreakdown: [],
     recommendedNextSteps: [],

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Odysseus · Integration review</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0; background:#f8f5ee; color:#0f172a; font:1rem/1.55 system-ui,sans-serif}
+header {background:#0f172a; color:white; border-bottom:4px solid #f4c518}
+header div, main {max-width:1480px; margin:auto; padding:1.75rem 4vw}
+h1,h2 {font:normal clamp(1.85rem,3vw,2.75rem)/1.17 Georgia,serif; margin:.55rem 0 1rem}
+h2 {font-size:1.8rem}
+p {max-width:74ch}
+nav {display:flex;flex-wrap:wrap;gap:.4rem 1.65rem}
+a {color:#1f6f8b; text-underline-offset:.3rem}
+nav a {color:#f8f5ee;padding:.6rem 0}
+a:focus-visible {outline:3px solid #1f6f8b;outline-offset:4px}
+header a:focus-visible {outline-color:#f4c518}
+section {border-bottom:1px solid #bac6cc; padding-bottom:2.5rem;margin-bottom:2rem}
+.grid {display:grid; gap:1.7rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))}
+figure {margin:0} figcaption {font-weight:600;margin-bottom:.6rem}
+figure a,img {display:block;width:100%} img {max-width:100%;height:auto;outline:1px solid #d6dae2}
+</style>
+</head>
+<body>
+<header><div>
+Project Odysseus · RC 1
+<h1>Student portal integration review</h1>
+<p>All learners and records are fictional. Open an image at its original size to inspect maths, labels and keyboard focus. WebKit runs on Windows. Physical phones and Safari still need review.</p>
+<nav aria-label="Review documents"><a href="README.md">Change report</a><a href="CHECKLIST.md">Deployment and rollback</a><a href="../learning-studio-pr5/review.html">Approved design</a></nav>
+</div></header>
+<main>
+<section><h2>Guided HCF on a phone</h2>
+<div class="grid">
+<figure><figcaption>Chromium · 390px</figcaption><a href="screenshots/chromium-guided.jpg"><img loading="lazy" src="screenshots/chromium-guided.jpg" alt="Guided HCF on a phone · Chromium · 390px · open at full size"></a></figure>
+<figure><figcaption>Firefox · 390px</figcaption><a href="screenshots/firefox-guided.jpg"><img loading="lazy" src="screenshots/firefox-guided.jpg" alt="Guided HCF on a phone · Firefox · 390px · open at full size"></a></figure>
+<figure><figcaption>WebKit · 390px</figcaption><a href="screenshots/webkit-guided.jpg"><img loading="lazy" src="screenshots/webkit-guided.jpg" alt="Guided HCF on a phone · WebKit · 390px · open at full size"></a></figure>
+</div></section>
+<section><h2>Tablet, desktop and dark appearance</h2>
+<div class="grid">
+<figure><figcaption>Chromium · 768px</figcaption><a href="screenshots/guided-768.jpg"><img loading="lazy" src="screenshots/guided-768.jpg" alt="Tablet, desktop and dark appearance · Chromium · 768px · open at full size"></a></figure>
+<figure><figcaption>Chromium · 1440px</figcaption><a href="screenshots/guided-1440.jpg"><img loading="lazy" src="screenshots/guided-1440.jpg" alt="Tablet, desktop and dark appearance · Chromium · 1440px · open at full size"></a></figure>
+<figure><figcaption>Chromium · dark mode</figcaption><a href="screenshots/guided-dark.jpg"><img loading="lazy" src="screenshots/guided-dark.jpg" alt="Tablet, desktop and dark appearance · Chromium · dark mode · open at full size"></a></figure>
+</div></section>
+<section><h2>First Tab reaches the skip link</h2>
+<div class="grid">
+<figure><figcaption>Chromium · desktop keyboard focus</figcaption><a href="screenshots/chromium-skip.jpg"><img loading="lazy" src="screenshots/chromium-skip.jpg" alt="First Tab reaches the skip link · Chromium · desktop keyboard focus · open at full size"></a></figure>
+<figure><figcaption>Firefox · desktop keyboard focus</figcaption><a href="screenshots/firefox-skip.jpg"><img loading="lazy" src="screenshots/firefox-skip.jpg" alt="First Tab reaches the skip link · Firefox · desktop keyboard focus · open at full size"></a></figure>
+<figure><figcaption>WebKit · desktop keyboard focus</figcaption><a href="screenshots/webkit-skip.jpg"><img loading="lazy" src="screenshots/webkit-skip.jpg" alt="First Tab reaches the skip link · WebKit · desktop keyboard focus · open at full size"></a></figure>
+</div></section>
+<section><h2>Closing More restores focus</h2>
+<div class="grid">
+<figure><figcaption>Chromium · 640 × 450 CSS pixels</figcaption><a href="screenshots/chromium-reflow.jpg"><img loading="lazy" src="screenshots/chromium-reflow.jpg" alt="Closing More restores focus · Chromium · 640 × 450 CSS pixels · open at full size"></a></figure>
+<figure><figcaption>Firefox · 640 × 450 CSS pixels</figcaption><a href="screenshots/firefox-reflow.jpg"><img loading="lazy" src="screenshots/firefox-reflow.jpg" alt="Closing More restores focus · Firefox · 640 × 450 CSS pixels · open at full size"></a></figure>
+<figure><figcaption>WebKit · 640 × 450 CSS pixels</figcaption><a href="screenshots/webkit-reflow.jpg"><img loading="lazy" src="screenshots/webkit-reflow.jpg" alt="Closing More restores focus · WebKit · 640 × 450 CSS pixels · open at full size"></a></figure>
+</div></section>
+<section><h2>Account access</h2>
+<div class="grid">
+<figure><figcaption>Review before completing onboarding</figcaption><a href="screenshots/onboarding-review.jpg"><img loading="lazy" src="screenshots/onboarding-review.jpg" alt="Account access · Review before completing onboarding · open at full size"></a></figure>
+<figure><figcaption>Temporary password gate</figcaption><a href="screenshots/temporary-password.jpg"><img loading="lazy" src="screenshots/temporary-password.jpg" alt="Account access · Temporary password gate · open at full size"></a></figure>
+<figure><figcaption>Restricted account</figcaption><a href="screenshots/restricted.jpg"><img loading="lazy" src="screenshots/restricted.jpg" alt="Account access · Restricted account · open at full size"></a></figure>
+</div></section>
+<section><h2>Student workspace</h2>
+<div class="grid">
+<figure><figcaption>Home · 1024px, double text size</figcaption><a href="screenshots/home-large-text.jpg"><img loading="lazy" src="screenshots/home-large-text.jpg" alt="Student workspace · Home · 1024px, double text size · open at full size"></a></figure>
+<figure><figcaption>Progress · released marks</figcaption><a href="screenshots/progress-1440.jpg"><img loading="lazy" src="screenshots/progress-1440.jpg" alt="Student workspace · Progress · released marks · open at full size"></a></figure>
+<figure><figcaption>Progress · school records</figcaption><a href="screenshots/school.jpg"><img loading="lazy" src="screenshots/school.jpg" alt="Student workspace · Progress · school records · open at full size"></a></figure>
+<figure><figcaption>Notifications and restricted Community</figcaption><a href="screenshots/notifications.jpg"><img loading="lazy" src="screenshots/notifications.jpg" alt="Student workspace · Notifications and restricted Community · open at full size"></a></figure>
+</div></section>
+</main></body></html>

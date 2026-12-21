@@ -1,5 +1,4 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import { useEffect } from 'react';
 import { Sparkles, type LucideIcon } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Link } from 'react-router-dom';
@@ -22,14 +21,14 @@ const toneAccentClasses: Record<MetricTone, string> = {
   marble: 'text-slate-500 bg-slate-950/[0.04] border-slate-950/[0.06] dark:text-brand-marble dark:bg-white/[0.06]',
 };
 
-// Route transitions use transforms only so the document keeps its layout while pages enter.
-export function RouteTransition({ children }: { children: ReactNode }) {
+// Keep learner text at full contrast throughout navigation.
+export function RouteTransition({ children, fade = true }: { children: ReactNode; fade?: boolean }) {
   const prefersReducedMotion = useReducedMotion();
 
   return (
     <motion.div
       className="min-h-px space-y-4"
-      initial={{ opacity: prefersReducedMotion ? 0.98 : 0, y: prefersReducedMotion ? 0 : 14 }}
+      initial={prefersReducedMotion ? false : { opacity: fade ? 0 : 1, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: prefersReducedMotion ? 0.1 : 0.32, ease: 'easeOut' }}
     >
@@ -96,17 +95,9 @@ export function PageShell({
   children: ReactNode;
   identity?: DashboardIdentity;
 }) {
-  // Client-side navigation between dashboard routes never triggers a full page
-  // load, so the browser tab title otherwise stays stuck on whatever title the
-  // entry shell happened to render (often the public homepage title) -- sync
-  // it to the current page here so every dashboard route gets its own title.
-  useEffect(() => {
-    document.title = `${title} | Project Odysseus`;
-  }, [title]);
-
   return (
     <DashboardShell title={title} subtitle={subtitle} section={section} identity={identity}>
-      <RouteTransition>{children}</RouteTransition>
+      <RouteTransition fade={section !== 'student'}>{children}</RouteTransition>
     </DashboardShell>
   );
 }

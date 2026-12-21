@@ -1,11 +1,9 @@
-import type { ReactNode } from 'react';
-import { useMemo, useRef, useState } from 'react';
+import type { ReactNode, Ref } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   BookOpen,
-  Brain,
   CalendarDays,
-  ChevronDown,
   ChevronRight,
   ClipboardList,
   Clock,
@@ -32,7 +30,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigationType } from 'react-router-dom';
 import { useAuth } from '../../features/auth/AuthProvider';
 import { signOut } from '../../features/auth/authService';
 import { AdminGlobalSearchControl } from '../../features/admin/AdminGlobalSearchDialog';
@@ -57,14 +55,20 @@ const navigation = {
     {
       label: 'Learning',
       items: [
-        { to: '/dashboard/student', label: 'Today', icon: Home },
+        { to: '/dashboard/student', label: 'Home', icon: Home },
+        { to: '/dashboard/student/learning', label: 'Learn', icon: BookOpen },
         { to: '/dashboard/student/assignments', label: 'Assignments', icon: ClipboardList },
-        { to: '/dashboard/student/learning', label: 'Learning', icon: Brain },
-        { to: '/dashboard/student/results', label: 'Results', icon: Trophy },
-        { to: '/dashboard/student/progress', label: 'Progress', icon: TrendingUp },
+        { to: '/dashboard/student/results', label: 'Progress', icon: Trophy },
       ],
     },
-    { label: 'Support', items: [{ to: '/dashboard/student/careers', label: 'Careers', icon: Compass }, { to: '/dashboard/student/settings', label: 'Settings', icon: Settings }] },
+    { label: 'Discovery and support', items: [
+      { to: '/dashboard/student/careers', label: 'Careers', icon: Compass },
+      { to: '/dashboard/student/sessions#your-tutor', label: 'Tutor support', icon: GraduationCap },
+      { to: '/dashboard/student/sessions', label: 'Sessions', icon: CalendarDays },
+      { to: '/dashboard/student/reports', label: 'Reports', icon: FileText },
+      { to: '/dashboard/student/community', label: 'Community', icon: UsersRound },
+    ] },
+    { label: 'Account', items: [{ to: '/dashboard/student/settings', label: 'Settings', icon: Settings }] },
   ],
   tutor: [
     {
@@ -160,7 +164,7 @@ export type DashboardIdentity = {
 };
 
 const mobilePrimaryLabels: Partial<Record<DashboardSection, string[]>> = {
-  student: ['Today', 'Assignments', 'Learning', 'Results'],
+  student: ['Home', 'Learn', 'Assignments', 'Progress'],
   tutor: ['Today', 'Assignments', 'AI Marking', 'Results'],
   admin: ['Today', 'Learners & guardians', 'Assignments', 'Finance'],
 };
@@ -179,7 +183,11 @@ function getInitials(name?: string) {
     .join('');
 }
 
-function isCurrentPath(pathname: string, item: DashboardNavItem) {
+function isCurrentPath(currentPath: string, item: DashboardNavItem, hash = '') {
+  const pathname = currentPath.replace(/\/$/, '');
+  if (item.to === '/dashboard/student/results' && (pathname === '/dashboard/student/progress' || /^\/student\/results(?:\/|$)/.test(pathname))) return true;
+  if (item.to.includes('#')) return pathname + hash === item.to;
+  if (item.to === '/dashboard/student/sessions' && hash === '#your-tutor') return false;
   const roleHomes = ['/dashboard/student', '/dashboard/admin', '/dashboard/tutor'];
   if (roleHomes.includes(item.to)) return pathname === item.to;
   return pathname === item.to || pathname.startsWith(`${item.to}/`);
@@ -198,7 +206,7 @@ function dayGreeting() {
   return 'Good evening';
 }
 
-function useDashboardSignOut(refreshAuth: () => Promise<void>) {
+export function useDashboardSignOut(refreshAuth: () => Promise<void>) {
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
 
@@ -223,6 +231,23 @@ function useDashboardSignOut(refreshAuth: () => Promise<void>) {
 export function DashboardShell({ title, subtitle, section, children, identity }: ShellProps) {
   const auth = useAuth();
   const location = useLocation();
+  const navigationType = useNavigationType();
+  const contentRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // Settings uses DashboardShell directly, without the PageShell wrapper.
+  useEffect(() => {
+    document.title = `${title} | Project Odysseus`;
+  }, [title]);
+
+  // Leave history traversal, deep links and lesson-specific focus to their owners.
+  useEffect(() => {
+    if (section !== 'student' || navigationType !== 'PUSH' || location.hash || location.search) return;
+    if (document.activeElement !== document.body) return;
+    headingRef.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, [section, navigationType, location.pathname, location.hash, location.search]);
+
   const [adminSidebarCollapsed, setAdminSidebarCollapsed] = useState(() => {
     try {
       return section === 'admin' && localStorage.getItem('odysseus.admin.sidebar') === 'collapsed';
@@ -234,7 +259,7 @@ export function DashboardShell({ title, subtitle, section, children, identity }:
   const groups = navigation[section];
   const navItems = useMemo(() => flattenNavigation(groups), [groups]);
   const homeHref = getSectionHome(section);
-  const isHome = location.pathname === homeHref;
+  const isHome = location.pathname.replace(/\/$/, '') === homeHref;
   const useGreeting = isHome && (section === 'student' || section === 'tutor' || section === 'admin');
   const displayTitle = useGreeting
     ? `${dayGreeting()}, ${auth.profile?.full_name?.split(' ')[0] || (section === 'admin' ? 'Admin' : section === 'tutor' ? 'Tutor' : 'Student')}`
@@ -247,10 +272,21 @@ export function DashboardShell({ title, subtitle, section, children, identity }:
       return false;
     }
   });
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
+  useEffect(() => {
+    if (!mobileNavigationOpen) return;
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const closeOnDesktop = () => {
+      if (desktop.matches) setMobileNavigationOpen(false);
+    };
+    desktop.addEventListener('change', closeOnDesktop);
+    return () => desktop.removeEventListener('change', closeOnDesktop);
+  }, [mobileNavigationOpen]);
+
   const sidebarColumns = {
     admin: collapsed ? 'lg:grid-cols-[4.25rem_minmax(0,1fr)]' : 'lg:grid-cols-[13.75rem_minmax(0,1fr)]',
-    student: sidebarCollapsed ? 'lg:grid-cols-[0px_minmax(0,1fr)]' : 'lg:grid-cols-[13.5rem_minmax(0,1fr)]',
+    student: sidebarCollapsed ? 'lg:grid-cols-[0px_minmax(0,1fr)]' : 'lg:grid-cols-[14.5rem_minmax(0,1fr)]',
   };
 
   const toggleSidebar = () => {
@@ -275,19 +311,27 @@ export function DashboardShell({ title, subtitle, section, children, identity }:
   }
 
   return (
-    <div className={`academy-app-bg overflow-x-clip ${section === 'student' ? 'student-parchment-bg' : ''}`}>
+    <div className={`academy-app-bg overflow-x-clip ${section === 'student' ? 'studio-shell' : ''}`}>
       <div className={`mx-auto grid min-h-screen w-full max-w-[1720px] grid-cols-1 transition-[grid-template-columns] duration-200 motion-reduce:transition-none ${section === 'admin' || section === 'student' ? sidebarColumns[section] : 'lg:grid-cols-[16.5rem_minmax(0,1fr)]'}`} data-modal-background>
+        {section === 'student' && (
+          // WebKit skips links on Tab in its default keyboard mode without an explicit tab stop.
+          <a className="studio-skip" href="#student-content" tabIndex={0} onClick={event => {
+            event.preventDefault();
+            contentRef.current?.focus();
+          }}>Skip to content</a>
+        )}
         <DesktopSidebar groups={groups} homeHref={homeHref} role={section} onSignOut={() => void handleSignOut()} signingOut={isSigningOut} collapsed={collapsed || (section === 'student' && sidebarCollapsed)} onToggle={section === 'admin' ? toggleAdminSidebar : undefined} />
         <main className={`min-w-0 px-4 pb-[calc(6.75rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))] sm:px-6 lg:pb-8 lg:pt-5 ${section === 'student' ? 'lg:px-9 xl:px-12' : 'lg:px-7 xl:px-9'}`}>
           <DashboardHeader
             title={displayTitle}
+            headingRef={headingRef}
             subtitle={subtitle}
             name={identity?.name || auth.profile?.full_name}
             role={identity?.meta || auth.profile?.role}
             section={section}
             notificationControl={
               section === 'student'
-                ? <StudentNotificationControl />
+                ? <StudentNotificationControl onOpen={() => setNotificationsOpen(true)} />
                 : section === 'admin'
                   ? <AdminGlobalSearchControl />
                   : undefined
@@ -303,13 +347,23 @@ export function DashboardShell({ title, subtitle, section, children, identity }:
               <button className="min-h-11 rounded-xl border border-current px-4 font-semibold" disabled={isSigningOut} onClick={() => void handleSignOut()} type="button">Try again</button>
             </div>
           ) : null}
-          <div className="mt-5 min-w-0 space-y-4">{children}</div>
+          <div className="mt-5 min-w-0 space-y-4" ref={contentRef}
+            id={section === 'student' ? 'student-content' : undefined}
+            tabIndex={section === 'student' ? -1 : undefined}>
+            {children}
+          </div>
         </main>
       </div>
+      {section === 'student' && (
+        <NotificationDialog open={notificationsOpen} onClose={() => setNotificationsOpen(false)} />
+      )}
       <MobileRoleNavigation
         homeHref={homeHref}
         navItems={navItems}
-        onSignOut={() => void handleSignOut()}
+        onSignOut={() => {
+          setMobileNavigationOpen(false);
+          void handleSignOut();
+        }}
         signingOut={isSigningOut}
         section={section}
         open={mobileNavigationOpen}
@@ -321,6 +375,7 @@ export function DashboardShell({ title, subtitle, section, children, identity }:
 
 function DashboardHeader({
   title,
+  headingRef,
   subtitle,
   name,
   role,
@@ -331,6 +386,7 @@ function DashboardHeader({
   onOpenMobileNavigation,
   onToggleSidebar,
 }: {
+  headingRef: Ref<HTMLHeadingElement>;
   title: string;
   subtitle: string;
   name?: string;
@@ -342,36 +398,42 @@ function DashboardHeader({
   onOpenMobileNavigation: () => void;
   onToggleSidebar?: () => void;
 }) {
+  const location = useLocation();
+  if (section === 'student') {
+    const pathname = location.pathname.replace(/\/$/, '');
+    const parent = navigation.student.flatMap(group => group.items).find(item =>
+      item.to !== '/dashboard/student' && pathname.startsWith(item.to + '/'));
+    return <header className="studio-header">
+      <div className="studio-header-tools">
+        <button aria-label="Open navigation" aria-controls="student-more-navigation" aria-expanded={mobileNavigationOpen} aria-haspopup="dialog"
+          className="studio-icon inline-flex lg:hidden" onClick={onOpenMobileNavigation} type="button"><PanelLeftOpen size={19} /></button>
+        <button aria-label={sidebarCollapsed ? 'Expand navigation' : 'Collapse navigation'} aria-controls="student-desktop-navigation" aria-expanded={!sidebarCollapsed}
+          className="studio-icon hidden lg:inline-flex" onClick={onToggleSidebar} type="button">{sidebarCollapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}</button>
+        <nav aria-label="Breadcrumb" className="studio-breadcrumb">
+          <Link to="/dashboard/student">Student portal</Link>
+          {parent && <><ChevronRight size={14} aria-hidden="true" /><Link to={parent.to}>{parent.label}</Link></>}
+        </nav>
+        <div className="studio-account-controls">{notificationControl}
+          <NavLink to="/dashboard/student/settings" aria-label="Open student settings" className="studio-profile">
+            <span>{getInitials(name)}</span><span className="hidden sm:inline">{name || 'My account'}{role && role.toLowerCase() !== 'student' ? ` · ${role}` : ''}</span>
+          </NavLink>
+        </div>
+      </div>
+      <h1 ref={headingRef} tabIndex={-1}>{title}</h1>
+      {subtitle && <p>{subtitle}</p>}
+    </header>;
+  }
   return (
     <header className="flex min-w-0 items-start justify-between gap-4 border-b border-slate-200/80 pb-4 dark:border-white/10">
       <div className="flex min-w-0 items-start gap-2 sm:gap-3">
-        {section === 'student' ? <>
-          <button aria-controls="student-more-navigation" aria-expanded={mobileNavigationOpen} aria-haspopup="dialog" aria-label="Open navigation" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[#ded5c6] bg-[#fffbf2] text-academy-navy shadow-sm lg:hidden dark:border-white/10 dark:bg-slate-900 dark:text-white" onClick={onOpenMobileNavigation} type="button">
-            <PanelLeftOpen className="h-5 w-5" aria-hidden="true" />
-          </button>
-          <button aria-controls="student-desktop-navigation" aria-expanded={!sidebarCollapsed} aria-label={sidebarCollapsed ? 'Expand navigation' : 'Collapse navigation'} className="hidden h-11 w-11 shrink-0 place-items-center rounded-xl border border-[#ded5c6] bg-[#fffbf2] text-academy-navy shadow-sm transition-colors hover:border-academy-gold lg:grid dark:border-white/10 dark:bg-slate-900 dark:text-white" onClick={onToggleSidebar} type="button">
-            {sidebarCollapsed ? <PanelLeftOpen className="h-5 w-5" aria-hidden="true" /> : <PanelLeftClose className="h-5 w-5" aria-hidden="true" />}
-          </button>
-        </> : null}
         <div className="min-w-0">
-        <p className={`text-[0.7rem] font-bold uppercase tracking-[0.2em] text-academy-aegean dark:text-academy-gold ${section === 'student' || section === 'admin' ? 'lg:hidden' : ''}`}>Project Odysseus</p>
-        <h1 className={`mt-1 break-words font-display font-semibold leading-tight text-academy-navy dark:text-academy-parchment ${section === 'student' ? 'text-[clamp(1.8rem,4vw,3.3rem)]' : 'text-[clamp(1.8rem,3vw,2.65rem)]'}`}>{title}</h1>
-        <p className={`mt-2 text-sm leading-6 text-academy-muted ${section === 'student' ? 'max-w-5xl line-clamp-3 sm:line-clamp-2 lg:line-clamp-1' : 'max-w-3xl'}`}>{subtitle}</p>
+        <p className={`text-[0.7rem] font-bold uppercase tracking-[0.2em] text-academy-aegean dark:text-academy-gold ${section === 'admin' ? 'lg:hidden' : ''}`}>Project Odysseus</p>
+        <h1 className="mt-1 break-words font-display font-semibold leading-tight text-academy-navy dark:text-academy-parchment text-[clamp(1.8rem,3vw,2.65rem)]">{title}</h1>
+        <p className="mt-2 text-sm leading-6 text-academy-muted max-w-3xl">{subtitle}</p>
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {notificationControl}
-        {section === 'student' ? (
-          <NavLink aria-label="Open student settings" className="flex h-11 min-w-11 items-center gap-2 rounded-2xl border border-[#ded5c6] bg-[#fffbf2] p-1 shadow-sm transition hover:border-academy-gold dark:border-white/10 dark:bg-slate-900 sm:pr-3 lg:h-16 lg:min-w-72 lg:gap-3 lg:rounded-full lg:px-2" to="/dashboard/student/settings">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-academy-navy text-xs font-bold text-white dark:bg-academy-aegean lg:hidden">{getInitials(name)}</span>
-            <span className="hidden h-11 w-11 shrink-0 place-items-center rounded-full bg-academy-gold/15 text-[#b1830a] lg:grid"><GraduationCap className="h-6 w-6" aria-hidden="true" /></span>
-            <span className="hidden min-w-0 flex-1 sm:block">
-              <span className="block max-w-40 truncate text-xs font-semibold text-academy-navy dark:text-white lg:max-w-44 lg:text-base">{name || 'Project Odysseus'}</span>
-              <span className="block text-[0.65rem] capitalize text-academy-muted lg:text-sm">{role || 'Student'}</span>
-            </span>
-            <ChevronDown className="hidden h-4 w-4 shrink-0 text-academy-navy dark:text-white lg:block" aria-hidden="true" />
-          </NavLink>
-        ) : (
           <div className="flex h-11 min-w-11 items-center gap-2 rounded-2xl border border-slate-200 bg-white p-1 pr-1 shadow-sm dark:border-white/10 dark:bg-slate-900 sm:pr-3">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-academy-navy text-xs font-bold text-white dark:bg-academy-aegean">{getInitials(name)}</span>
             <span className="hidden min-w-0 sm:block">
@@ -379,30 +441,26 @@ function DashboardHeader({
               <span className="block text-[0.65rem] capitalize text-academy-muted">{role || 'Portal'}</span>
             </span>
           </div>
-        )}
       </div>
     </header>
   );
 }
 
-function StudentNotificationControl() {
-  const [open, setOpen] = useState(false);
+function StudentNotificationControl({ onOpen }: { onOpen: () => void }) {
   const { data: notifications } = useStudentNotifications();
   const unreadCount = (notifications ?? []).filter((notification) => !notification.is_read).length;
 
   return (
-    <>
-      <button
-        aria-label={unreadCount > 0 ? `Open notifications, ${unreadCount} unread` : 'Open notifications'}
-        className="relative grid h-11 w-11 place-items-center rounded-2xl border border-slate-200 bg-white text-academy-navy shadow-sm dark:border-white/10 dark:bg-slate-900 dark:text-white"
-        onClick={() => setOpen(true)}
-        type="button"
-      >
-        <Bell className="h-5 w-5" aria-hidden="true" />
-        {unreadCount > 0 ? <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-academy-gold px-1 text-[0.65rem] font-bold text-academy-navy">{unreadCount > 9 ? '9+' : unreadCount}</span> : null}
-      </button>
-      <NotificationDialog open={open} onClose={() => setOpen(false)} />
-    </>
+    <button
+      aria-label={unreadCount > 0 ? `Open notifications, ${unreadCount} unread` : 'Open notifications'}
+      className="studio-icon relative inline-flex text-academy-navy dark:text-white"
+      aria-haspopup="dialog"
+      onClick={onOpen}
+      type="button"
+    >
+      <Bell className="h-5 w-5" aria-hidden="true" />
+      {unreadCount > 0 ? <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-academy-gold px-1 text-[0.65rem] font-bold text-academy-navy">{unreadCount > 9 ? '9+' : unreadCount}</span> : null}
+    </button>
   );
 }
 
@@ -423,14 +481,15 @@ function DesktopSidebar({
   signingOut: boolean;
   onToggle?: () => void;
 }) {
+  const location = useLocation();
   const hidden = role === 'student' && collapsed;
   return (
-    <aside aria-hidden={hidden || undefined} className={`sticky top-0 hidden h-screen min-h-0 min-w-0 overflow-hidden bg-academy-navy text-white [color-scheme:dark] transition-opacity duration-200 motion-reduce:transition-none lg:flex lg:flex-col ${hidden ? 'pointer-events-none opacity-0' : 'opacity-100'}`} data-lenis-prevent data-testid={`${role}-desktop-sidebar`}>
-      <NavLink aria-label={role === 'admin' && collapsed ? 'Odysseus admin home' : undefined} tabIndex={hidden ? -1 : undefined} className={`shrink-0 border-b border-white/10 ${role === 'student' ? 'flex flex-col items-center gap-2 px-4 py-6 text-center' : 'flex items-center gap-3 px-5 py-5'} ${role === 'admin' ? '!gap-2 !px-3 !py-3' : ''} ${collapsed ? 'justify-center' : ''}`} to={homeHref}>
-        <img className={role === 'student' ? 'h-28 w-32 scale-110 object-contain' : role === 'admin' ? 'h-10 w-10 object-contain' : 'h-12 w-12 object-contain'} src="/images/project-odysseus-logo-transparent.png" alt="" />
+    <aside aria-hidden={hidden || undefined} className={`${role === 'student' ? 'studio-rail' : ''} sticky top-0 hidden h-screen min-h-0 min-w-0 overflow-hidden bg-academy-navy text-white [color-scheme:dark] transition-opacity duration-200 motion-reduce:transition-none lg:flex lg:flex-col ${hidden ? 'pointer-events-none opacity-0' : 'opacity-100'}`} data-lenis-prevent data-testid={`${role}-desktop-sidebar`}>
+      <NavLink end={role === 'student'} aria-label={role === 'admin' && collapsed ? 'Odysseus admin home' : undefined} tabIndex={hidden ? -1 : undefined} className={`shrink-0 border-b border-white/10 ${role === 'student' ? 'studio-rail-brand flex items-center gap-2 px-4 py-5' : 'flex items-center gap-3 px-5 py-5'} ${role === 'admin' ? '!gap-2 !px-3 !py-3' : ''} ${collapsed ? 'justify-center' : ''}`} to={homeHref}>
+        <img className={role === 'student' ? 'h-11 w-11 object-contain' : role === 'admin' ? 'h-10 w-10 object-contain' : 'h-12 w-12 object-contain'} loading={role === 'student' ? 'lazy' : undefined} src={role === 'student' ? '/assets/learning-studio/brand-mark.webp' : '/images/project-odysseus-logo-transparent.png'} alt="" />
         <span className={collapsed ? 'sr-only' : 'min-w-0'}>
-          {role === 'student' ? null : <span className="block font-display text-xl font-semibold text-white">Odysseus</span>}
-          <span className={`block font-semibold uppercase text-academy-gold ${role === 'student' ? 'rounded-lg border border-academy-gold/70 px-4 py-1 text-[0.62rem] tracking-[0.18em]' : 'text-[0.65rem] tracking-[0.16em]'}`}>{role} portal</span>
+          <span className="block font-display text-xl font-semibold text-white">{role === 'student' ? 'Project Odysseus' : 'Odysseus'}</span>
+          <span className={`block font-semibold uppercase text-academy-gold ${role === 'student' ? 'text-[0.65rem] tracking-[0.13em]' : 'text-[0.65rem] tracking-[0.16em]'}`}>{role} portal</span>
         </span>
       </NavLink>
       {onToggle ? (
@@ -446,6 +505,10 @@ function DesktopSidebar({
             <div className="space-y-0.5">
               {group.items.map((item) => {
                 const Icon = item.icon;
+                if (role === 'student') return <Link key={item.to} to={item.to} tabIndex={hidden ? -1 : undefined}
+                  aria-current={isCurrentPath(location.pathname, item, location.hash) ? 'page' : undefined} className="studio-rail-item">
+                  <Icon size={18} aria-hidden="true" />{item.label}
+                </Link>;
                 return (
                   <NavLink
                     key={item.to}
@@ -458,7 +521,7 @@ function DesktopSidebar({
                     {({ isActive }) => <>
                       <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-academy-gold' : 'text-current opacity-85'}`} aria-hidden="true" />
                       <span className={collapsed ? 'sr-only' : 'min-w-0 flex-1 truncate'}>{item.label}</span>
-                      {role !== 'admin' ? <ChevronRight className={`h-3.5 w-3.5 shrink-0 ${isActive && role === 'student' ? 'text-academy-gold' : 'opacity-40'}`} aria-hidden="true" /> : null}
+                      {role !== 'admin' ? <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-40" aria-hidden="true" /> : null}
                     </>}
                   </NavLink>
                 );
@@ -504,7 +567,7 @@ function MobileRoleNavigation({
   const overflowItems = navItems.filter((item) => !primaryPaths.has(item.to));
   const visibleItems = navItems.length <= 5 && !requestedLabels ? navItems : primaryItems;
   const showMore = overflowItems.length > 0;
-  const activeOverflow = overflowItems.some((item) => isCurrentPath(location.pathname, item));
+  const activeOverflow = overflowItems.some((item) => isCurrentPath(location.pathname, item, location.hash));
   const dialogId = `${section}-more-navigation`;
   const dialogTitleId = `${dialogId}-title`;
   useModalDialog({ dialogRef, onClose: () => onOpenChange(false), open });
@@ -532,20 +595,21 @@ function MobileRoleNavigation({
               </button>
             </div>
             <nav aria-label={`${section} navigation`} className="mt-3 grid gap-2">
-              {navItems.map((item) => {
+              {(section === 'student' ? overflowItems : navItems).map((item) => {
                 const Icon = item.icon;
-                const active = isCurrentPath(location.pathname, item);
+                const active = isCurrentPath(location.pathname, item, location.hash);
                 return (
-                  <NavLink
+                  <Link
                     key={item.to}
                     className="flex min-h-12 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3 text-sm font-semibold text-academy-navy data-[active=true]:border-academy-aegean data-[active=true]:bg-academy-navy data-[active=true]:text-white dark:border-white/10 dark:bg-slate-900 dark:text-white dark:data-[active=true]:bg-academy-aegean"
+                    aria-current={active ? 'page' : undefined}
                     data-active={active}
                     onClick={() => onOpenChange(false)}
                     to={item.to}
                   >
                     <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
                     <span className="min-w-0 truncate">{item.label}</span>
-                  </NavLink>
+                  </Link>
                 );
               })}
             </nav>
@@ -557,16 +621,20 @@ function MobileRoleNavigation({
         </div>
       ) : null}
       <nav aria-label={`${section} dashboard`} className="academy-bottom-nav lg:hidden" data-modal-background data-testid={`${section}-mobile-navigation`} id={`${section}-mobile-navigation`}>
-        <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${visibleItems.length + (showMore ? 1 : 0)}, minmax(0, 1fr))` }}>
+        <div className="grid gap-1" style={section === 'student' ? undefined : { gridTemplateColumns: `repeat(${visibleItems.length + (showMore ? 1 : 0)}, minmax(0, 1fr))` }}>
           {visibleItems.map((item) => {
             const Icon = item.icon;
-            const active = isCurrentPath(location.pathname, item);
-            return (
-              <NavLink key={item.to} aria-label={item.label} className="academy-nav-item" data-active={active} end={item.to === homeHref} to={item.to}>
+            const active = isCurrentPath(location.pathname, item, location.hash);
+            const content = (
+              <>
                 <Icon className="mx-auto mb-1 h-[1.15rem] w-[1.15rem] text-current" aria-hidden="true" />
                 <span className="block truncate">{item.shortLabel ?? item.label}</span>
-              </NavLink>
+              </>
             );
+            const linkProps = { 'aria-label': item.label, className: 'academy-nav-item', 'data-active': active, to: item.to };
+            return section === 'student'
+              ? <Link key={item.to} {...linkProps} aria-current={active ? 'page' : undefined}>{content}</Link>
+              : <NavLink key={item.to} {...linkProps} end={item.to === homeHref}>{content}</NavLink>;
           })}
           {showMore ? (
             <button aria-controls={dialogId} aria-expanded={open} aria-haspopup="dialog" className="academy-nav-item" data-active={activeOverflow} onClick={() => onOpenChange(true)} type="button">

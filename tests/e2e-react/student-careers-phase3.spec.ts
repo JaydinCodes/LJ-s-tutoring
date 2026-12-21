@@ -17,12 +17,12 @@ async function expectNoHorizontalOverflow(page: Page) {
 
 async function capture(page: Page, name: string) {
   await expectNoHorizontalOverflow(page);
-  await page.screenshot({ fullPage: true, path: `artifacts/careers-phase-3/${name}.png` });
+  await page.screenshot({ fullPage: true, path: test.info().outputPath(`${name}.png`) });
 }
 
 async function captureViewport(page: Page, name: string) {
   await expectNoHorizontalOverflow(page);
-  await page.screenshot({ path: `artifacts/careers-phase-3/${name}.png` });
+  await page.screenshot({ path: test.info().outputPath(`${name}.png`) });
 }
 
 test('desktop Careers journey supports discovery, detail, pathway and saved careers', async ({ page }) => {

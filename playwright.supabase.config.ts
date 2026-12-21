@@ -42,6 +42,7 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       ...process.env,
+      VITE_WHOLE_NUMBERS_PATHWAY: process.env.VITE_WHOLE_NUMBERS_PATHWAY ?? 'false',
       VITE_E2E_AUTH_MOCK: 'false',
       VITE_PO_DEV_ADMIN_MFA_BYPASS: 'false',
       VITE_SUPABASE_URL: supabaseUrl,

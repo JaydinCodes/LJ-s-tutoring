@@ -60,7 +60,8 @@ function expectNoUnexpectedRuntimeFailures(failures: string[]) {
 test('student authenticates through local Supabase, reads seeded work, and is denied admin access', async ({ page }) => {
   const runtimeFailures = observeRuntimeFailures(page);
   await signIn(page, 'student.supabase-e2e@projectodysseus.test', /\/dashboard\/student\/?$/);
-  await expect(page.getByText('Local Supabase Learner', { exact: true })).toBeVisible();
+  const profile = page.getByRole('link', { name: 'Open student settings' });
+  await expect(profile.getByText(/^Local Supabase Learner(?: · .+)?$/)).toBeVisible();
 
   await page.goto('/dashboard/student/assignments');
   await expect(page.getByRole('heading', { level: 1, name: 'Assignments', exact: true })).toBeVisible();
@@ -82,7 +83,7 @@ test('student authenticates through local Supabase, reads seeded work, and is de
   await expect(page.getByText('Submission saved.', { exact: true })).toBeVisible({ timeout: 15_000 });
 
   await page.goto('/dashboard/student/reports');
-  await expect(page.getByRole('heading', { name: 'Resources', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Reports', exact: true })).toBeVisible();
   await expect(page.getByText('Local Supabase Calculus Class', { exact: true })).toBeVisible();
 
   await page.goto('/dashboard/admin');
@@ -157,8 +158,8 @@ test('a fresh student session sees the tutor-released result and feedback', asyn
   await signIn(page, 'student.supabase-e2e@projectodysseus.test', /\/dashboard\/student\/?$/);
 
   await page.goto('/dashboard/student/results');
-  await expect(page.getByRole('heading', { name: 'Results', exact: true })).toBeVisible();
-  await expect(page.getByText('84% average', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Progress', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: /84% average/ })).toBeVisible();
 
   await page.goto(`/dashboard/student/assignments/${assignmentId}`);
   await expect(page.locator('dl').getByText('84%', { exact: true })).toBeVisible();

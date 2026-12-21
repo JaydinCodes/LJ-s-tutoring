@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Odysseus · PR 1 visual review</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0 auto; max-width: 1550px; font: 1rem/1.5 system-ui, sans-serif; background: #f8f5ee; color: #0f172a; padding: 2vw 4vw 5vw }
+h1,h2 { font-family: Georgia, serif; line-height: 1.15; font-weight: 500 }
+h1 { font-size: clamp(2rem,4vw,3.25rem); margin: 1rem 0 }
+h2 { font-size: 1.7rem; margin: 1.5rem 0 1rem }
+a { color: #1f6f8b; display: inline-block }
+a:focus-visible { outline: 3px solid #1f6f8b; outline-offset: 4px }
+nav { display: flex; flex-wrap: wrap; column-gap: 1.5rem }
+nav a, footer a { padding: .7rem 0 }
+section { border-top: 1px solid #bac6cc; margin: 1.5rem 0 3rem; break-inside: avoid }
+.grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.25rem }
+.phones { grid-template-columns: repeat(3,minmax(0,1fr)); max-width: 1210px }
+.narrow { max-width: 820px }
+figure { margin: 0 }
+figure a,img { display: block; width: 100% }
+img { outline: 1px solid #d4d8da }
+figcaption { padding-bottom: .65rem; font-weight: 600; font-size: .9rem }
+@media (max-width: 720px) { .grid { grid-template-columns: 1fr } }
+</style>
+</head>
+<body>
+<header id="top">
+<h1>Project Odysseus · Visual review</h1>
+<p>PR 1 · Foundation and account access. All account and learning records are fictional. Open any screenshot at its original size.</p>
+<nav aria-label="Review sections"><a href="#login-1440">Desktop</a><a href="#login-768">Tablet</a><a href="#login-390">Phone</a><a href="#setup">Onboarding</a><a href="#access">Account states</a><a href="#shell">Navigation and notifications</a><a href="#reflow">Other widths</a></nav>
+</header>
+<main>
+<section id="login-1440"><h2>Login · 1440px</h2><div class="grid ">
+<figure><figcaption>Before · Login at 1440px</figcaption><a href="../learning-studio-pr0/screenshots/portal-login-1440.jpg"><img loading="lazy" src="../learning-studio-pr0/screenshots/portal-login-1440.jpg" alt="Before · Login at 1440px"></a></figure>
+<figure><figcaption>After · Login at 1440px</figcaption><a href="screenshots/login-1440.jpg"><img loading="lazy" src="screenshots/login-1440.jpg" alt="After · Login at 1440px"></a></figure>
+</div></section>
+<section id="home-1440"><h2>Student home · 1440px</h2><div class="grid ">
+<figure><figcaption>Before · Student home at 1440px</figcaption><a href="../learning-studio-pr0/screenshots/portal-home-1440.jpg"><img loading="lazy" src="../learning-studio-pr0/screenshots/portal-home-1440.jpg" alt="Before · Student home at 1440px"></a></figure>
+<figure><figcaption>After · Student home at 1440px</figcaption><a href="screenshots/home-1440.jpg"><img loading="lazy" src="screenshots/home-1440.jpg" alt="After · Student home at 1440px"></a></figure>
+</div></section>
+<section id="login-768"><h2>Login · 768px</h2><div class="grid ">
+<figure><figcaption>Before · Login at 768px</figcaption><a href="../learning-studio-pr0/screenshots/portal-login-768.jpg"><img loading="lazy" src="../learning-studio-pr0/screenshots/portal-login-768.jpg" alt="Before · Login at 768px"></a></figure>
+<figure><figcaption>After · Login at 768px</figcaption><a href="screenshots/login-768.jpg"><img loading="lazy" src="screenshots/login-768.jpg" alt="After · Login at 768px"></a></figure>
+</div></section>
+<section id="home-768"><h2>Student home · 768px</h2><div class="grid ">
+<figure><figcaption>Before · Student home at 768px</figcaption><a href="../learning-studio-pr0/screenshots/portal-home-768.jpg"><img loading="lazy" src="../learning-studio-pr0/screenshots/portal-home-768.jpg" alt="Before · Student home at 768px"></a></figure>
+<figure><figcaption>After · Student home at 768px</figcaption><a href="screenshots/home-768.jpg"><img loading="lazy" src="screenshots/home-768.jpg" alt="After · Student home at 768px"></a></figure>
+</div></section>
+<section id="login-390"><h2>Login · 390px</h2><div class="grid narrow">
+<figure><figcaption>Before · Login at 390px</figcaption><a href="../learning-studio-pr0/screenshots/portal-login-390.jpg"><img loading="lazy" src="../learning-studio-pr0/screenshots/portal-login-390.jpg" alt="Before · Login at 390px"></a></figure>
+<figure><figcaption>After · Login at 390px</figcaption><a href="screenshots/login-390.jpg"><img loading="lazy" src="screenshots/login-390.jpg" alt="After · Login at 390px"></a></figure>
+</div></section>
+<section id="home-390"><h2>Student home · 390px</h2><div class="grid narrow">
+<figure><figcaption>Before · Student home at 390px</figcaption><a href="../learning-studio-pr0/screenshots/portal-home-390.jpg"><img loading="lazy" src="../learning-studio-pr0/screenshots/portal-home-390.jpg" alt="Before · Student home at 390px"></a></figure>
+<figure><figcaption>After · Student home at 390px</figcaption><a href="screenshots/home-390.jpg"><img loading="lazy" src="screenshots/home-390.jpg" alt="After · Student home at 390px"></a></figure>
+</div></section>
+<section id="setup"><h2>Learner setup</h2><div class="grid phones">
+<figure><figcaption>1 · Learner profile</figcaption><a href="screenshots/onboarding-profile.jpg"><img loading="lazy" src="screenshots/onboarding-profile.jpg" alt="1 · Learner profile"></a></figure>
+<figure><figcaption>2 · Contact and guardian</figcaption><a href="screenshots/onboarding-contact.jpg"><img loading="lazy" src="screenshots/onboarding-contact.jpg" alt="2 · Contact and guardian"></a></figure>
+<figure><figcaption>3 · Review and complete</figcaption><a href="screenshots/onboarding-review.jpg"><img loading="lazy" src="screenshots/onboarding-review.jpg" alt="3 · Review and complete"></a></figure>
+<figure><figcaption>Submission pending</figcaption><a href="screenshots/onboarding-saving.jpg"><img loading="lazy" src="screenshots/onboarding-saving.jpg" alt="Submission pending"></a></figure>
+<figure><figcaption>Submission failed, details retained</figcaption><a href="screenshots/onboarding-error.jpg"><img loading="lazy" src="screenshots/onboarding-error.jpg" alt="Submission failed, details retained"></a></figure>
+<figure><figcaption>Tablet profile</figcaption><a href="screenshots/onboarding-profile-768.jpg"><img loading="lazy" src="screenshots/onboarding-profile-768.jpg" alt="Tablet profile"></a></figure>
+</div></section>
+<section id="access"><h2>Account access</h2><div class="grid ">
+<figure><figcaption>Desktop setup</figcaption><a href="screenshots/onboarding-profile-1440.jpg"><img loading="lazy" src="screenshots/onboarding-profile-1440.jpg" alt="Desktop setup"></a></figure>
+<figure><figcaption>Magic link requested</figcaption><a href="screenshots/magic-link.jpg"><img loading="lazy" src="screenshots/magic-link.jpg" alt="Magic link requested"></a></figure>
+<figure><figcaption>Temporary password confirmation</figcaption><a href="screenshots/temporary-password.jpg"><img loading="lazy" src="screenshots/temporary-password.jpg" alt="Temporary password confirmation"></a></figure>
+<figure><figcaption>Password recovery</figcaption><a href="screenshots/recovery.jpg"><img loading="lazy" src="screenshots/recovery.jpg" alt="Password recovery"></a></figure>
+<figure><figcaption>Restricted account</figcaption><a href="screenshots/restricted.jpg"><img loading="lazy" src="screenshots/restricted.jpg" alt="Restricted account"></a></figure>
+<figure><figcaption>Laptop setup</figcaption><a href="screenshots/onboarding-profile-1024.jpg"><img loading="lazy" src="screenshots/onboarding-profile-1024.jpg" alt="Laptop setup"></a></figure>
+</div></section>
+<section id="shell"><h2>Navigation and feedback</h2><div class="grid phones">
+<figure><figcaption>More menu with keyboard focus</figcaption><a href="screenshots/more.jpg"><img loading="lazy" src="screenshots/more.jpg" alt="More menu with keyboard focus"></a></figure>
+<figure><figcaption>Dark appearance</figcaption><a href="screenshots/dark-settings.jpg"><img loading="lazy" src="screenshots/dark-settings.jpg" alt="Dark appearance"></a></figure>
+<figure><figcaption>Wrong role</figcaption><a href="screenshots/role-denied.jpg"><img loading="lazy" src="screenshots/role-denied.jpg" alt="Wrong role"></a></figure>
+<figure><figcaption>Notification retry</figcaption><a href="screenshots/notifications-error.jpg"><img loading="lazy" src="screenshots/notifications-error.jpg" alt="Notification retry"></a></figure>
+<figure><figcaption>Empty notifications</figcaption><a href="screenshots/notifications-empty.jpg"><img loading="lazy" src="screenshots/notifications-empty.jpg" alt="Empty notifications"></a></figure>
+<figure><figcaption>Sign-in error</figcaption><a href="screenshots/login-error.jpg"><img loading="lazy" src="screenshots/login-error.jpg" alt="Sign-in error"></a></figure>
+</div></section>
+<section id="reflow"><h2>Reflow at 320px and 360px</h2><div class="grid phones">
+<figure><figcaption>Login · 320px</figcaption><a href="screenshots/login-320.jpg"><img loading="lazy" src="screenshots/login-320.jpg" alt="Login · 320px"></a></figure>
+<figure><figcaption>Home · 320px</figcaption><a href="screenshots/home-320.jpg"><img loading="lazy" src="screenshots/home-320.jpg" alt="Home · 320px"></a></figure>
+<figure><figcaption>Profile · 320px</figcaption><a href="screenshots/onboarding-profile-320.jpg"><img loading="lazy" src="screenshots/onboarding-profile-320.jpg" alt="Profile · 320px"></a></figure>
+<figure><figcaption>Login · 360px</figcaption><a href="screenshots/login-360.jpg"><img loading="lazy" src="screenshots/login-360.jpg" alt="Login · 360px"></a></figure>
+<figure><figcaption>Home · 360px</figcaption><a href="screenshots/home-360.jpg"><img loading="lazy" src="screenshots/home-360.jpg" alt="Home · 360px"></a></figure>
+<figure><figcaption>Profile · 360px</figcaption><a href="screenshots/onboarding-profile-360.jpg"><img loading="lazy" src="screenshots/onboarding-profile-360.jpg" alt="Profile · 360px"></a></figure>
+</div></section>
+<section id="laptop"><h2>Laptop · 1024px</h2><div class="grid ">
+<figure><figcaption>Login</figcaption><a href="screenshots/login-1024.jpg"><img loading="lazy" src="screenshots/login-1024.jpg" alt="Login"></a></figure>
+<figure><figcaption>Student home</figcaption><a href="screenshots/home-1024.jpg"><img loading="lazy" src="screenshots/home-1024.jpg" alt="Student home"></a></figure>
+</div></section>
+</main>
+<footer><a href="#top">Back to the top</a></footer>
+</body>
+</html>

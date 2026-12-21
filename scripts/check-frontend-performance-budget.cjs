@@ -97,7 +97,8 @@ function assertGeneratedJsBudget(relativeDirectory, maxTotalBytes, maxAsyncChunk
   // not an individual page route and is never requested by the public app.
   const portalBootstrap = asyncChunks.find((filePath) => /^PortalApp-.+\.js$/.test(path.basename(filePath)));
   assert(portalBootstrap, 'authenticated portal bootstrap must remain independently code-split');
-  const routeChunks = asyncChunks.filter((filePath) => filePath !== sharedAuthChunk && filePath !== portalBootstrap);
+  const equationRenderer = asyncChunks.find((filePath) => /^RenderedEquation-.+\.js$/.test(path.basename(filePath)));
+  const routeChunks = asyncChunks.filter((filePath) => filePath !== sharedAuthChunk && filePath !== portalBootstrap && filePath !== equationRenderer);
   const largestRouteChunk = Math.max(...routeChunks.map((filePath) => fs.statSync(filePath).size));
 
   assert(totalBytes <= maxTotalBytes, `${relativeDirectory} generated JS is ${totalBytes} bytes, above total budget ${maxTotalBytes}`);
@@ -113,6 +114,9 @@ function assertGeneratedJsBudget(relativeDirectory, maxTotalBytes, maxAsyncChunk
   }
   assertSizeIfBuiltPath(portalBootstrap, 'PortalApp deferred bootstrap', 175_000);
   assertGzipSizeIfBuiltPath(portalBootstrap, 'PortalApp deferred bootstrap', 42_000);
+  // The math renderer loads only when a learner opens content with a delimited equation.
+  assertSizeIfBuiltPath(equationRenderer, 'Deferred equation renderer', 180_000);
+  assertGzipSizeIfBuiltPath(equationRenderer, 'Deferred equation renderer', 52_000);
   assert(largestRouteChunk <= maxAsyncChunkBytes, `${relativeDirectory} largest route chunk is ${largestRouteChunk} bytes, above budget ${maxAsyncChunkBytes}`);
   console.log(`[perf-budget] generated JS: ${totalBytes}/${maxTotalBytes} bytes across ${jsFiles.length} files`);
   console.log(`[perf-budget] largest route chunk: ${largestRouteChunk}/${maxAsyncChunkBytes} bytes`);
@@ -184,6 +188,8 @@ const deferredCssGzip = deferredCss.reduce((total, filePath) =>
 assert(deferredCssRaw <= 40_000, `deferred CSS is ${deferredCssRaw} bytes, above budget 40000`);
 assert(deferredCssGzip <= 12_000, `deferred CSS gzip is ${deferredCssGzip} bytes, above budget 12000`);
 console.log(`[perf-budget] deferred CSS: ${deferredCssRaw}/40000 bytes, ${deferredCssGzip}/12000 gzip bytes`);
+assertSizeIfBuilt('assets/learning-studio/brand-mark.webp', 16_000);
+assertSizeIfBuilt('assets/learning-studio/odie.webp', 16_000);
 assertSizeIfBuilt('images/odysseus-hero-fallback.webp', 150_000);
 assertSizeIfBuilt('images/bg_video-optimized.mp4', 1_000_000);
 assertCombinedSize([

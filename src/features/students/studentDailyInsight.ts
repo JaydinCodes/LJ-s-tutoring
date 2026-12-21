@@ -100,7 +100,7 @@ export function getDailyInsight(input: DailyInsightInput): DailyInsight {
       message: chooseDaily(input, [
         `You have ${input.overdueCount} overdue assignment${input.overdueCount === 1 ? '' : 's'}. Start with the oldest one, then use a short ${weakTopic} review block to rebuild momentum.`,
         `${input.overdueCount} overdue assignment${input.overdueCount === 1 ? ' needs' : 's need'} attention today. Finish one clear step first and keep the plan manageable.`,
-        `Today is a catch-up day: ${input.overdueCount} overdue assignment${input.overdueCount === 1 ? '' : 's'} remain. Submit the most urgent item before adding new work.`,
+        `Today is a catch-up day: ${input.overdueCount} overdue assignment${input.overdueCount === 1 ? ' remains' : 's remain'}. Submit the most urgent item before adding new work.`,
       ]),
       action: 'Open the highest-priority overdue assignment and complete the next concrete step.',
     };
@@ -113,7 +113,7 @@ export function getDailyInsight(input: DailyInsightInput): DailyInsight {
       eyebrow: 'Revision mode',
       message: chooseDaily(input, [
         `Your next exam is in ${input.nextExamDays} day${input.nextExamDays === 1 ? '' : 's'}. Put ${weakTopic} at the centre of today's revision plan.`,
-        `Exam preparation leads today: ${input.nextExamDays} day${input.nextExamDays === 1 ? '' : 's'} remain. Revise ${weakTopic}, then check your recall without notes.`,
+        `Exam preparation leads today: ${input.nextExamDays} day${input.nextExamDays === 1 ? ' remains' : 's remain'}. Revise ${weakTopic}, then check your recall without notes.`,
         `With ${input.nextExamDays} day${input.nextExamDays === 1 ? '' : 's'} until your next exam, use a focused ${weakTopic} block and finish with exam-style practice.`,
       ]),
       action: `Schedule one timed ${weakTopic} revision block before starting lower-priority work.`,

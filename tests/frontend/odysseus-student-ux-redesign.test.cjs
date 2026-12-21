@@ -11,7 +11,8 @@ test('Odysseus home keeps one learner action and makes roadmap exploration secon
   assert.match(home, /const primary = journey\?\.primary/);
   assert.match(home, /className="learning-primary" to=\{primary\.route\}/);
   assert.match(home, /Current focus/);
-  assert.match(home, /topics completed/);
+  assert.match(home, /Topics completed/);
+  assert.match(home, /<progress max=\{topicCount\} value=\{masteredTopicCount\}/);
   assert.match(home, /Your progress/);
   assert.match(home, /Up next/);
   assert.match(home, /View all upcoming items/);

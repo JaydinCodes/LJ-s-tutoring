@@ -32,7 +32,9 @@ test('student UI consumes pure normalized selectors instead of rebuilding route-
   }
 
   assert.ok(dashboard.includes('normalizeStudentData(data)'));
-  assert.ok(dashboard.includes('selectDueTasks(studentData, 1)'));
+  assert.ok(dashboard.includes('selectDueTasks(studentData)'));
+  assert.ok(dashboard.includes('nextAssignment={dueTasks[0]?.assignment}'));
+  assert.ok(dashboard.includes('dueTasks.slice(0, 2)'));
   assert.ok(assignments.includes('normalizeStudentData(data)'));
   assert.ok(results.includes('releasedResults(data?.items || [])'));
   assert.ok(results.includes('groupBySubject(items)'));

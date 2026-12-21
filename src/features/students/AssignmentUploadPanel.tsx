@@ -105,14 +105,14 @@ export function AssignmentUploadPanel({ assignment, submission, disabled }: {
   return (
     <form className="mt-3 space-y-3" onSubmit={(event) => void send(event)}>
       {!disabled ? <fieldset disabled={submit.isPending} className="min-w-0 space-y-3">
-        <div {...getRootProps({ className: `rounded-xl border border-dashed p-2 ${isDragActive ? 'border-academy-aegean dark:border-academy-gold' : 'border-slate-300 dark:border-slate-600'}` })}>
+        <div {...getRootProps({ className: `border-b pb-3 ${isDragActive ? 'border-academy-aegean dark:border-academy-gold' : 'border-slate-300 dark:border-slate-600'}` })}>
           <input {...getInputProps({ 'aria-label': 'Choose submission files' })} />
           <input ref={cameraInput} type="file" accept="image/*" capture="environment" onChange={addPhoto} className="hidden" aria-label="Take a photo" />
           <div className="grid grid-cols-2 gap-2 sm:flex">
             <button type="button" className="academy-btn academy-btn-outline" onClick={open}><FilePlus2 size={17} aria-hidden="true" /> Add files</button>
             <button type="button" className="academy-btn academy-btn-outline" onClick={() => cameraInput.current?.click()}><Camera size={17} aria-hidden="true" /> Take photo</button>
           </div>
-          <p className="mt-2 text-xs text-academy-muted">Up to 8 PDFs or photos (JPG, PNG, WebP). 5 MiB per file, 8 MiB total. Add photos in page order.</p>
+          <p className="mt-2 text-xs text-academy-muted">Add up to 8 PDFs or photos (JPG, PNG, WebP) in page order. Allow 5 MiB per file and 8 MiB in total.</p>
         </div>
         {files.length ? <ol className="grid gap-2 sm:grid-cols-2" aria-label="Selected files">
           {files.map((file, index) => <SubmissionFilePreview key={`${file.name}-${file.lastModified}-${index}`} file={file} page={index + 1} onRemove={() => {

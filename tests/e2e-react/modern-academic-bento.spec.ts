@@ -73,7 +73,7 @@ test('saved dark theme is restored after reload', async ({ page }) => {
   await expect(page.locator('html')).toHaveClass(/dark/);
   await page.reload();
   await expect(page.locator('html')).toHaveClass(/dark/);
-  await expect(page.getByRole('radio', { name: 'Dark' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('radio', { name: 'Dark', exact: true })).toBeChecked();
 });
 
 test('student desktop identity and sparse-data density match the concept treatment', async ({ page }) => {

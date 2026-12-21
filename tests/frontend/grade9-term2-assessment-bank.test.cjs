@@ -23,7 +23,7 @@ test('Grade 9 Term 2 formal assessment bank passes all deterministic math, overl
 });
 
 test('generated Term 2 formal assessment SQL migration matches canonical generator and stays review-gated', () => {
-  assert.equal(migration, buildSql());
+  assert.equal(migration.replace(/\r\n/g, '\n'), buildSql());
   assert.match(migration, /create temporary table grade9_term2_formal_assessment_bank/);
   assert.match(migration, /grade9_term2_formal_bank_incomplete/);
   assert.doesNotMatch(migration, /insert into public\.question_versions[^;]*'approved'/i);
