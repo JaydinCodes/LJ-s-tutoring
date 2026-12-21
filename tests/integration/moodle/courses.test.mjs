@@ -1,0 +1,132 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { courseHandler } from './supabase/functions/moodle-courses/courses.mts';
+
+const id = n => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
+const org = id(1);
+const learner = { org, student: id(2), userId: 17, token: 'z'.repeat(32) };
+const classes = [4, 3, 5].map(courseId => ({ org, courseId, classId: id(courseId) }));
+const config = { site: 'http://moodle', learners: [learner], classes };
+const functions = ['core_webservice_get_site_info', 'core_enrol_get_users_courses'];
+const site = {
+  siteurl: config.site, userid: 17, release: '5.3.2 (Build: 20261207)',
+  downloadfiles: 0, uploadfiles: 0, functions: functions.map(name => ({ name })),
+};
+const courses = [
+  { id: 3, visible: 1, fullname: 'Zulu', summary: 'private' },
+  { id: 4, visible: 1, fullname: 'Algebra', progress: 80 },
+  { id: 5, visible: 0, fullname: 'Hidden' },
+  { id: 77, visible: 1, fullname: 'Another class' },
+];
+const jwt = 'Bearer fictional.access.token';
+
+function scenario(overrides = {}) {
+  let localChecks = 0;
+  const calls = [];
+  const send = async (url, options) => {
+    calls.push({ url, options });
+    const remote = url.startsWith('http://moodle/');
+    if (remote) {
+      if (overrides.error) {throw overrides.error;}
+      if (overrides.status) {return new Response(null, { status: overrides.status });}
+      return Response.json(options.body.get('wsfunction') === functions[0] ? overrides.site ?? site : overrides.courses ?? courses);
+    }
+    if (url.endsWith('/user')) {
+      localChecks++;
+      if (overrides.expired) {return new Response(null, { status: 401 });}
+      return Response.json({ id: id(110), role: 'authenticated', app_metadata: {
+        require_password_change: overrides.temporary === true || (localChecks === 2 && overrides.changed === true),
+      } });
+    }
+    if (url.endsWith('current_profile_role')) {return Response.json(overrides.role ?? 'student');}
+    if (url.endsWith('current_active_student_id')) {return Response.json(overrides.inactive ? null : learner.student);}
+    if (url.endsWith('current_student_org_id')) {return Response.json(overrides.org ?? org);}
+    if (url.includes('class_enrollments?')) {
+      return Response.json((overrides.none || (overrides.revoked && localChecks === 2) ? [] : classes)
+        .map(row => ({ class_id: row.classId, classes: { status: 'active', organization_id: org } })));
+    }
+    throw new Error('Unexpected request');
+  };
+  const handler = courseHandler(overrides.config ?? config, send);
+  return {
+    calls,
+    run: async (body = '{}', headers = {}, method = 'POST') => {
+      const result = await handler(new Request('http://edge/', {
+        body, method, headers: { 'content-type': 'application/json', authorization: jwt, ...headers },
+      }));
+      assert.equal(result.headers.get('cache-control'), 'no-store');
+      return [result.status, await result.json()];
+    },
+  };
+}
+
+test('projects only visible mapped classes and verifies the user before the course read', async () => {
+  const { run, calls } = scenario();
+  assert.deepEqual(await run(), [200, { status: 'ready', courses: [
+    { classId: id(4), title: 'Algebra' }, { classId: id(3), title: 'Zulu' },
+  ] }]);
+  const remote = calls.filter(c => c.url.startsWith(config.site + '/'));
+  assert.equal(remote.length, 2);
+  for (const [index, { url, options }] of remote.entries()) {
+    assert.equal(url, config.site + '/webservice/rest/server.php');
+    assert.equal(options.method, 'POST');
+    assert.equal(options.body.get('wsfunction'), functions[index]);
+    assert.equal(options.body.get('wstoken'), learner.token);
+    assert.equal(options.headers, undefined);
+    assert.equal(options.redirect, 'error');
+  }
+  assert.equal(remote[1].options.body.get('userid'), '17');
+  assert.equal(remote[1].options.body.get('returnusercount'), '0');
+  for (const call of calls.filter(c => !remote.includes(c))) {assert.equal(call.options.headers.authorization, jwt);}
+});
+
+test('rejects caller-selected identity, scope, method and nonempty or malformed input before I/O', async () => {
+  const { run, calls } = scenario();
+  for (const invalid of ['[]', 'null', '{', '{"userid":12}', '{"site":"x"}', '{"role":"admin"}', ' '.repeat(129)]) {
+    assert.deepEqual(await run(invalid), [400, { status: 'invalid_request' }]);
+  }
+  assert.equal((await run('{}', {}, 'PUT'))[0], 400);
+  assert.equal((await run('{}', { 'content-type': 'text/plain' }))[0], 400);
+  assert.equal((await run('{}', { authorization: '' }))[0], 401);
+  assert.equal(calls.length, 0);
+});
+
+test('rejects expired, temporary, inactive, wrong role, missing or cross-organisation links before Moodle', async () => {
+  for (const options of [{ expired: true }, { temporary: true }, { inactive: true }, { role: 'admin' },
+    { org: id(10) }, { config: { ...config, learners: [] } }, { config: { ...config, classes: [] } }]) {
+    const { run, calls } = scenario(options);
+    assert.equal((await run())[0], options.expired ? 401 : 403);
+    assert.ok(!calls.some(call => call.url.startsWith(config.site + '/')));
+  }
+});
+
+test('rejects duplicate and ambiguous links at startup', () => {
+  assert.throws(() => courseHandler({ ...config, learners: [learner, { ...learner, student: id(9) }] }));
+  assert.throws(() => courseHandler({ ...config, classes: [...classes, { ...classes[0], org: id(9) }] }));
+  assert.throws(() => courseHandler({ ...config, site: 'https://unexpected.test' }));
+});
+
+test('wrong Moodle principal, site or scope cannot trigger the course read', async () => {
+  for (const fields of [{ userid: 19 }, { siteurl: 'http://other' }, { release: '5.0.12' }, { uploadfiles: 1 },
+    { downloadfiles: 1 }, { functions: [...site.functions, { name: 'extra' }] }, { exception: 'denied' }]) {
+    const { run, calls } = scenario({ site: { ...site, ...fields } });
+    assert.ok([403, 503].includes((await run())[0]));
+    assert.equal(calls.filter(call => call.url.startsWith(config.site + '/')).length, 1);
+  }
+});
+
+test('bad data, Moodle HTTP 200 errors, failures and timeouts never yield stale or empty success', async () => {
+  for (const error of [{ courses: { exception: 'denied' } }, { courses: [...courses, courses[0]] },
+    { courses: [{ ...courses[0], fullname: '<b>unsafe</b>' }] }, { courses: [{ ...courses[0], visible: '1' }] },
+    { courses: [{ ...courses[0], fullname: 'Invalid\u0000control' }] },
+    { courses: [{ ...courses[0], id: -1 }] }, { status: 429 }, { status: 500 }, { error: new Error('timeout') }]) {
+    assert.deepEqual(await scenario(error).run(), [503, { status: 'retry_later' }]);
+  }
+});
+
+test('honours empty enrolments and revocation while Moodle is responding', async () => {
+  for (const options of [{ none: true }, { revoked: true }]) {
+    assert.deepEqual(await scenario(options).run(), [200, { status: 'ready', courses: [] }]);
+  }
+  assert.deepEqual(await scenario({ changed: true }).run(), [403, { status: 'unavailable' }]);
+});
