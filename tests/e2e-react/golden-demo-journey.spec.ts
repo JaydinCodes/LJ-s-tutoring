@@ -9,7 +9,8 @@ async function signIn(page: Page) {
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard\/student\/?$/);
-  await expect(page.getByText('Lethabo Mokoena', { exact: true })).toBeVisible();
+  const profile = page.getByRole('link', { name: 'Open student settings' });
+  await expect(profile.getByText(/^Lethabo Mokoena(?: · .+)?$/)).toBeVisible();
 }
 
 async function confirmNoHorizontalOverflow(page: Page) {

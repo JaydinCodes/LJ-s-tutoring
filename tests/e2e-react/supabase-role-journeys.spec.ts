@@ -60,7 +60,8 @@ function expectNoUnexpectedRuntimeFailures(failures: string[]) {
 test('student authenticates through local Supabase, reads seeded work, and is denied admin access', async ({ page }) => {
   const runtimeFailures = observeRuntimeFailures(page);
   await signIn(page, 'student.supabase-e2e@projectodysseus.test', /\/dashboard\/student\/?$/);
-  await expect(page.getByText('Local Supabase Learner', { exact: true })).toBeVisible();
+  const profile = page.getByRole('link', { name: 'Open student settings' });
+  await expect(profile.getByText(/^Local Supabase Learner(?: · .+)?$/)).toBeVisible();
 
   await page.goto('/dashboard/student/assignments');
   await expect(page.getByRole('heading', { level: 1, name: 'Assignments', exact: true })).toBeVisible();
