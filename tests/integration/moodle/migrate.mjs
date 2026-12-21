@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { docker } from './docker.mjs';
 
 export function sql(env, input) {
-  return docker(env, ['exec', '-T', 'db', 'psql', '-U', 'postgres', '-Atq', '-v', 'ON_ERROR_STOP=1'], input);
+  return docker(env, ['exec', '-T', 'db', 'psql', '-U', 'postgres', '-Atq', '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=verbose'], input);
 }
 
 export function migrate(env) {

@@ -6,6 +6,8 @@
 
 **Source:** [DBE 2026 Grade 9 Mathematics ATP](https://www.education.gov.za/Portals/0/Documents/Recovery%20plan%20page/2026%20ATPs/2026_ATP_Mathematics_Grade%209.pdf), PDF pages 1-5. Local pacing may differ. The [existing LMS proposal](GRADE9_LMS_DESIGN_PROPOSAL.md) contains the discovery audit and visual study.
 
+The [full-year 2026 outline](GRADE9_2026_ATP.md) continues this sequence through Terms 3 and 4. This document retains the detailed first-half lesson proposals and the original publication evidence.
+
 ## The learner journey stays intact
 
 Keep the existing Learn dashboard, progress page, topic baseline, practice runner, endline/mastery challenge, feedback and next-action logic. The refinement is inside a topic: **module -> subtopic -> short lessons -> existing practice**. A subtopic groups related lessons; it is not automatically a new topic, assessment, policy, mastery score or database skill. Use the existing topic baseline and endline rather than asking students to take a formal assessment for every subtopic. Existing prerequisites and skill evidence remain authoritative.

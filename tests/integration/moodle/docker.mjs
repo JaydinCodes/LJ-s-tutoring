@@ -15,7 +15,7 @@ export function project() {
     return message + '.' + createHmac('sha256', key).update(message).digest('base64url');
   };
   return {
-    COMPOSE_PROJECT_NAME: 'odysseus-m1-' + secret().slice(0, 12),
+    COMPOSE_PROJECT_NAME: 'odysseus-m2-' + secret().slice(0, 12),
     FIXTURE_DB_PASSWORD: secret(),
     FIXTURE_MOODLE_PASSWORD: secret(),
     FIXTURE_MOODLE_ADMIN: secret() + 'Az1!',
@@ -34,7 +34,10 @@ export function docker(env, args, input) {
   });
   if (result.error || result.status !== 0) {
     // The output can include passwords, tokens and SQL parameters. Report only a safe label.
-    throw new Error('Local Compose step failed (' + args[0] + '), status ' + result.status);
+    const sqlState = result.stderr?.match(/ERROR:\s+([0-9A-Z]{5}):/)?.[1];
+    const migration = result.stdout?.match(/^\d{14}_[\w-]+\.sql$/gm)?.at(-1);
+    const diagnostic = sqlState ? ' SQLSTATE ' + sqlState + ' in ' + (migration ?? 'fixture SQL') : '';
+    throw new Error('Local Compose step failed (' + args[0] + '), status ' + result.status + diagnostic);
   }
   return result.stdout.trim();
 }

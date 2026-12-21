@@ -7,7 +7,7 @@ const org = id(1);
 const learner = { org, student: id(2), userId: 17, token: 'z'.repeat(32) };
 const classes = [4, 3, 5].map(courseId => ({ org, courseId, classId: id(courseId) }));
 const config = { site: 'http://moodle', learners: [learner], classes };
-const functions = ['core_webservice_get_site_info', 'core_enrol_get_users_courses'];
+const functions = ['core_webservice_get_site_info', 'core_enrol_get_users_courses', 'core_course_get_contents'];
 const site = {
   siteurl: config.site, userid: 17, release: '5.3.2 (Build: 20261207)',
   downloadfiles: 0, uploadfiles: 0, functions: functions.map(name => ({ name })),
@@ -29,6 +29,7 @@ function scenario(overrides = {}) {
     if (remote) {
       if (overrides.error) {throw overrides.error;}
       if (overrides.status) {return new Response(null, { status: overrides.status });}
+      if (options.body.get('wsfunction') === functions[2]) {return Response.json(overrides.contents ?? []);}
       return Response.json(options.body.get('wsfunction') === functions[0] ? overrides.site ?? site : overrides.courses ?? courses);
     }
     if (url.endsWith('/user')) {
@@ -129,4 +130,60 @@ test('honours empty enrolments and revocation while Moodle is responding', async
     assert.deepEqual(await scenario(options).run(), [200, { status: 'ready', courses: [] }]);
   }
   assert.deepEqual(await scenario({ changed: true }).run(), [403, { status: 'unavailable' }]);
+});
+
+const text = 'Use a number line.';
+const note = { text, subtopic: 't1-integer-operations' };
+const mapping = { ...note, section: 12, module: 47 };
+const body = JSON.stringify({ outline: 'grade9-maths-2026' });
+const visible = { visible: 1, uservisible: true };
+const item = { ...visible, id: 47, visibleoncoursepage: 1, description: text, modname: 'label', url: 'private' };
+const section = { ...visible, id: 12, modules: [item] };
+const mapped = { ...config, classes: [{ ...classes[0], readings: [mapping] }, ...classes.slice(1)] };
+const outline = (overrides = {}) => scenario({ config: mapped, contents: [section], ...overrides });
+const empty = [200, { status: 'ready', notes: [] }];
+
+test('only a fixed outline can select a mapped course and reviewed text', async () => {
+  const { run, calls } = outline();
+  assert.deepEqual(await run('{"outline":"grade9-maths-2026","courseid":4}'), [400, { status: 'invalid_request' }]);
+  assert.equal(calls.length, 0);
+  assert.deepEqual(await run(body), [200, { status: 'ready', notes: [note] }]);
+  const request = calls.filter(call => call.options.body?.get?.('wsfunction') === functions[2]);
+  assert.equal(request.length, 1);
+  const params = request[0].options.body;
+  assert.equal(params.get('courseid'), '4');
+  assert.equal(params.get('options[0][name]'), 'excludecontents');
+  assert.equal(params.get('options[0][value]'), '1');
+});
+
+test('hidden, restricted, stealth, moved and unmapped notes remain absent', async () => {
+  for (const fields of [{ visible: 0 }, { uservisible: false }, { uservisible: 1 }, { visibleoncoursepage: 0 },
+    { id: 45 }, { modname: 'page' }, { availabilityinfo: 'Requires a grade' }]) {
+    const contents = [{ ...section, modules: [{ ...item, ...fields }] }];
+    assert.deepEqual(await outline({ contents }).run(body), empty);
+  }
+  for (const fields of [{ id: 33 }, { visible: 0 }, { uservisible: false }, { uservisible: undefined }]) {
+    assert.deepEqual(await outline({ contents: [{ ...section, ...fields }] }).run(body), empty);
+  }
+});
+
+test('no read outside the intersection and no notes after in-flight revocation', async () => {
+  for (const fields of [{ none: true }, { courses: [courses[0]] }, { config }]) {
+    const { calls, run } = outline(fields);
+    assert.deepEqual(await run(body), empty);
+    assert.ok(!calls.some(call => call.options.body?.get?.('wsfunction') === functions[2]));
+  }
+  assert.deepEqual(await outline({ revoked: true }).run(body), empty);
+  assert.deepEqual(await outline({ changed: true }).run(body), [403, { status: 'unavailable' }]);
+});
+
+test('unexpected HTML, edits, duplicates and API errors fail closed', async () => {
+  for (const contents of [{ exception: 'denied' }, [section, section], [{ ...section, modules: null }],
+    ...['<script>bad</script>', 'Unapproved change'].map(description => [{ ...section, modules: [{ ...item, description }] }])]) {
+    assert.deepEqual(await outline({ contents }).run(body), [503, { status: 'retry_later' }]);
+  }
+  const duplicate = { ...config, classes: [{ ...classes[0], readings: [mapping, mapping] }] };
+  assert.throws(() => courseHandler(duplicate));
+  const ambiguous = { ...config, classes: classes.map(row => ({ ...row, readings: [mapping] })) };
+  assert.deepEqual(await outline({ config: ambiguous }).run(body), [403, { status: 'unavailable' }]);
 });

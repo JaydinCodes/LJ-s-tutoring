@@ -1,0 +1,19 @@
+{
+  "t1-hcf-lcm": "Two ribbons are 18 cm and 24 cm long. The longest equal pieces with no waste are 6 cm each. Both lengths divide exactly by 6, and no larger number divides both.",
+  "t1-integer-operations": "A lift starts on floor 3 and goes down 5 floors. Three floors take you to 0. Two more take you to floor −2.",
+  "t1-scientific-notation": "Move the decimal point in 0.0042 three places to the right to get 4.2. The exponent is −3 because the original number was smaller than one.",
+  "t1-pattern-rules": "In the sequence 5, 8, 11, 14, each term grows by 3. Multiply the position by 3 and add 2. At position 4 that gives 14.",
+  "t1-inputs": "A rule doubles the input and adds 3. An input of 4 gives 11. To work backwards, subtract 3 before dividing by 2.",
+  "t1-expression-parts": "In 5x + 7, the variable is x, its coefficient is 5 and the constant is 7. Changing x changes the first term only.",
+  "t2-common-factors": "In 6x + 9, both terms divide by 3. Write the expression as 3(2x + 3). Multiply out the brackets to check that you get the original expression.",
+  "t2-zero-product": "If (x − 4)(x + 2) = 0, at least one factor must be zero. The two possibilities are x = 4 and x = −2.",
+  "t2-gradient": "A line passes through (1, 3) and (4, 9). The rise is 6 and the run is 3. Divide the rise by the run to get a gradient of 2.",
+  "t2-parallel-lines": "A transversal cuts two parallel lines. If one angle is 68°, its alternate interior partner is also 68°. Check that the lines are parallel before using this rule.",
+  "t3-triangle-angles": "Two interior angles of a triangle are 45° and 65°. The exterior angle at the third vertex is 110°, the sum of the two opposite interior angles.",
+  "t3-scaling-area": "A rectangle measuring 3 cm by 4 cm has area 12 cm². Doubling both sides gives 6 cm by 8 cm and area 48 cm². The perimeter doubles, but the area quadruples.",
+  "t3-centre": "Consider 2, 3, 3, 4 and 28. The median is 3 and the mean is 8. The unusually large value pulls the mean upwards.",
+  "t3-compound-events": "Flip a fair coin twice independently. The four equally likely results are HH, HT, TH and TT. Two give exactly one head, so the probability is one half.",
+  "t4-platonic-solids": "A cube has 6 square faces. Counting 4 edges per face gives 24, but each edge belongs to two faces. There are 12 distinct edges.",
+  "t4-volume": "A box measures 5 cm by 4 cm by 3 cm inside. Each layer covers 20 cm². The volume is 60 cm³, so the box can hold 60 mL.",
+  "t4-reflections": "Reflect (2, −3) across the horizontal axis. The horizontal position stays the same and the vertical position changes sign. The image is (2, 3)."
+}

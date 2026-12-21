@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { setTimeout as wait } from 'node:timers/promises';
 import { docker } from './docker.mjs';
@@ -8,8 +9,11 @@ export function moodle(env, action) {
 }
 
 export function client(env, input) {
-  const data = docker(env, ['exec', '-T', input.seed ? 'storage' : 'probe', 'node', '/proof/client.mjs'],
-    JSON.stringify(input));
+  // Bootstrap is a one-off process. It does not require the Storage API to stay up after migrations.
+  const args = input.seed
+    ? ['run', '--rm', '--no-deps', '-T', '--entrypoint', 'node', 'storage', '/proof/client.mjs']
+    : ['exec', '-T', 'probe', 'node', '/proof/client.mjs'];
+  const data = docker(env, args, JSON.stringify(input));
   const result = JSON.parse(data);
   if (result.failure) {throw new Error('Local fixture client failed');}
   return result;
@@ -20,7 +24,7 @@ export function link(portal, site) {
     ...portal.students[key], ...principal,
   }));
   const classes = Object.entries(site.classes).map(([key, courseId]) => ({
-    ...portal.classes[key], courseId,
+    ...portal.classes[key], courseId, readings: key === 'alfa' ? site.readings : [],
   }));
   return { site: 'http://moodle', learners, classes };
 }
@@ -43,19 +47,32 @@ export async function verify(env, portal, links, password) {
   let count = 0;
   function expect(label, code, status, courses, args = {}) {
     const result = client(env, { label, password, ...args });
-    const expected = { code, cache: 'no-store', data: { status, ...(courses && { courses }) } };
+    const expected = { code, cache: 'no-store', data: { status, ...(courses && (args.body?.outline ? { notes: courses } : { courses })) } };
     // A failed comparison must not print unexpected remote fields.
     try {
       assert.deepEqual(result, expected);
     } catch {
-      throw new Error('Unexpected response in case ' + (count + 1) + ' (' + label + '), HTTP ' + result.code);
+      throw new Error('Unexpected response in case ' + (count + 1) + ' (' + label + '), HTTP ' + result.code + ', note count ' + result.data?.notes?.length);
     }
     count++;
+    return result.data;
   }
   const course = label => ({ classId: portal.classes[label].classId, title: 'Grade 9 Mathematics' });
   const extra = { classId: portal.classes.extra.classId, title: 'Fixture extra' };
 
+  // A rejected bearer only proves the Edge entrypoint is up. Initialise the fresh
+  // Moodle web runtime before measuring authenticated requests against the normal deadline.
+  docker(env, ['exec', '-T', 'probe', 'node', '-e',
+    "fetch('http://moodle/login/index.php', { signal: AbortSignal.timeout(60000) })" +
+    '.then(async r => { await r.body?.cancel(); if (!r.ok) process.exitCode = 1; })']);
   await startEdge(env, links);
+  const readiness = client(env, { label: 'alfa', password });
+  if (readiness.code === 503 && readiness.data?.status === 'retry_later') {
+    process.stdout.write('Fresh upstream is still starting. Checking the full course response next.\n');
+    await wait(1000);
+  } else {
+    assert.equal(readiness.code, 200);
+  }
   expect('alfa', 200, 'ready', [extra, course('alfa')]);
   expect('bravo', 200, 'ready', [course('bravo')]);
   expect('peer', 200, 'ready', []);
@@ -66,10 +83,23 @@ export async function verify(env, portal, links, password) {
   expect('alfa', 400, 'invalid_request', undefined, { body: { userid: 999 } });
   process.stdout.write('Independent sign-ins, restricted roles and class visibility passed' + '\n');
 
+  const request = { body: { outline: 'grade9-maths-2026' } };
+  const approved = JSON.parse(readFileSync(new URL('./moodle/notes.json', import.meta.url), 'utf8'));
+  const notes = Object.entries(approved).map(([subtopic, text]) => ({ subtopic, text }));
+  const response = expect('alfa', 200, 'ready', notes, request);
+  // Optional Playwright parent receives only the exact allowlisted response after comparison.
+  if (process.argv[3] === '--browser' && process.send) {process.send(response);}
+  expect('bravo', 200, 'ready', [], request);
+  expect('peer', 200, 'ready', [], request);
+  expect('tutor', 403, 'unavailable', undefined, request);
+  expect('alfa', 400, 'invalid_request', undefined, { body: { ...request.body, courseid: 1 } });
+  process.stdout.write(notes.length + ' reviewed ATP notes matched the Moodle response' + '\n');
+
   const swapped = structuredClone(links);
   const [first, second] = swapped.learners;
   [first.token, second.token] = [second.token, first.token];
   await startEdge(env, swapped);
+  expect('alfa', 403, 'unavailable', undefined, request);
   expect('alfa', 403, 'unavailable');
   await startEdge(env, links);
 
@@ -81,9 +111,11 @@ export async function verify(env, portal, links, password) {
   assert.equal(changed, classId);
   expect('alfa', 200, 'ready', [course('alfa')]);
   assert.equal(moodle(env, 'suspend'), 'suspended');
+  expect('alfa', 200, 'ready', [], request);
   expect('alfa', 200, 'ready', []);
   expect('bravo', 200, 'ready', [course('bravo')]);
   assert.equal(moodle(env, 'revoke'), 'revoked');
   expect('bravo', 503, 'retry_later');
+  expect('bravo', 503, 'retry_later', undefined, request);
   process.stdout.write(count + ' live sandbox checks passed, including Moodle revocation' + '\n');
 }

@@ -49,7 +49,11 @@ async function installPortal() {
   for (let attempt = 0; attempt < 60; attempt++) {
     const ready = sql(env, "select to_regclass('auth.schema_migrations') is not null and " +
       "exists (select 1 from information_schema.columns where table_schema='storage' and table_name='buckets' and column_name='public');");
-    if (ready === 't') {
+    // The schemas exist before the pinned services finish their own migrations.
+    const health = dc(['exec', '-T', 'probe', 'node', '-e',
+      "Promise.all(['http://auth:9999/health','http://storage:5000/status'].map(url => " +
+      'fetch(url, { signal: AbortSignal.timeout(2000) }))).then(rs => console.log(rs.every(r => r.ok))).catch(() => console.log(false))']);
+    if (ready === 't' && health === 'true') {
       process.stdout.write(migrate(env) + ' migrations applied to the empty fixture' + '\n');
       return;
     }
@@ -63,11 +67,11 @@ let installed = false;
 try {
   dc(['up', '-d', '--wait', 'db', 'moodledb', 'moodle']);
   await installPortal();
+  const password = secret() + 'Aa9!';
+  const portal = client(env, { seed: true, password });
   process.stdout.write('Installing Moodle 5.3.2 with locked PHP packages' + '\n');
   installMoodle();
   installed = true;
-  const password = secret() + 'Aa9!';
-  const portal = client(env, { seed: true, password });
   const site = JSON.parse(moodle(env, 'seed'));
   await verify(env, portal, link(portal, site), password);
 } finally {

@@ -1,3 +1,5 @@
+import { fork } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 
 type Scenario =
@@ -354,6 +356,8 @@ test('learning overview has accessible contrast and controls across themes and v
   await useScenario(page, 'unfinished');
   await page.goto('/dashboard/student/learning');
   await expect(page.getByRole('heading', { name: 'Integers', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Grade 9 year plan' }).click();
+  await page.locator('.year-topic summary').first().click();
   await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
   for (const dark of [false, true]) {
     await page.evaluate((enabled) => document.documentElement.classList.toggle('dark', enabled), dark);
@@ -378,6 +382,7 @@ test('topics without available lessons are not labelled as published course cont
   await page.goto('/dashboard/student/learning');
   await expect(page.getByText('No reviewed topics have been published yet.')).toBeVisible();
   await expect(page.getByText('0 topics published')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Grade 9 year plan' })).toHaveCount(0);
 });
 
 test('topic subtopics organise published lessons and preserve lesson navigation', async ({ page }) => {
@@ -411,6 +416,7 @@ test('topic subtopics organise published lessons and preserve lesson navigation'
   await page.goto(`/dashboard/student/learning/topic/${topicCode}`);
   const sharedSubtopic = page.getByRole('region', { name: 'Multiplication and division' });
   await expect(sharedSubtopic.getByText('Not started · Shared lesson')).toBeVisible();
+  await expect(sharedSubtopic.getByText(/Predict the sign of a product/)).toBeVisible();
   await sharedSubtopic.getByRole('link', { name: 'Start lesson', exact: true }).click();
   await expect(page.getByText('Subtopic: Multiplication and division')).toBeVisible();
   await page.getByRole('link', { name: 'See examples', exact: true }).click();
@@ -664,3 +670,133 @@ test('visual QA — unavailable content gives an explanation without a self-refe
   if (capturePhase === 'before') await expect(unavailable.getByRole('link', { name: 'Back to Learning' })).toBeVisible();
   else await expect(unavailable.getByRole('link', { name: 'Back to Learning' })).toHaveCount(0);
 });
+
+async function capturePlan(page: Page, name: string, width: number) {
+  if (!process.env.ATP_SCREENSHOTS) return;
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: process.env.ATP_SCREENSHOTS + '/' + name + '-' + width + '.png', animations: 'disabled' });
+}
+
+test('Grade 9 ATP follows the four terms without changing the assigned journey', async ({ page }) => {
+  await useScenario(page, 'unfinished');
+  const notes = process.env.VITE_MOODLE_ATP_SANDBOX === 'true';
+  let requests = 0;
+  await page.route('**/functions/v1/moodle-courses', async route => {
+    expect(route.request().postDataJSON()).toEqual({ outline: 'grade9-maths-2026' });
+    requests++;
+    const fixture = JSON.parse(readFileSync('tests/integration/moodle/moodle/notes.json', 'utf8')) as Record<string, string>;
+    await route.fulfill({ json: { status: 'ready', notes: Object.entries(fixture).map(([subtopic, text]) => ({ subtopic, text })) } });
+  });
+  await page.goto('/dashboard/student/learning');
+  const plan = page.getByRole('region', { name: 'Grade 9 year plan' });
+  const toggle = plan.getByRole('button', { name: 'Grade 9 year plan' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false', { timeout: 30_000 });
+  expect(requests).toBe(0);
+  await toggle.focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(toggle).toBeFocused();
+  expect(await toggle.evaluate(button => getComputedStyle(button).outlineStyle)).toBe('solid');
+  await page.keyboard.press('Enter');
+  const topic = (title: string) => plan.locator('summary').filter({ hasText: title });
+  await topic('Whole numbers').focus();
+  await page.keyboard.press('Space');
+  await expect(plan.getByRole('heading', { name: 'HCF and LCM' })).toBeVisible();
+  if (notes) await expect(plan.getByText(/Two ribbons/)).toBeVisible();
+  await expect(plan.getByRole('link', { name: 'Open Whole numbers' })).toHaveCount(0);
+  await topic('Whole numbers').click();
+  await topic('Integers').click();
+  await expect(plan.getByRole('link', { name: 'Open Integers' })).toHaveAttribute('href', '/dashboard/student/learning/topic/INTEGERS');
+  await topic('Integers').click();
+  await topic('Algebraic expressions').click();
+  await expect(plan.getByText('Parts of an expression')).toBeVisible();
+  for (const [term, title, count] of [[2, 'Algebraic expressions', 6], [3, 'Data handling', 10], [4, 'Transformation geometry', 6]] as const) {
+    await plan.getByRole('button', { name: 'Term ' + term }).click();
+    await topic(title).click();
+    await expect(plan.getByRole('list', { name: title + ' subtopics' }).getByRole('listitem')).toHaveCount(count);
+    await expect(plan.getByText('Parts of an expression')).toHaveCount(0);
+    await expect(plan.getByRole('link')).toHaveCount(0);
+    if (notes) await expect(plan.locator('details[open] .year-example')).toBeVisible();
+  }
+  expect(requests).toBe(notes ? 1 : 0);
+  await expect(page).toHaveURL(/\/dashboard\/student\/learning$/);
+  const widths = [320, 360, 390, 768, 1024, 1440];
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: width <= 390 ? 844 : 960 });
+    await plan.evaluate(e => e.scrollIntoView({ block: 'start' }));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    const marker = await plan.locator('details[open] li').first().evaluate(row => getComputedStyle(row, '::before').whiteSpace);
+    expect(marker).toBe('nowrap');
+    await capturePlan(page, 'year-plan', width);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await plan.evaluate(e => e.scrollIntoView({ block: 'start' }));
+  await capturePlan(page, 'dark', 390);
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  await expect(toggle).toBeFocused();
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 960 });
+    await page.locator('#learning-path').evaluate(e => e.scrollIntoView({ block: 'start' }));
+    await capturePlan(page, 'after', width);
+  }
+});
+
+if (process.env.VITE_MOODLE_ATP_SANDBOX === 'true') {
+  const archive = process.env.MOODLE_ATP_ARCHIVE;
+  if (archive) {
+    test('live Moodle example reaches the Grade 9 year plan', async ({ page }) => {
+      test.setTimeout(1_500_000);
+      await useScenario(page, 'unfinished');
+      await page.route('**/functions/v1/moodle-courses', async route => {
+        expect(route.request().postDataJSON()).toEqual({ outline: 'grade9-maths-2026' });
+        // No published Docker ports or credentials in the browser. The probe signs in as fictional Alfa.
+        const json = await new Promise<unknown>((resolve, reject) => {
+          const child = fork('tests/integration/moodle/run.mjs', [archive, '--browser']);
+          let response: unknown;
+          child.once('message', data => { response = data; });
+          child.once('error', reject);
+          child.once('exit', code => {
+            if (code === 0 && response) resolve(response);
+            else reject(new Error('Local Moodle verification failed'));
+          });
+        });
+        await route.fulfill({ json });
+      });
+      await page.goto('/dashboard/student/learning');
+      await page.getByRole('button', { name: 'Grade 9 year plan' }).click();
+      const plan = page.locator('.year-plan');
+      await plan.locator('summary').first().click();
+      await expect(plan.getByText('Loading study examples…')).toBeVisible();
+      await expect(plan.getByText(/Two ribbons are 18 cm/)).toBeVisible({ timeout: 1_400_000 });
+      await plan.evaluate(e => e.scrollIntoView({ block: 'start' }));
+      await capturePlan(page, 'live-moodle', page.viewportSize()?.width ?? 0);
+    });
+  }
+
+  test('Grade 9 ATP handles blocked, empty and malformed study examples independently', async ({ page }) => {
+    await useScenario(page, 'unfinished');
+    let count = 0;
+    await page.route('**/functions/v1/moodle-courses', async route => {
+      count++;
+      if (count === 1) return route.fulfill({ status: 403, json: { status: 'unavailable' } });
+      const notes = count === 2 ? [{ subtopic: 't1-hcf-lcm', text: '<b>Unreviewed</b>' }] : [];
+      return route.fulfill({ json: { status: 'ready', notes } });
+    });
+    await page.goto('/dashboard/student/learning');
+    const plan = page.getByRole('region', { name: 'Grade 9 year plan' });
+    await plan.getByRole('button', { name: 'Grade 9 year plan' }).click();
+    await plan.locator('summary').first().click();
+    await expect(plan.getByText('HCF and LCM')).toBeVisible();
+    await expect(plan.getByRole('alert')).toBeVisible();
+    await plan.evaluate(e => e.scrollIntoView({ block: 'start' }));
+    await capturePlan(page, 'unavailable', page.viewportSize()?.width ?? 0);
+    await plan.getByRole('button', { name: 'Try again' }).click();
+    await expect.poll(() => count).toBe(2);
+    await expect(plan.getByText(/Unreviewed/)).toHaveCount(0);
+    await plan.getByRole('button', { name: 'Try again' }).click();
+    await expect(plan.getByText('No study examples are available yet.')).toBeVisible();
+  });
+}

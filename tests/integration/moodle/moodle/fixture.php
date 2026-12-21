@@ -4,6 +4,7 @@ require '/var/www/html/config.php';
 require_once($CFG->dirroot . '/webservice/lib.php');
 require_once($CFG->dirroot . '/user/lib.php');
 require_once($CFG->dirroot . '/course/lib.php');
+require_once($CFG->dirroot . '/course/modlib.php');
 
 if ($CFG->wwwroot !== 'http://moodle' || $CFG->dbhost !== 'moodledb' || !getenv('FIXTURE_MOODLE_ADMIN')) {
     throw new RuntimeException('Expected isolated Moodle only');
@@ -48,12 +49,12 @@ $serviceid = $webservice->add_external_service((object)[
     'restrictedusers' => 1, 'downloadfiles' => 0, 'uploadfiles' => 0,
 ]);
 $service = $DB->get_record('external_services', ['id' => $serviceid], '*', MUST_EXIST);
-foreach (['core_webservice_get_site_info', 'core_enrol_get_users_courses'] as $name) {
+foreach (['core_webservice_get_site_info', 'core_enrol_get_users_courses', 'core_course_get_contents'] as $name) {
     $webservice->add_external_function_to_service($name, $serviceid);
 }
 $role = create_role('Sandbox REST access', 'sandboxrest', 'For the isolated course proof');
 assign_capability('webservice/rest:use', CAP_ALLOW, $role, $context->id);
-foreach (['moodle/course:viewparticipants', 'moodle/course:viewhiddencourses', 'moodle/grade:viewall'] as $capability) {
+foreach (['moodle/course:viewparticipants', 'moodle/course:viewhiddencourses', 'moodle/course:viewhiddenactivities', 'moodle/grade:viewall'] as $capability) {
     assign_capability($capability, CAP_PROHIBIT, $role, $context->id);
 }
 $studentrole = $DB->get_field('role', 'id', ['shortname' => 'student'], MUST_EXIST);
@@ -76,6 +77,7 @@ foreach (['alfa', 'bravo', 'peer'] as $key) {
     ];
 }
 $classes = [];
+$readings = [];
 foreach (['alfa', 'bravo', 'hidden', 'extra', 'unmapped'] as $key) {
     $course = create_course((object)[
         'category' => 1, 'shortname' => 'sandbox-' . $key, 'visible' => (int)($key !== 'hidden'),
@@ -87,6 +89,25 @@ foreach (['alfa', 'bravo', 'hidden', 'extra', 'unmapped'] as $key) {
     if ($key === 'alfa') {
         $manual->enrol_user($instance, $learners['peer']['userId'], $studentrole);
     }
+    if ($key === 'alfa') {
+        // Use real text-and-media activities. Keep the reviewed copy outside the web root.
+        $notes = json_decode(file_get_contents(__DIR__ . '/notes.json'), true, 512, JSON_THROW_ON_ERROR);
+        $notes['hidden'] = 'Hidden note';
+        $notes['unmapped'] = 'Unmapped note';
+        $moduleid = $DB->get_field('modules', 'id', ['name' => 'label'], MUST_EXIST);
+        $sectionid = $DB->get_field('course_sections', 'id', ['course' => $course->id, 'section' => 0], MUST_EXIST);
+        foreach ($notes as $subtopic => $text) {
+            $activity = add_moduleinfo((object)[
+                'module' => $moduleid, 'modulename' => 'label', 'name' => $subtopic,
+                'section' => 0, 'visible' => (int)($subtopic !== 'hidden'),
+                'intro' => $text, 'introformat' => FORMAT_HTML, 'completion' => COMPLETION_DISABLED,
+            ], $course);
+            if ($subtopic !== 'unmapped') {
+                $readings[] = ['section' => (int)$sectionid, 'module' => (int)$activity->coursemodule,
+                    'subtopic' => $subtopic, 'text' => $text];
+            }
+        }
+    }
     $coursecontext = context_course::instance($course->id);
     if (has_capability('moodle/course:viewparticipants', $coursecontext, $learners[$owner]['userId']) ||
             has_capability('moodle/course:viewhiddencourses', $coursecontext, $learners[$owner]['userId']) ||
@@ -97,4 +118,4 @@ foreach (['alfa', 'bravo', 'hidden', 'extra', 'unmapped'] as $key) {
         $classes[$key] = (int)$course->id;
     }
 }
-echo json_encode(compact('learners', 'classes'), JSON_THROW_ON_ERROR);
+echo json_encode(compact('learners', 'classes', 'readings'), JSON_THROW_ON_ERROR);

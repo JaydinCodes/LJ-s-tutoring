@@ -2,6 +2,7 @@
 const moodle = 'http://moodle';
 const siteInfo = 'core_webservice_get_site_info';
 const enrolments = 'core_enrol_get_users_courses';
+const contents = 'core_course_get_contents';
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const validId = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
@@ -11,10 +12,12 @@ const record = (value: unknown): value is Record<string, unknown> =>
 
 type CourseSummary = { classId: string; title: string };
 type Failure = 'invalid_request' | 'unauthenticated' | 'unavailable' | 'retry_later';
-type CourseListResponse = { status: 'ready'; courses: CourseSummary[] } | { status: Failure };
+type Note = { subtopic: string; text: string };
+type Reading = Note & { section: number; module: number };
+type CourseResponse = { status: 'ready'; courses: CourseSummary[] } | { status: 'ready'; notes: Note[] } | { status: Failure };
 type Caller = { student: string; org: string; classes: string[] };
 type Learner = { org: string; student: string; userId: number; token: string };
-type Link = { org: string; classId: string; courseId: number };
+type Link = { org: string; classId: string; courseId: number; readings: Reading[] };
 type Links = { learners: Learner[]; classes: Link[] };
 type Transport = (url: string, options: RequestInit) => Promise<Response>;
 const statuses = { ready: 200, invalid_request: 400, unauthenticated: 401, unavailable: 403, retry_later: 503 };
@@ -31,6 +34,21 @@ function check(condition: unknown, reason: Failure = 'retry_later'): asserts con
   if (!condition) throw new Denied(reason);
 }
 
+function validateReadings(raw: unknown): Reading[] {
+  if (raw === undefined) return [];
+  check(Array.isArray(raw) && raw.length <= 100);
+  const mappings: Reading[] = [];
+  for (const item of raw) {
+    check(record(item) && validId(item.section) && validId(item.module)
+      && typeof item.subtopic === 'string' && /^[a-z][a-z0-9-]{1,59}$/.test(item.subtopic)
+      && typeof item.text === 'string' && item.text.trim() && item.text.length <= 500
+      && !/[<>\p{Cc}]/u.test(item.text));
+    check(!mappings.some(m => m.module === item.module || m.subtopic === item.subtopic));
+    mappings.push({ module: item.module, section: item.section, subtopic: item.subtopic, text: item.text });
+  }
+  return mappings;
+}
+
 function validateLinks(raw: unknown): Links {
   check(record(raw) && raw.site === moodle && Array.isArray(raw.learners) && Array.isArray(raw.classes));
   const learners: Learner[] = [];
@@ -44,7 +62,7 @@ function validateLinks(raw: unknown): Links {
   for (const row of raw.classes) {
     check(record(row) && validUuid(row.org) && validUuid(row.classId) && validId(row.courseId), 'unavailable');
     check(!classes.some(l => l.classId === row.classId || l.courseId === row.courseId), 'unavailable');
-    classes.push({ org: row.org, classId: row.classId, courseId: row.courseId });
+    classes.push({ org: row.org, classId: row.classId, courseId: row.courseId, readings: validateReadings(row.readings) });
   }
   return { learners, classes };
 }
@@ -106,8 +124,31 @@ async function caller(fetchLocal: Transport, authorization: string): Promise<Cal
   return { student, org, classes };
 }
 
-async function readCourses(fetchLocal: Transport, learner: Learner, links: Link[]) {
-  async function read(name: typeof siteInfo | typeof enrolments) {
+function projectNotes(raw: unknown, readings: Reading[]): Note[] {
+  check(Array.isArray(raw));
+  const notes: Note[] = [];
+  const seen = new Set<number>();
+  for (const section of raw) {
+    check(record(section) && validId(section.id));
+    if (section.visible !== 1 || section.uservisible !== true) continue;
+    check(Array.isArray(section.modules));
+    for (const item of section.modules) {
+      check(record(item) && validId(item.id) && !seen.has(item.id));
+      seen.add(item.id);
+      if (item.modname !== 'label' || item.visible !== 1 || item.uservisible !== true
+        || item.visibleoncoursepage !== 1 || item.availabilityinfo) continue;
+      const mapping = readings.find(m => m.section === section.id && m.module === item.id);
+      if (!mapping) continue;
+      // Only the reviewed plain text may leave this sandbox. Never pass through Moodle HTML.
+      check(item.description === mapping.text || item.description === '<div class="no-overflow">' + mapping.text + '</div>');
+      notes.push({ subtopic: mapping.subtopic, text: mapping.text });
+    }
+  }
+  return notes;
+}
+
+function moodleReader(fetchLocal: Transport, learner: Learner) {
+  return async (name: typeof siteInfo | typeof enrolments | typeof contents, courseId?: number) => {
     const body = new URLSearchParams({
       wstoken: learner.token, wsfunction: name, moodlewsrestformat: 'json',
     });
@@ -115,18 +156,26 @@ async function readCourses(fetchLocal: Transport, learner: Learner, links: Link[
       body.set('userid', String(learner.userId));
       body.set('returnusercount', '0');
     }
+    if (name === contents) {
+      check(validId(courseId));
+      body.set('courseid', String(courseId));
+      body.set('options[0][name]', 'excludecontents');
+      body.set('options[0][value]', '1');
+    }
     const response = await fetchLocal(moodle + '/webservice/rest/server.php', { method: 'POST', body });
     check(response.ok);
     return json(response, 524_288);
-  }
+  };
+}
 
+async function readCourses(read: ReturnType<typeof moodleReader>, learner: Learner, links: Link[]) {
   const site = await read(siteInfo);
   check(record(site) && !site.exception);
   check(site.siteurl === moodle && site.userid === learner.userId, 'unavailable');
   check(typeof site.release === 'string' && /^5\.3\.2\b/.test(site.release)
     && site.downloadfiles === 0 && site.uploadfiles === 0 && Array.isArray(site.functions));
   const names = site.functions.map(entry => record(entry) && entry.name);
-  check(names.length === 2 && names.includes(siteInfo) && names.includes(enrolments));
+  check(names.length === 3 && names.includes(siteInfo) && names.includes(enrolments) && names.includes(contents));
 
   const rows = await read(enrolments);
   check(Array.isArray(rows));
@@ -144,13 +193,15 @@ async function readCourses(fetchLocal: Transport, learner: Learner, links: Link[
   return courses.sort((a, b) => a.title.localeCompare(b.title, 'en') || a.classId.localeCompare(b.classId));
 }
 
-async function resolve(request: Request, links: Links, send: Transport): Promise<CourseListResponse> {
+async function resolve(request: Request, links: Links, send: Transport): Promise<CourseResponse> {
   check(request.method === 'POST' && !new URL(request.url).search
     && request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() === 'application/json', 'invalid_request');
   const authorization = request.headers.get('authorization');
   check(authorization && /^Bearer [\w-]+\.[\w-]+\.[\w-]+$/i.test(authorization), 'unauthenticated');
   const body: unknown = await json(new Response(request.body), 128).catch(() => null);
-  check(record(body) && Object.keys(body).length === 0, 'invalid_request');
+  check(record(body), 'invalid_request');
+  const wantsNotes = body.outline === 'grade9-maths-2026';
+  check(Object.keys(body).length === (wantsNotes ? 1 : 0), 'invalid_request');
 
   const signal = AbortSignal.timeout(8000);
   const fetchLocal: Transport = (url, options) => send(url, { ...options, redirect: 'error', signal });
@@ -162,17 +213,24 @@ async function resolve(request: Request, links: Links, send: Transport): Promise
     check(link, 'unavailable');
     return link;
   });
-  if (!allowed.length) return { status: 'ready', courses: [] };
-  const courses = await readCourses(fetchLocal, learner, allowed);
+  if (!allowed.length) return wantsNotes ? { status: 'ready', notes: [] } : { status: 'ready', courses: [] };
+  const read = moodleReader(fetchLocal, learner);
+  const courses = await readCourses(read, learner, allowed);
+  const sources = allowed.filter(link => link.readings.length && courses.some(c => c.classId === link.classId));
+  // One approved source per learner for this ATP. Never combine classes or choose by title.
+  if (wantsNotes) check(sources.length <= 1, 'unavailable');
+  const source = sources[0];
+  const notes = wantsNotes && source ? projectNotes(await read(contents, source.courseId), source.readings) : [];
   const after = await caller(fetchLocal, authorization);
   check(after.student === before.student && after.org === before.org, 'unavailable');
+  if (wantsNotes) return { status: 'ready', notes: source && after.classes.includes(source.classId) ? notes : [] };
   return { status: 'ready', courses: courses.filter(course => after.classes.includes(course.classId)) };
 }
 
 export function courseHandler(configuration: unknown, send: Transport = fetch) {
   const links = validateLinks(configuration);
   return async (request: Request) => {
-    let result: CourseListResponse;
+    let result: CourseResponse;
     try {
       result = await resolve(request, links, send);
     } catch (error) {
