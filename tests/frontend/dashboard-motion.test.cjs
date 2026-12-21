@@ -19,7 +19,7 @@ test('dashboard motion primitives use motion react and honor reduced-motion pref
     assert.ok(source.includes(`export function ${primitive}`), `${primitive} must be exported`);
   }
 
-  assert.ok(source.includes('<RouteTransition>{children}</RouteTransition>'), 'PageShell must animate route content');
+  assert.ok(source.includes("<RouteTransition fade={section !== 'student'}>{children}</RouteTransition>"), 'PageShell must animate route content');
   assert.ok(source.includes('className="min-h-px space-y-4"'), 'route transitions must retain a stable layout wrapper');
 });
 

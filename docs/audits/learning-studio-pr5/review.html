@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Odysseus · PR 5 visual review</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0 auto; max-width: 1550px; font: 1rem/1.5 system-ui, sans-serif; background: #f8f5ee; color: #0f172a; padding: 2vw 4vw 5vw }
+h1,h2 { font-family: Georgia, serif; line-height: 1.15; font-weight: 500 }
+h1 { font-size: clamp(2rem,4vw,3.25rem); margin: 1rem 0 }
+h2 { font-size: 1.7rem; margin: 1.5rem 0 1rem }
+a { color: #1f6f8b; display: inline-block }
+a:focus-visible { outline: 3px solid #1f6f8b; outline-offset: 4px }
+nav { display: flex; flex-wrap: wrap; column-gap: 1.5rem }
+nav a, footer a { padding: .7rem 0 }
+p { max-width: 78ch }
+h3 { font-size: 1.05rem; margin: 1.6rem 0 .55rem }
+section { border-top: 1px solid #bac6cc; margin: 1.5rem 0 3rem; break-inside: avoid }
+.grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.25rem }
+.phones { grid-template-columns: repeat(3,minmax(0,1fr)); max-width: 1210px }
+.narrow { max-width: 820px }
+figure { margin: 0 }
+figure a,img { display: block; width: 100% }
+img { outline: 1px solid #d4d8da }
+figcaption { padding-bottom: .65rem; font-weight: 600; font-size: .9rem }
+@media (max-width: 720px) { .grid { grid-template-columns: 1fr } }
+section {scroll-margin-top:1rem} figure img {border-radius:2px} .jump {border-block:1px solid #bac6cc; padding:.25rem 0} .jump a {text-decoration:none; font-weight:600} .jump a:hover {text-decoration:underline}
+</style>
+</head>
+<body>
+<header id="top">
+<h1>Project Odysseus · PR 5</h1>
+<p>Compare the approved PR 4 screens with the final accessibility and performance changes. Start with <a href="#login-dark">dark sign-in</a>, <a href="#odie-390">Odie on a phone</a> or the <a href="#states">keyboard and account checks</a>. All records are fictional. Select an image to see it at full size.</p>
+<nav class="jump" aria-label="Review sections"><a href="#screen-390">Phone</a><a href="#screen-768">Tablet</a><a href="#screen-1440">Desktop</a><a href="#dark">Dark appearance</a><a href="#states">Other states</a><a href="README.md">Implementation report</a></nav>
+</header>
+<main>
+<section id="screen-390"><h2>Phone · 390px</h2>
+<nav aria-label="Phone comparisons"><a href="#login-390">Sign in</a><a href="#home-390">Home</a><a href="#learn-390">Learn</a><a href="#guided-390">Guided maths</a><a href="#assignments-390">Assignments</a><a href="#progress-390">Progress</a><a href="#careers-390">Careers</a><a href="#settings-390">Settings</a><a href="#more-390">More menu</a><a href="#odie-390">Ask Odie</a></nav>
+<h3 id="login-390">Sign in</h3>
+<div class="grid narrow">
+<figure><figcaption>Before · Sign in at 390px</figcaption><a href="screenshots/before/login-390.jpg"><img src="screenshots/before/login-390.jpg" alt="Before · Sign in at 390px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Sign in at 390px</figcaption><a href="screenshots/after/login-390.jpg"><img src="screenshots/after/login-390.jpg" alt="After · Sign in at 390px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="home-390">Home</h3>
+<div class="grid narrow">
+<figure><figcaption>Before · Home at 390px</figcaption><a href="screenshots/before/home-390.jpg"><img src="screenshots/before/home-390.jpg" alt="Before · Home at 390px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Home at 390px</figcaption><a href="screenshots/after/home-390.jpg"><img src="screenshots/after/home-390.jpg" alt="After · Home at 390px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="learn-390">Learn</h3>
+<div class="grid narrow">
+<figure><figcaption>Before · Learn at 390px</figcaption><a href="screenshots/before/learn-390.jpg"><img src="screenshots/before/learn-390.jpg" alt="Before · Learn at 390px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Learn at 390px</figcaption><a href="screenshots/after/learn-390.jpg"><img src="screenshots/after/learn-390.jpg" alt="After · Learn at 390px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="guided-390">Guided maths</h3>
+<div class="grid narrow">
+<figure><figcaption>Before · Guided maths at 390px</figcaption><a href="screenshots/before/guided-390.jpg"><img src="screenshots/before/guided-390.jpg" alt="Before · Guided maths at 390px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Guided maths at 390px</figcaption><a href="screenshots/after/guided-390.jpg"><img src="screenshots/after/guided-390.jpg" alt="After · Guided maths at 390px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="assignments-390">Assignments</h3>
+<div class="grid narrow">
+<figure><figcaption>Before · Assignments at 390px</figcaption><a href="screenshots/before/assignments-390.jpg"><img src="screenshots/before/assignments-390.jpg" alt="Before · Assignments at 390px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Assignments at 390px</figcaption><a href="screenshots/after/assignments-390.jpg"><img src="screenshots/after/assignments-390.jpg" alt="After · Assignments at 390px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="progress-390">Progress</h3>
+<div class="grid narrow">
+<figure><figcaption>Before · Progress at 390px</figcaption><a href="screenshots/before/progress-390.jpg"><img src="screenshots/before/progress-390.jpg" alt="Before · Progress at 390px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Progress at 390px</figcaption><a href="screenshots/after/progress-390.jpg"><img src="screenshots/after/progress-390.jpg" alt="After · Progress at 390px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="careers-390">Careers</h3>
+<div class="grid narrow">
+<figure><figcaption>Before · Careers at 390px</figcaption><a href="screenshots/before/careers-390.jpg"><img src="screenshots/before/careers-390.jpg" alt="Before · Careers at 390px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Careers at 390px</figcaption><a href="screenshots/after/careers-390.jpg"><img src="screenshots/after/careers-390.jpg" alt="After · Careers at 390px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="settings-390">Settings</h3>
+<div class="grid narrow">
+<figure><figcaption>Before · Settings at 390px</figcaption><a href="screenshots/before/settings-390.jpg"><img src="screenshots/before/settings-390.jpg" alt="Before · Settings at 390px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Settings at 390px</figcaption><a href="screenshots/after/settings-390.jpg"><img src="screenshots/after/settings-390.jpg" alt="After · Settings at 390px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="more-390">More menu</h3>
+<div class="grid narrow">
+<figure><figcaption>Before · More menu at 390px</figcaption><a href="screenshots/before/more-390.jpg"><img src="screenshots/before/more-390.jpg" alt="Before · More menu at 390px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · More menu at 390px</figcaption><a href="screenshots/after/more-390.jpg"><img src="screenshots/after/more-390.jpg" alt="After · More menu at 390px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="odie-390">Ask Odie</h3>
+<div class="grid narrow">
+<figure><figcaption>Before · Ask Odie at 390px</figcaption><a href="screenshots/before/odie-390.jpg"><img src="screenshots/before/odie-390.jpg" alt="Before · Ask Odie at 390px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Ask Odie at 390px</figcaption><a href="screenshots/after/odie-390.jpg"><img src="screenshots/after/odie-390.jpg" alt="After · Ask Odie at 390px · open at full size" loading="lazy"></a></figure>
+</div>
+<footer><a href="#top">Back to review navigation</a></footer></section>
+<section id="screen-768"><h2>Tablet · 768px</h2>
+<nav aria-label="Tablet comparisons"><a href="#login-768">Sign in</a><a href="#home-768">Home</a><a href="#learn-768">Learn</a><a href="#guided-768">Guided maths</a><a href="#assignments-768">Assignments</a><a href="#progress-768">Progress</a><a href="#careers-768">Careers</a><a href="#settings-768">Settings</a><a href="#more-768">More menu</a><a href="#odie-768">Ask Odie</a></nav>
+<h3 id="login-768">Sign in</h3>
+<div class="grid">
+<figure><figcaption>Before · Sign in at 768px</figcaption><a href="screenshots/before/login-768.jpg"><img src="screenshots/before/login-768.jpg" alt="Before · Sign in at 768px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Sign in at 768px</figcaption><a href="screenshots/after/login-768.jpg"><img src="screenshots/after/login-768.jpg" alt="After · Sign in at 768px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="home-768">Home</h3>
+<div class="grid">
+<figure><figcaption>Before · Home at 768px</figcaption><a href="screenshots/before/home-768.jpg"><img src="screenshots/before/home-768.jpg" alt="Before · Home at 768px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Home at 768px</figcaption><a href="screenshots/after/home-768.jpg"><img src="screenshots/after/home-768.jpg" alt="After · Home at 768px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="learn-768">Learn</h3>
+<div class="grid">
+<figure><figcaption>Before · Learn at 768px</figcaption><a href="screenshots/before/learn-768.jpg"><img src="screenshots/before/learn-768.jpg" alt="Before · Learn at 768px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Learn at 768px</figcaption><a href="screenshots/after/learn-768.jpg"><img src="screenshots/after/learn-768.jpg" alt="After · Learn at 768px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="guided-768">Guided maths</h3>
+<div class="grid">
+<figure><figcaption>Before · Guided maths at 768px</figcaption><a href="screenshots/before/guided-768.jpg"><img src="screenshots/before/guided-768.jpg" alt="Before · Guided maths at 768px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Guided maths at 768px</figcaption><a href="screenshots/after/guided-768.jpg"><img src="screenshots/after/guided-768.jpg" alt="After · Guided maths at 768px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="assignments-768">Assignments</h3>
+<div class="grid">
+<figure><figcaption>Before · Assignments at 768px</figcaption><a href="screenshots/before/assignments-768.jpg"><img src="screenshots/before/assignments-768.jpg" alt="Before · Assignments at 768px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Assignments at 768px</figcaption><a href="screenshots/after/assignments-768.jpg"><img src="screenshots/after/assignments-768.jpg" alt="After · Assignments at 768px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="progress-768">Progress</h3>
+<div class="grid">
+<figure><figcaption>Before · Progress at 768px</figcaption><a href="screenshots/before/progress-768.jpg"><img src="screenshots/before/progress-768.jpg" alt="Before · Progress at 768px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Progress at 768px</figcaption><a href="screenshots/after/progress-768.jpg"><img src="screenshots/after/progress-768.jpg" alt="After · Progress at 768px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="careers-768">Careers</h3>
+<div class="grid">
+<figure><figcaption>Before · Careers at 768px</figcaption><a href="screenshots/before/careers-768.jpg"><img src="screenshots/before/careers-768.jpg" alt="Before · Careers at 768px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Careers at 768px</figcaption><a href="screenshots/after/careers-768.jpg"><img src="screenshots/after/careers-768.jpg" alt="After · Careers at 768px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="settings-768">Settings</h3>
+<div class="grid">
+<figure><figcaption>Before · Settings at 768px</figcaption><a href="screenshots/before/settings-768.jpg"><img src="screenshots/before/settings-768.jpg" alt="Before · Settings at 768px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Settings at 768px</figcaption><a href="screenshots/after/settings-768.jpg"><img src="screenshots/after/settings-768.jpg" alt="After · Settings at 768px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="more-768">More menu</h3>
+<div class="grid">
+<figure><figcaption>Before · More menu at 768px</figcaption><a href="screenshots/before/more-768.jpg"><img src="screenshots/before/more-768.jpg" alt="Before · More menu at 768px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · More menu at 768px</figcaption><a href="screenshots/after/more-768.jpg"><img src="screenshots/after/more-768.jpg" alt="After · More menu at 768px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="odie-768">Ask Odie</h3>
+<div class="grid">
+<figure><figcaption>Before · Ask Odie at 768px</figcaption><a href="screenshots/before/odie-768.jpg"><img src="screenshots/before/odie-768.jpg" alt="Before · Ask Odie at 768px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Ask Odie at 768px</figcaption><a href="screenshots/after/odie-768.jpg"><img src="screenshots/after/odie-768.jpg" alt="After · Ask Odie at 768px · open at full size" loading="lazy"></a></figure>
+</div>
+<footer><a href="#top">Back to review navigation</a></footer></section>
+<section id="screen-1440"><h2>Desktop · 1440px</h2>
+<nav aria-label="Desktop comparisons"><a href="#login-1440">Sign in</a><a href="#home-1440">Home</a><a href="#learn-1440">Learn</a><a href="#guided-1440">Guided maths</a><a href="#assignments-1440">Assignments</a><a href="#progress-1440">Progress</a><a href="#careers-1440">Careers</a><a href="#settings-1440">Settings</a><a href="#odie-1440">Ask Odie</a></nav>
+<h3 id="login-1440">Sign in</h3>
+<div class="grid">
+<figure><figcaption>Before · Sign in at 1440px</figcaption><a href="screenshots/before/login-1440.jpg"><img src="screenshots/before/login-1440.jpg" alt="Before · Sign in at 1440px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Sign in at 1440px</figcaption><a href="screenshots/after/login-1440.jpg"><img src="screenshots/after/login-1440.jpg" alt="After · Sign in at 1440px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="home-1440">Home</h3>
+<div class="grid">
+<figure><figcaption>Before · Home at 1440px</figcaption><a href="screenshots/before/home-1440.jpg"><img src="screenshots/before/home-1440.jpg" alt="Before · Home at 1440px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Home at 1440px</figcaption><a href="screenshots/after/home-1440.jpg"><img src="screenshots/after/home-1440.jpg" alt="After · Home at 1440px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="learn-1440">Learn</h3>
+<div class="grid">
+<figure><figcaption>Before · Learn at 1440px</figcaption><a href="screenshots/before/learn-1440.jpg"><img src="screenshots/before/learn-1440.jpg" alt="Before · Learn at 1440px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Learn at 1440px</figcaption><a href="screenshots/after/learn-1440.jpg"><img src="screenshots/after/learn-1440.jpg" alt="After · Learn at 1440px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="guided-1440">Guided maths</h3>
+<div class="grid">
+<figure><figcaption>Before · Guided maths at 1440px</figcaption><a href="screenshots/before/guided-1440.jpg"><img src="screenshots/before/guided-1440.jpg" alt="Before · Guided maths at 1440px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Guided maths at 1440px</figcaption><a href="screenshots/after/guided-1440.jpg"><img src="screenshots/after/guided-1440.jpg" alt="After · Guided maths at 1440px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="assignments-1440">Assignments</h3>
+<div class="grid">
+<figure><figcaption>Before · Assignments at 1440px</figcaption><a href="screenshots/before/assignments-1440.jpg"><img src="screenshots/before/assignments-1440.jpg" alt="Before · Assignments at 1440px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Assignments at 1440px</figcaption><a href="screenshots/after/assignments-1440.jpg"><img src="screenshots/after/assignments-1440.jpg" alt="After · Assignments at 1440px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="progress-1440">Progress</h3>
+<div class="grid">
+<figure><figcaption>Before · Progress at 1440px</figcaption><a href="screenshots/before/progress-1440.jpg"><img src="screenshots/before/progress-1440.jpg" alt="Before · Progress at 1440px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Progress at 1440px</figcaption><a href="screenshots/after/progress-1440.jpg"><img src="screenshots/after/progress-1440.jpg" alt="After · Progress at 1440px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="careers-1440">Careers</h3>
+<div class="grid">
+<figure><figcaption>Before · Careers at 1440px</figcaption><a href="screenshots/before/careers-1440.jpg"><img src="screenshots/before/careers-1440.jpg" alt="Before · Careers at 1440px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Careers at 1440px</figcaption><a href="screenshots/after/careers-1440.jpg"><img src="screenshots/after/careers-1440.jpg" alt="After · Careers at 1440px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="settings-1440">Settings</h3>
+<div class="grid">
+<figure><figcaption>Before · Settings at 1440px</figcaption><a href="screenshots/before/settings-1440.jpg"><img src="screenshots/before/settings-1440.jpg" alt="Before · Settings at 1440px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Settings at 1440px</figcaption><a href="screenshots/after/settings-1440.jpg"><img src="screenshots/after/settings-1440.jpg" alt="After · Settings at 1440px · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="odie-1440">Ask Odie</h3>
+<div class="grid">
+<figure><figcaption>Before · Ask Odie at 1440px</figcaption><a href="screenshots/before/odie-1440.jpg"><img src="screenshots/before/odie-1440.jpg" alt="Before · Ask Odie at 1440px · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Ask Odie at 1440px</figcaption><a href="screenshots/after/odie-1440.jpg"><img src="screenshots/after/odie-1440.jpg" alt="After · Ask Odie at 1440px · open at full size" loading="lazy"></a></figure>
+</div>
+<footer><a href="#top">Back to review navigation</a></footer></section>
+<section id="dark"><h2>Dark appearance · 390px</h2>
+<h3 id="login-dark">Sign in</h3>
+<div class="grid narrow">
+<figure><figcaption>Before · Sign in in dark mode</figcaption><a href="screenshots/before/login-dark.jpg"><img src="screenshots/before/login-dark.jpg" alt="Before · Sign in in dark mode · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Sign in in dark mode</figcaption><a href="screenshots/after/login-dark.jpg"><img src="screenshots/after/login-dark.jpg" alt="After · Sign in in dark mode · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="home-dark">Home</h3>
+<div class="grid narrow">
+<figure><figcaption>Before · Home in dark mode</figcaption><a href="screenshots/before/home-dark.jpg"><img src="screenshots/before/home-dark.jpg" alt="Before · Home in dark mode · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Home in dark mode</figcaption><a href="screenshots/after/home-dark.jpg"><img src="screenshots/after/home-dark.jpg" alt="After · Home in dark mode · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="learn-dark">Learn</h3>
+<div class="grid narrow">
+<figure><figcaption>Before · Learn in dark mode</figcaption><a href="screenshots/before/learn-dark.jpg"><img src="screenshots/before/learn-dark.jpg" alt="Before · Learn in dark mode · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Learn in dark mode</figcaption><a href="screenshots/after/learn-dark.jpg"><img src="screenshots/after/learn-dark.jpg" alt="After · Learn in dark mode · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="guided-dark">Guided maths</h3>
+<div class="grid narrow">
+<figure><figcaption>Before · Guided maths in dark mode</figcaption><a href="screenshots/before/guided-dark.jpg"><img src="screenshots/before/guided-dark.jpg" alt="Before · Guided maths in dark mode · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Guided maths in dark mode</figcaption><a href="screenshots/after/guided-dark.jpg"><img src="screenshots/after/guided-dark.jpg" alt="After · Guided maths in dark mode · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="assignments-dark">Assignments</h3>
+<div class="grid narrow">
+<figure><figcaption>Before · Assignments in dark mode</figcaption><a href="screenshots/before/assignments-dark.jpg"><img src="screenshots/before/assignments-dark.jpg" alt="Before · Assignments in dark mode · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Assignments in dark mode</figcaption><a href="screenshots/after/assignments-dark.jpg"><img src="screenshots/after/assignments-dark.jpg" alt="After · Assignments in dark mode · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="progress-dark">Progress</h3>
+<div class="grid narrow">
+<figure><figcaption>Before · Progress in dark mode</figcaption><a href="screenshots/before/progress-dark.jpg"><img src="screenshots/before/progress-dark.jpg" alt="Before · Progress in dark mode · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Progress in dark mode</figcaption><a href="screenshots/after/progress-dark.jpg"><img src="screenshots/after/progress-dark.jpg" alt="After · Progress in dark mode · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="careers-dark">Careers</h3>
+<div class="grid narrow">
+<figure><figcaption>Before · Careers in dark mode</figcaption><a href="screenshots/before/careers-dark.jpg"><img src="screenshots/before/careers-dark.jpg" alt="Before · Careers in dark mode · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Careers in dark mode</figcaption><a href="screenshots/after/careers-dark.jpg"><img src="screenshots/after/careers-dark.jpg" alt="After · Careers in dark mode · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="settings-dark">Settings</h3>
+<div class="grid narrow">
+<figure><figcaption>Before · Settings in dark mode</figcaption><a href="screenshots/before/settings-dark.jpg"><img src="screenshots/before/settings-dark.jpg" alt="Before · Settings in dark mode · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Settings in dark mode</figcaption><a href="screenshots/after/settings-dark.jpg"><img src="screenshots/after/settings-dark.jpg" alt="After · Settings in dark mode · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="more-dark">More menu</h3>
+<div class="grid narrow">
+<figure><figcaption>Before · More menu in dark mode</figcaption><a href="screenshots/before/more-dark.jpg"><img src="screenshots/before/more-dark.jpg" alt="Before · More menu in dark mode · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · More menu in dark mode</figcaption><a href="screenshots/after/more-dark.jpg"><img src="screenshots/after/more-dark.jpg" alt="After · More menu in dark mode · open at full size" loading="lazy"></a></figure>
+</div>
+<h3 id="odie-dark">Ask Odie</h3>
+<div class="grid narrow">
+<figure><figcaption>Before · Ask Odie in dark mode</figcaption><a href="screenshots/before/odie-dark.jpg"><img src="screenshots/before/odie-dark.jpg" alt="Before · Ask Odie in dark mode · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>After · Ask Odie in dark mode</figcaption><a href="screenshots/after/odie-dark.jpg"><img src="screenshots/after/odie-dark.jpg" alt="After · Ask Odie in dark mode · open at full size" loading="lazy"></a></figure>
+</div></section>
+<section id="states"><h2>Other states</h2>
+<div class="grid">
+<figure><figcaption>Keyboard shortcut to the page content</figcaption><a href="screenshots/states/skip.jpg"><img src="screenshots/states/skip.jpg" alt="Keyboard shortcut to the page content · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>Settings at 640 × 450 with keyboard focus restored</figcaption><a href="screenshots/states/reflow.jpg"><img src="screenshots/states/reflow.jpg" alt="Settings at 640 × 450 with keyboard focus restored · open at full size" loading="lazy"></a></figure>
+<figure id="large-text"><figcaption>Home at 1024px with 200% text</figcaption><a href="screenshots/states/home-large-text.jpg"><img src="screenshots/states/home-large-text.jpg" alt="Review progress below the recommendation at double text size · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>Notifications · retry</figcaption><a href="screenshots/states/notifications-error.jpg"><img src="screenshots/states/notifications-error.jpg" alt="Notifications · retry · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>Notifications · empty</figcaption><a href="screenshots/states/notifications-empty.jpg"><img src="screenshots/states/notifications-empty.jpg" alt="Notifications · empty · open at full size" loading="lazy"></a></figure>
+<figure><figcaption>Wrong role · access denied</figcaption><a href="screenshots/states/role-denied.jpg"><img src="screenshots/states/role-denied.jpg" alt="Wrong role · access denied · open at full size" loading="lazy"></a></figure>
+</div></section>
+</main>
+<footer><a href="#top">Back to review navigation</a></footer>
+</body></html>

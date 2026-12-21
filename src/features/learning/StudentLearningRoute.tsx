@@ -13,6 +13,7 @@ import {
   useGrade9Term1LearningJourney,
   useLearnerMasterySummary,
 } from './studentLearningQueries';
+import { wholeNumbersPreviewEnabled } from './wholeNumbersPreview';
 import './student-learning.css';
 
 type UpcomingAction =
@@ -99,6 +100,11 @@ export function StudentLearningRoute() {
   const mastery = masteryQuery.data ?? [];
   const demonstratedSkillCount = mastery.filter((skill) => skill.state === 'secure' || skill.state === 'retained').length;
   const hasNextAction = primary && !(primary.action === 'explore_topic' && primary.route === '/dashboard/student/learning');
+  const canChooseTopic = catalogue.length > 0 || journey?.topics.some(topic => topic.contentAvailable);
+  const waitingForContent = !hasNextAction && !canChooseTopic;
+  const topicLabel = topicCount === 1 ? 'topic' : 'topics';
+  const showWholeNumbersPreview = wholeNumbersPreviewEnabled && currentTopicCode === 'WHOLE-NUMBERS'
+    && catalogue.some((topic) => topic.topicCode === currentTopicCode && topic.skills.some((skill) => skill.hasExplanation));
 
   const prerequisite = journey?.prerequisiteRecommendation ?? null;
   const bridgeReturnTopic = journey?.context.originTopicCode || journey?.context.selectedTopicCode || journey?.currentTopic?.topicCode || primary?.topicCode || '';
@@ -122,7 +128,8 @@ export function StudentLearningRoute() {
     const next = new URLSearchParams(searchParams);
     if (term === 1) next.delete('term');
     else next.set('term', String(term));
-    setSearchParams(next, { replace: true });
+    setShowAllActions(false);
+    setSearchParams(next);
   }
 
   return (
@@ -131,7 +138,7 @@ export function StudentLearningRoute() {
       subtitle={pageSubtitle}
       section="student"
     >
-      <div className="learning-overview">
+      <div className="learning-overview studio-course">
         {availableTerms.length > 1 ? (
           <nav className="learning-term-tabs" aria-label="Grade 9 Mathematics terms">
             {availableTerms.map((term) => (
@@ -149,18 +156,22 @@ export function StudentLearningRoute() {
         ) : null}
         <section className="learning-continue" aria-labelledby="continue-learning-heading">
           <div className="learning-next">
-            <p className="learning-eyebrow">Continue learning</p>
-            <h2 id="continue-learning-heading">{currentTopic?.topicName ?? primary?.title ?? 'Choose a topic to begin'}</h2>
+            <p className="learning-eyebrow">{waitingForContent ? 'Your course' : 'Continue learning'}</p>
+            <h2 id="continue-learning-heading">{waitingForContent ? 'Waiting for your first lesson' : currentTopic?.topicName ?? primary?.title ?? 'Choose a topic to begin'}</h2>
             {currentTopicIndex >= 0 && topicCount ? <p className="learning-location">Topic {currentTopicIndex + 1} of {topicCount} in your learning path</p> : null}
-            <p className="learning-description">{hasNextAction ? primary.description : catalogue.length ? 'Choose a topic to see its lessons and practice.' : 'Reviewed lessons and activities will appear here when they are published.'}</p>
+            <p className="learning-description">{hasNextAction ? primary.description : canChooseTopic ? 'Choose a topic to see its lessons and practice.' : 'Reviewed lessons and activities will appear here when they are published.'}</p>
             {focusSkill ? <p className="learning-focus">Current focus: {focusSkill.skillName}</p> : null}
             {hasNextAction ? <Link className="learning-primary" to={primary.route}>{primaryActionLabel(primary.action)}<ArrowRight size={16} aria-hidden="true" /></Link>
-              : catalogue.length || journey?.topics.some((topic) => topic.contentAvailable) ? <a className="learning-primary" href="#learning-path">Choose a topic <ArrowRight size={16} aria-hidden="true" /></a>
+              : canChooseTopic ? <a className="learning-primary" href="#learning-path">Choose a topic <ArrowRight size={16} aria-hidden="true" /></a>
                 : <p className="learning-muted learning-notice">No learning action is available yet.</p>}
+            {showWholeNumbersPreview ? <div>
+              <Link className="learning-text-link" to="/dashboard/student/learning/topic/WHOLE-NUMBERS">Explore Whole Numbers <ArrowRight size={16} aria-hidden="true" /></Link>
+            </div> : null}
           </div>
           {topicCount ? <div className="learning-summary" aria-label="Term progress">
             <p>Term progress</p>
-            <progress max={topicCount} value={masteredTopicCount} aria-label={`${masteredTopicCount} of ${topicCount} topics completed`} />
+            <strong>{masteredTopicCount} of {topicCount} {topicLabel}</strong>
+            <progress max={topicCount} value={masteredTopicCount} aria-label={`${masteredTopicCount} of ${topicCount} ${topicLabel} completed`} />
             <p className="learning-muted">Progress is recorded through formal assessments.</p>
           </div> : null}
         </section>
@@ -169,6 +180,7 @@ export function StudentLearningRoute() {
 
         <section className="learning-section learning-progress-summary" aria-labelledby="progress-heading">
           <div className="learning-section-heading"><h2 id="progress-heading">Your progress</h2><Link className="learning-text-link" to="/dashboard/student/progress">View detailed progress <ArrowRight size={16} aria-hidden="true" /></Link></div>
+          {masteryQuery.isError && topicCount > 0 ? <p className="learning-error" role="alert">Skill evidence could not be loaded. <button type="button" className="learning-text-link" onClick={() => void masteryQuery.refetch()}>Try again</button></p> : null}
           {topicCount || masteryQuery.isPending || mastery.length ? <div className="learning-progress-metrics">
             {termProgress !== null ? <p><strong>{termProgress}%</strong><span>Term progress</span></p> : null}
             {topicCount ? <p><strong>{masteredTopicCount} / {topicCount}</strong><span>Topics completed</span></p> : null}

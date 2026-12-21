@@ -368,6 +368,7 @@ export interface SessionHistoryRecord {
 // SessionRecord (excludes tutor_private_notes/report_review_note/payout_override/
 // notes/approved_by/sync_key -- see the RPC comment in docs/supabase/schema.sql).
 export interface StudentSessionRow {
+  scheduling_status?: 'scheduled' | 'completed' | 'cancelled';
   id: string;
   date: string;
   start_time: string;

@@ -1,3 +1,4 @@
+import { MathText } from './LearnerMath';
 interface QuestionOption {
   value: string;
   label: string;
@@ -50,7 +51,7 @@ export function QuestionResponseInput({ questionType, options, value, onChange, 
               disabled={disabled}
               className="h-5 w-5 border-slate-300 text-brand-aegean focus:ring-brand-aegean dark:border-white/20 dark:bg-slate-950 dark:checked:bg-brand-gold"
             />
-            <span className="font-medium text-brand-navy dark:text-brand-parchment">{option.label}</span>
+            <span className="font-medium text-brand-navy dark:text-brand-parchment"><MathText value={option.label} /></span>
           </label>
         ))}
       </div>

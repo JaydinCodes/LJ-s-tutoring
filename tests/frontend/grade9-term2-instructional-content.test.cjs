@@ -28,7 +28,7 @@ test('Grade 9 Term 2 instructional content pack passes all QA checks with 25 les
 });
 
 test('generated Term 2 instructional SQL migration stays in sync with canonical pack and remains draft-only', () => {
-  assert.equal(migration, buildSql());
+  assert.equal(migration.replace(/\r\n/g, '\n'), buildSql());
   assert.match(migration, /'draft', 'Grade 9 Term 2 Sprint 2 authored lesson/);
   assert.match(migration, /'draft','guided_practice'/);
   assert.match(migration, /'Odysseus_authored','draft','Grade 9 Term 2 Sprint 2 guided practice activity/);

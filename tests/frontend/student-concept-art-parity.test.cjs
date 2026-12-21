@@ -26,7 +26,8 @@ test('student dashboard uses the concept-art composition and decorative assets',
   assert.match(route, /identity=\{data \? \{ name: data\.profile\.name, meta: data\.profile\.grade/);
   assert.match(route, /Suggested practice/);
   assert.match(shell, /Open student settings/);
-  assert.match(shell, /isActive && role === 'student'/);
+  assert.match(shell, /aria-current=\{isCurrentPath\(location\.pathname, item, location\.hash\) \? 'page'/);
+  assert.match(read('assets', 'learning-studio', 'portal.css'), /\.studio-rail-item\[aria-current="page"\].*var\(--studio-accent\)/);
   assert.match(styles, /\.student-parchment-bg/);
 });
 

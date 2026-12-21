@@ -36,7 +36,10 @@ test('results overview is premium summary-only and calculated from released resu
   assert.ok(source.includes('Results insight'), 'overview must lead with one main insight panel');
   assert.ok(source.includes('Subject breakdown'), 'overview must use supporting subject rows');
   assert.ok(source.includes('Weakest topic recommendation'), 'overview must recommend the next weak topic');
-  assert.ok(source.includes('from-brand-navy via-brand-deepBlue to-brand-aegean'), 'trend chart must use Greek premium styling');
+  const css = read('src', 'features', 'students', 'student-record.css');
+  assert.match(css, /\.record-trend \{ color:var\(--studio-link\)/);
+  assert.match(source, /className="record-trend"[\s\S]*<polyline[^>]*stroke="currentColor"/);
+  assert.doesNotMatch(source, /backdrop-blur|bg-gradient|<Card>/, 'released marks use a single reading surface');
   assert.ok(source.includes('A trend line needs at least two released marks'), 'one-result empty state must be handled');
   assert.ok(source.includes('No released marks yet'), 'zero-result empty state must be handled');
   assert.ok(!source.includes('AssessmentTable'), 'main page must not render the old full assessment table');
@@ -67,4 +70,33 @@ test('result detail renders CAPS-style cognitive level breakdown and practice re
   assert.ok(source.includes('questionTypeForLevel'), 'practice recommendation must map level to question type');
   assert.ok(source.includes('Older results may not include CAPS cognitive-level marks'), 'missing cognitive data must have a fallback empty state');
   assert.ok(schema.includes('cognitive_breakdown_json'), 'Supabase schema must expose cognitive-level mark data');
+});
+
+test('released marks and written feedback require separate permissions', async () => {
+  const vm = require('node:vm');
+  const ts = require('typescript');
+  const source = read('src', 'features', 'students', 'studentResultsRepository.ts');
+  const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } });
+  const submissions = [
+    { id: 'hidden', marks_released: false, marks_awarded: 100, feedback: 'unreleased' },
+    { id: 'missing', marks_released: true, marks_awarded: null },
+    { id: 'zero', marks_released: true, marks_awarded: 0, feedback_released: false, feedback: 'private feedback' },
+    { id: 'visible', marks_released: true, marks_awarded: 80, feedback_released: true, feedback: 'Well argued.' },
+  ];
+  const repository = {};
+  vm.runInNewContext(compiled.outputText, {
+    exports: repository,
+    require(name) {
+      if (name === './studentDashboardRepository') return { loadStudentDashboard: async () => ({ assignments: [], submissions }) };
+      if (name === '../../types/studentApiContracts') return {};
+      throw new Error('Unexpected dependency ' + name);
+    },
+  });
+  const report = await repository.loadStudentResultsAnalytics();
+  assert.equal(report.summary.releasedMarksCount, 2);
+  assert.equal(report.summary.averageAcrossAssessments, 40);
+  assert.equal(report.items.find(item => item.id === 'zero').feedbackSummary, undefined);
+  assert.equal(report.items.find(item => item.id === 'visible').feedbackSummary, 'Well argued.');
+  assert.doesNotMatch(JSON.stringify(report), /private feedback|unreleased|hidden/);
+  assert.equal(report.classAnalytics.available, false);
 });

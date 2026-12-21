@@ -32,6 +32,14 @@ const copyTargets = [
 ];
 
 const assetCopyTargets = [
+  path.join('learning-studio', 'brand-mark.webp'),
+  path.join('learning-studio', 'cormorant-garamond-LICENSE.txt'),
+  path.join('learning-studio', 'cormorant-garamond-latin-wght-normal.woff2'),
+  path.join('learning-studio', 'exploration.svg'),
+  path.join('learning-studio', 'inter-LICENSE.txt'),
+  path.join('learning-studio', 'inter-latin-wght-normal.woff2'),
+  path.join('learning-studio', 'odie.webp'),
+  path.join('learning-studio', 'portal.css'),
   'analytics.js',
   'analytics-module.js',
   'portal-config.js',
@@ -247,6 +255,8 @@ function publicPrerender(route) {
 function reactShell(route) {
   const title = titleFromRoute(route);
   const meta = routeMeta[route];
+  // The host also serves the root document for direct links to nested portal routes.
+  const needsPortalStyles = !route || /^(login|student|dashboard|onboarding)(\/|$)/.test(route);
   const isProtected = route.startsWith('dashboard/') || route.startsWith('onboarding/');
   const canonicalPath = route ? (route.endsWith('/') ? route : `${route}/`) : '';
   const robots = isProtected
@@ -303,6 +313,7 @@ ${description}${robots}${canonical}${openGraph}    <meta name="theme-color" cont
     ${route === 'about' ? '<link rel="preload" as="image" href="/images/pexels-5905494.webp" fetchpriority="high">' : ''}
     ${meta ? `<link rel="preload" as="style" href="/react-app-dist/PublicRoutes.css?v=${safeBuildVersion}">` : ''}
     <link rel="stylesheet" href="/react-app-dist/${reactAppCssFile}">
+    ${needsPortalStyles ? `<link rel="stylesheet" href="/assets/learning-studio/portal.css?v=${safeBuildVersion}">` : ''}
 ${publicScripts}
   </head>
   <body>

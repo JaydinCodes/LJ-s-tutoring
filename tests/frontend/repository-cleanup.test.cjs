@@ -32,6 +32,14 @@ test('static assets are restricted to the production allowlist and owner-exclude
   const expected = [
     'analytics-module.js',
     'analytics.js',
+    'learning-studio/brand-mark.webp',
+    'learning-studio/cormorant-garamond-LICENSE.txt',
+    'learning-studio/cormorant-garamond-latin-wght-normal.woff2',
+    'learning-studio/exploration.svg',
+    'learning-studio/inter-LICENSE.txt',
+    'learning-studio/inter-latin-wght-normal.woff2',
+    'learning-studio/odie.webp',
+    'learning-studio/portal.css',
     'lib/sanitize.js',
     'portal-config.js',
     'student/community.js',
@@ -42,7 +50,7 @@ test('static assets are restricted to the production allowlist and owner-exclude
 
   const buildStatic = fs.readFileSync(path.join(root, 'scripts', 'build-static.js'), 'utf8');
   for (const asset of expected.filter((file) => file !== 'student/community.js')) {
-    const sourceToken = asset === 'lib/sanitize.js' ? "path.join('lib', 'sanitize.js')" : `'${asset}'`;
+    const sourceToken = asset.includes('/') ? "path.join('" + asset.split('/').join("', '") + "')" : `'${asset}'`;
     assert.ok(buildStatic.includes(sourceToken), `${asset} must remain in the explicit copy allowlist`);
   }
   assert.doesNotMatch(buildStatic, /community\.js/);

@@ -43,6 +43,7 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       ...process.env,
+      VITE_WHOLE_NUMBERS_PATHWAY: process.env.VITE_WHOLE_NUMBERS_PATHWAY ?? 'false',
       VITE_E2E_AUTH_MOCK: 'true',
       VITE_E2E_AUTH_PASSWORD: process.env.VITE_E2E_AUTH_PASSWORD ?? 'ProjectOdysseus!23',
       VITE_PO_DEV_ADMIN_MFA_BYPASS: 'true',

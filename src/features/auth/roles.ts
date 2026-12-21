@@ -46,6 +46,16 @@ export function getPostLoginPath(role?: UserRole | null, requestedPath?: string 
   if (!normalized || !requestedPath) return destination;
 
   const prefix = DASHBOARD_PREFIXES[normalized];
-  const allowed = requestedPath === prefix || requestedPath.startsWith(`${prefix}/`);
-  return allowed ? requestedPath : destination;
+  // Parse the pathname separately so query parameters can never change the role boundary.
+  const origin = 'https://portal.invalid';
+  if (!requestedPath.startsWith('/') || requestedPath.startsWith('//')) return destination;
+  try {
+    const url = new URL(requestedPath, origin);
+    if (url.origin !== origin || !(url.pathname === prefix || url.pathname.startsWith(`${prefix}/`))) {
+      return destination;
+    }
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return destination;
+  }
 }

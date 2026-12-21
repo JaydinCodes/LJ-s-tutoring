@@ -91,7 +91,7 @@ export function TopicLearningMap({ map, journey, topic }: { map: TopicLearningMa
   const sharedSkills = new Set(subtopics.flatMap((group) => group.skills.filter((skill) => subtopics.filter((item) => item.skills.some((candidate) => candidate.skillCode === skill.skillCode)).length > 1).map((skill) => skill.skillCode)));
 
   return <section aria-labelledby="topic-roadmap-heading" className="learning-section learning-topic-path">
-    <div className="learning-section-heading"><h2 id="topic-roadmap-heading">Your learning path</h2><span className="learning-muted">{map.skills.length} skills</span></div>
+    <div className="learning-section-heading"><h2 id="topic-roadmap-heading">Your learning path</h2><span className="learning-muted">{map.skills.length} {map.skills.length === 1 ? 'skill' : 'skills'}</span></div>
     <p className="learning-path-start">Start</p>
     <AssessmentCheckpoint node={{ label: 'Baseline assessment', status: map.baseline.status, route: baselineRoute, explanation: map.baseline.status === 'available' ? 'Find your starting point.' : map.baseline.status === 'completed' ? 'Your starting evidence is saved.' : map.baseline.status === 'in_progress' ? 'Resume your saved assessment.' : 'Not available yet.' }} />
     {prerequisite ? <Link to={`/dashboard/student/learning/bridge/${encodeURIComponent(prerequisite.skillCode)}?returnTopic=${encodeURIComponent(returnTopic)}`} className="learning-topic-foundation"><span className="learning-text-link">Helpful Grade 8 detour <ArrowRight size={16} aria-hidden="true" /></span><span className="learning-muted">Review this foundation, then return to {map.topicName}.</span></Link> : null}

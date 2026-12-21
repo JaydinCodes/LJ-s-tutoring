@@ -36,7 +36,7 @@ export function ProtectedRoute({ roles, children }: { roles: SupportedDashboardR
   }
 
   if (!auth.session) {
-    return <Navigate to="/dashboard/login" replace state={{ from: location.pathname }} />;
+    return <Navigate to="/dashboard/login" replace state={{ from: location.pathname + location.search + location.hash }} />;
   }
 
   if (auth.status === 'missing_profile' || !auth.profile) {
@@ -127,7 +127,7 @@ export function ProtectedRoute({ roles, children }: { roles: SupportedDashboardR
     );
   }
   if (currentRole === 'student') {
-    return <TemporaryPasswordGate>{children}</TemporaryPasswordGate>;
+    return <TemporaryPasswordGate key={auth.session.user.id}>{children}</TemporaryPasswordGate>;
   }
 
   return <>{children}</>;
@@ -159,16 +159,16 @@ function GuardMonitoringEvent({
 
 function GuardShell({ children }: { children: ReactNode }) {
   return (
-    <main className="min-h-screen bg-slate-100 p-4 text-slate-950">
-      <div className="mx-auto mt-20 max-w-xl">{children}</div>
+    <main className="studio-account studio-guard">
+      <div className="mx-auto w-full max-w-xl">{children}</div>
     </main>
   );
 }
 
 function GuardMessage({ title, description }: { title: string; description: string }) {
   return (
-    <main className="min-h-screen bg-slate-100 p-4 text-slate-950">
-      <div className="mx-auto mt-20 max-w-xl">
+    <main className="studio-account studio-guard">
+      <div className="mx-auto w-full max-w-xl">
         <Card>
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
           <p className="mt-3 text-sm leading-6 text-slate-600">{description}</p>

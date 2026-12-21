@@ -1,9 +1,40 @@
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, transformWithEsbuild, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
+const resolvePackage = createRequire(import.meta.url).resolve;
+
+// Library mode preserves whitespace in ES chunks. Fully minify the deferred
+// auth SDK and equation renderer while preserving their separate lazy imports.
+const minifyDeferredLibraries: Plugin = {
+  name: 'project-odysseus-minify-deferred-libraries',
+  apply: 'build',
+  enforce: 'pre',
+  resolveId(id: string) {
+    return id === 'temml' ? '\0odysseus-temml' : null;
+  },
+  load(id: string) {
+    if (id !== '\0odysseus-temml') {
+      return null;
+    }
+    const browserBuild = readFileSync(resolvePackage('temml/dist/temml.min.js'), 'utf8');
+    return `${browserBuild}\nexport default temml;`;
+  },
+  renderChunk: {
+    order: 'post',
+    async handler(code, chunk) {
+      if (chunk.name !== 'RenderedEquation' && chunk.name !== 'supabase-auth-js') {
+        return null;
+      }
+      const result = await transformWithEsbuild(code, chunk.fileName, { loader: 'js', format: 'esm', charset: 'utf8', minify: true, legalComments: 'eof' });
+      return { code: result.code, map: JSON.stringify(result.map) };
+    },
+  },
+};
 
 const localSupabaseCsp = {
   name: 'project-odysseus-local-supabase-csp',
@@ -42,10 +73,11 @@ export default defineConfig(({ command, mode }) => {
   // The checked-in/production CSP permits only hosted Supabase. Vite's dev
   // server adds loopback Supabase origins so local Auth/RLS can be tested
   // without weakening the generated production documents.
-  plugins: [
-    react(),
-    ...(command === 'serve' ? [localSupabaseCsp, localRuntimeConfig(env.FORMSPREE_ENDPOINT || '')] : []),
-  ],
+    plugins: [
+      react(),
+      minifyDeferredLibraries,
+      ...(command === 'serve' ? [localSupabaseCsp, localRuntimeConfig(env.FORMSPREE_ENDPOINT || '')] : []),
+    ],
   define: {
     'process.env.NODE_ENV': JSON.stringify('production'),
   },

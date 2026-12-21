@@ -12,14 +12,14 @@ import {
 import { Link } from 'react-router-dom';
 import { ErrorState, PageShell, SkeletonCard } from '../../components/dashboard/DashboardDesignSystem';
 import { LearningTimeline, SubjectProgressBands, TodayOdyssey } from './StudentDashboardComponents';
-import { normalizeStudentData, selectDueTasks } from './studentData';
+import { normalizeStudentData, selectDueTasks, type StudentTask } from './studentData';
 import { selectTodayBattlePlan, type BattlePlanItem } from './studentBattlePlan';
 import { selectDailyInsight } from './studentDailyInsight';
 import { useStudentAssignedTutorsQuery, useStudentDashboardQuery } from './studentQueries';
 import { useDueRetentionStep, useLearnerMasterySummary, useNextLearningStep } from '../learning/studentLearningQueries';
-import { daysUntil } from '../assignments/assignmentStatus';
+import { daysUntil, getAssignmentStatusLabel } from '../assignments/assignmentStatus';
 import { formatDate } from '../../lib/utils/format';
-import type { Assignment, AssignmentSubmission, StudentAssignedTutor, StudentDashboardView, StudentProgress } from '../../types/lms';
+import type { AssignmentSubmission, StudentAssignedTutor, StudentDashboardView, StudentProgress } from '../../types/lms';
 import type { LearnerMasterySummary } from '../learning/studentLearningRepository';
 
 const masteryLabels: Record<LearnerMasterySummary['state'], string> = {
@@ -39,7 +39,7 @@ export function StudentDashboardRoute() {
   const nextStep = retentionQuery.data ?? nextStepQuery.data;
 
   const studentData = useMemo(() => data ? normalizeStudentData(data) : null, [data]);
-  const nextAssignment = studentData ? selectDueTasks(studentData, 1)[0]?.assignment : undefined;
+  const dueTasks = studentData ? selectDueTasks(studentData) : [];
   const dailyInsight = useMemo(() => data && studentData ? selectDailyInsight(data, studentData) : null, [data, studentData]);
   const battlePlan = useMemo(() => data && studentData ? selectTodayBattlePlan(data, studentData) : [], [data, studentData]);
 
@@ -81,11 +81,11 @@ export function StudentDashboardRoute() {
       {loading ? <DashboardSkeleton /> : null}
       {error ? <ErrorState title="Dashboard unavailable" description={error} onRetry={() => void reload()} /> : null}
       {data ? (
-        <div className="student-dashboard space-y-5">
+        <div className="student-dashboard studio-today space-y-5">
           <section aria-label="Today's priorities" className="grid min-w-0 gap-5 xl:grid-cols-12">
             <div className="min-w-0 xl:col-span-7">
               <TodayOdyssey
-                nextAssignment={nextAssignment}
+                nextAssignment={dueTasks[0]?.assignment}
                 battlePlan={battlePlan}
                 nextStep={nextStep}
               />
@@ -97,13 +97,24 @@ export function StudentDashboardRoute() {
             <NeedsAttentionBanner item={needsAttentionItem} />
           ) : null}
 
-          <StudentBentoGrid data={data} battlePlan={battlePlan} mastery={masteryQuery.data ?? []} />
+          {(nextStepQuery.isError || retentionQuery.isError || masteryQuery.isError) && (
+            <p role="alert" className="studio-feedback studio-error">
+              Some learning information could not be loaded.{' '}
+              <button type="button" className="min-h-11 underline" onClick={() => {
+                if (nextStepQuery.isError) void nextStepQuery.refetch();
+                if (retentionQuery.isError) void retentionQuery.refetch();
+                if (masteryQuery.isError) void masteryQuery.refetch();
+              }}>Try again</button>
+            </p>
+          )}
+          <StudentBentoGrid dueTasks={dueTasks} loading={masteryQuery.isPending} failed={masteryQuery.isError} data={data} battlePlan={battlePlan} mastery={masteryQuery.data ?? []} />
 
+          <details className="studio-detail"><summary>Study plan and progress by subject</summary>
           <section aria-label="Extended learning detail" className="grid min-w-0 gap-5 border-t border-academy-gold/20 pt-7 xl:grid-cols-[minmax(0,1.2fr)_minmax(19rem,0.8fr)]">
             <LearningTimeline items={battlePlan} />
             <SubjectProgressBands progress={data.progress} />
           </section>
-          <div className="student-greek-key" aria-hidden="true" />
+          </details>
         </div>
       ) : null}
     </PageShell>
@@ -112,14 +123,14 @@ export function StudentDashboardRoute() {
 
 function NextSessionCard({ data, tutors }: { data: StudentDashboardView; tutors: StudentAssignedTutor[] }) {
   const sessions = [...data.sessions]
-    .filter((session) => session.date)
+    .filter((session) => session.date && session.scheduling_status !== 'cancelled')
     .sort((left, right) => `${left.date}T${left.start_time || '00:00'}`.localeCompare(`${right.date}T${right.start_time || '00:00'}`));
   const now = Date.now();
-  const nextSession = sessions.find((session) => new Date(`${session.date}T${session.start_time || '00:00'}`).getTime() >= now) || sessions[0];
+  const nextSession = sessions.find((session) => new Date(`${session.date}T${session.start_time || '00:00'}`).getTime() >= now);
 
   return (
-    <article className="student-session-card relative min-h-[20rem] overflow-hidden rounded-sheet border border-academy-gold/70 bg-[#fffbf2] p-6 shadow-[0_12px_30px_rgba(15,23,42,0.055)] dark:border-academy-gold/30 dark:bg-slate-900 sm:p-8 xl:col-span-5">
-      <div className="absolute inset-0 bg-cover bg-center opacity-70 dark:opacity-10" aria-hidden="true" style={{ backgroundImage: "url('/images/dashboard/student-session-voyage.webp')" }} />
+    <article className="student-session-card studio-session xl:col-span-5">
+      <div className="absolute inset-0 bg-cover bg-center opacity-40 dark:opacity-10" aria-hidden="true" style={{ backgroundImage: "url('/images/dashboard/student-session-voyage.webp')" }} />
       <div className="relative flex h-full max-w-[24rem] flex-col">
         <div>
           <h2 className="font-display text-2xl font-semibold text-academy-navy dark:text-white sm:text-3xl">Next tutoring session</h2>
@@ -137,21 +148,20 @@ function NextSessionCard({ data, tutors }: { data: StudentDashboardView; tutors:
                 <p className="mt-1 text-lg text-academy-muted">{nextSession.mode || 'Tutoring'}</p>
               </div>
             </div>
-            <Link className="academy-btn academy-btn-outline w-full rounded-xl border-academy-aegean bg-white/90 sm:w-fit sm:min-w-64" to="/dashboard/student/sessions">
+            <Link className="academy-btn academy-btn-outline w-full max-w-full rounded-xl border-academy-aegean bg-white/90 dark:border-academy-gold/50 dark:bg-slate-900/90 sm:w-fit sm:min-w-[min(16rem,100%)]" to="/dashboard/student/sessions">
               View session details <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
-        ) : <CompactEmpty title="No session scheduled" detail="Your next tutoring session will appear here once it is arranged." />}
+        ) : <><p className="studio-session-empty">No upcoming session is scheduled. Check your tutor details or revisit past sessions.</p>
+            <Link className="studio-session-link" to="/dashboard/student/sessions">View sessions <ChevronRight size={16} aria-hidden="true" /></Link></>}
       </div>
     </article>
   );
 }
 
-function StudentBentoGrid({ data, battlePlan, mastery }: { data: StudentDashboardView; battlePlan: BattlePlanItem[]; mastery: LearnerMasterySummary[] }) {
-  const assignments = [...data.assignments]
-    .filter((assignment) => assignment.status !== 'archived')
-    .sort((left, right) => String(left.due_date || '9999').localeCompare(String(right.due_date || '9999')))
-    .slice(0, 2);
+function StudentBentoGrid({ data, battlePlan, mastery, dueTasks, loading, failed }: {
+  dueTasks: StudentTask[]; loading: boolean; failed: boolean; data: StudentDashboardView; battlePlan: BattlePlanItem[]; mastery: LearnerMasterySummary[] }) {
+  const assignments = dueTasks.slice(0, 2);
   // Keep one adaptive next step visible even on a busy assignment day. Hiding
   // it whenever two assignments exist made genuine recommendation evidence
   // disappear from the learner's dashboard.
@@ -168,12 +178,12 @@ function StudentBentoGrid({ data, battlePlan, mastery }: { data: StudentDashboar
       <article className="student-bento-card xl:col-span-5">
         <div className="flex items-start justify-between gap-4">
           <EditorialHeading icon={ScrollText} title="Assignments" />
-          {assignments.length ? <span className="rounded-xl bg-[#e8f0f8] px-3 py-2 text-xs font-semibold text-academy-aegean dark:bg-white/10 dark:text-academy-gold">{assignments.length} due next</span> : null}
+          {assignments.length ? <span className="rounded-xl bg-[#e8f0f8] px-3 py-2 text-xs font-semibold text-academy-aegean dark:bg-white/10 dark:text-academy-gold">{dueTasks.length} to do</span> : null}
         </div>
         {assignments.length || suggestedPractice ? (
           <div className="mt-4 divide-y divide-[#e7dfd1] dark:divide-white/10">
-            {assignments.map((assignment) => (
-              <AssignmentRow key={assignment.id} assignment={assignment} submission={data.submissions.find((submission) => submission.assignment_id === assignment.id)} />
+            {assignments.map((task) => (
+              <AssignmentRow key={task.assignmentId} task={task} />
             ))}
             {suggestedPractice ? <SuggestedPracticeRow item={suggestedPractice} /> : null}
           </div>
@@ -185,7 +195,7 @@ function StudentBentoGrid({ data, battlePlan, mastery }: { data: StudentDashboar
 
       <article className="student-bento-card xl:col-span-4">
         <EditorialHeading icon={Sparkles} title="Learning progress" />
-        {masterySummary.length ? (
+        {loading ? <p role="status">Loading skill evidence…</p> : failed && !mastery.length ? <p>Skill evidence is unavailable.</p> : masterySummary.length ? (
           <div className="mt-4 flex flex-1 flex-col">
             <div className="flex items-end justify-between gap-3">
               <p className="font-display text-xl font-semibold text-academy-navy dark:text-white">{mastery.length} skill{mastery.length === 1 ? '' : 's'} tracked</p>
@@ -222,19 +232,20 @@ function StudentBentoGrid({ data, battlePlan, mastery }: { data: StudentDashboar
   );
 }
 
-function AssignmentRow({ assignment, submission }: { assignment: Assignment; submission?: AssignmentSubmission }) {
-  const status = submission?.marks_awarded != null || submission?.status === 'marked'
-    ? 'Complete'
-    : submission ? 'Awaiting review' : daysUntil(assignment.due_date) != null && Number(daysUntil(assignment.due_date)) < 0 ? 'Overdue' : 'In progress';
-  const tone = status === 'Complete' ? 'bg-emerald-50 text-emerald-800' : status === 'Overdue' ? 'bg-red-50 text-red-700' : 'bg-[#e8f0f8] text-academy-aegean';
+function AssignmentRow({ task }: { task: StudentTask }) {
+  const { assignment } = task;
+  const status = getAssignmentStatusLabel(task.status);
+  const tone = task.status === 'missing'
+    ? 'bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-200'
+    : 'bg-slate-100 text-academy-deep dark:bg-white/10 dark:text-academy-parchment';
 
   return (
-    <Link className="flex min-h-[5.75rem] items-center gap-4 py-4" to={`/student/assignments/${assignment.id}`}>
+    <Link className="studio-task" to={`/dashboard/student/assignments/${assignment.id}`}>
       <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-academy-gold/20 text-academy-navy dark:text-academy-gold">
         <ScrollText className="h-5 w-5" aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-display text-lg font-semibold text-academy-navy dark:text-white">{assignment.title}</span>
+        <span className="block break-words font-semibold text-academy-navy dark:text-white">{assignment.title}</span>
         <span className="mt-1 block text-sm text-academy-muted">{formatAssignmentDue(assignment.due_date)}</span>
       </span>
       <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${tone}`}>{status}</span>
@@ -297,14 +308,14 @@ function CompactEmpty({ title, detail }: { title: string; detail: string }) {
 
 function NeedsAttentionBanner({ item }: { item: { source?: 'school-result'; topic: string; score?: number; reason?: string; to?: string } }) {
   return (
-    <section aria-label="Needs attention" className="rounded-sheet border border-amber-300/80 bg-gradient-to-r from-amber-50/90 via-amber-50/50 to-white p-5 shadow-sm dark:border-amber-900/50 dark:from-amber-950/30 dark:via-slate-900 dark:to-slate-900">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3.5">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-500 text-white shadow-sm">
+    <section aria-label="Needs attention" className="studio-review-suggestion">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 flex-[1_1_22rem] items-start gap-3.5">
+          <span className="studio-review-icon grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-academy-gold text-academy-navy">
             <AlertTriangle className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-amber-900 dark:text-amber-300">
                 {item.source === 'school-result' ? 'Review suggested' : 'Needs attention'}
               </span>
@@ -323,10 +334,10 @@ function NeedsAttentionBanner({ item }: { item: { source?: 'school-result'; topi
           </div>
         </div>
         <Link
-          className="academy-btn inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-amber-400 bg-white px-5 text-sm font-semibold text-amber-900 shadow-sm transition hover:bg-amber-50 dark:border-amber-700 dark:bg-slate-900 dark:text-amber-200 dark:hover:bg-slate-800 sm:self-center"
+          className="academy-btn inline-flex min-h-11 max-w-full items-center gap-2 rounded-full border border-amber-400 bg-white px-5 text-sm font-semibold text-amber-900 shadow-sm transition hover:bg-amber-50 dark:border-amber-700 dark:bg-slate-900 dark:text-amber-200 dark:hover:bg-slate-800"
           to={item.to || '/dashboard/student/progress'}
         >
-          Practise {item.topic.toLowerCase()} <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          {item.to === '/dashboard/student/progress' ? 'Review progress' : 'Practise ' + item.topic.toLowerCase()} <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
     </section>

@@ -1,3 +1,4 @@
+import { MathText } from './LearnerMath';
 import { ArrowLeft, ArrowRight, ChevronDown, ExternalLink } from 'lucide-react';
 import { type CSSProperties, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
@@ -7,14 +8,19 @@ import { groupTopicSkills, workedExampleSteps } from './grade9LearningSubtopics'
 import { LessonSteps, TopicLearningMap } from './LearningMap';
 import { isGrade9Term1TopicCode } from './studentLearningRepository';
 import { NumberFamiliesExplorer, WorkedExampleVisual } from './NumberFamiliesVisuals';
-import { formatLearnerMath, learnerSkillPresentation, learnerTopicDescription, lessonPresentation, type ConceptStep, type WorkedExample } from './studentLearningPresentation';
+import { learnerSkillPresentation, learnerTopicDescription, lessonPresentation, type ConceptStep, type WorkedExample } from './studentLearningPresentation';
 import { useApprovedLearningVideos, useGrade9LearningTopic, useGrade9Term1LearningJourney, useGrade9Term1TopicLearningMap, useSetGrade9Term1LearningContextMutation } from './studentLearningQueries';
+import { wholeNumbersPreviewEnabled } from './wholeNumbersPreview';
 import './student-learning.css';
 
 // The six interactive studio scenes load only when a matching lesson is opened.
 // Keeping them in their own async module also keeps their stylesheet out of
 // the base learning CSS bundle used by other lessons and assessments.
 const WholeNumbersStudio = lazy(() => import('./WholeNumbersStudio').then((module) => ({ default: module.WholeNumbersStudio })));
+const WholeNumbersPathwayMap = wholeNumbersPreviewEnabled
+  ? lazy(() => import('./WholeNumbersPathway').then((module) => ({ default: module.WholeNumbersPathwayMap }))) : null;
+const WholeNumbersPathwayLesson = wholeNumbersPreviewEnabled
+  ? lazy(() => import('./WholeNumbersPathway').then((module) => ({ default: module.WholeNumbersPathwayLesson }))) : null;
 const studioSkillCodes = new Set([
   'G9-NUM-REAL-IRRATIONAL',
   'G9-NUM-WHOLE-HCF-LCM',
@@ -38,13 +44,13 @@ function WorkedExamples({ examples, skillCode, activeIndex, exampleRoute }: { ex
     </ol>
     <article className="learning-worked-example" key={`${skillCode}-${example.title}`}>
       <p className="learning-eyebrow">{example.title} <span aria-hidden="true">·</span> {example.subtitle}</p>
-      <h3>{example.prompt}</h3>
-      {example.setup ? <p className="learning-example-setup">{example.setup}</p> : null}
+      <h3><MathText value={example.prompt} /></h3>
+      {example.setup ? <p className="learning-example-setup"><MathText value={example.setup} /></p> : null}
       <WorkedExampleVisual example={example} />
       <ol className="learning-example-steps" aria-label={`${example.title} reasoning`}>
-        {example.steps.slice(0, visibleStepCount).map((item, index) => <li key={`${example.title}-${item.title}`}><span aria-hidden="true">{index + 1}</span><div><h4>{item.title}</h4><p>{item.body}</p></div></li>)}
+        {example.steps.slice(0, visibleStepCount).map((item, index) => <li key={`${example.title}-${item.title}`}><span aria-hidden="true">{index + 1}</span><div><h4>{item.title}</h4><p><MathText value={item.body} /></p></div></li>)}
       </ol>
-      {visibleStepCount < example.steps.length ? <button className="learning-secondary" type="button" onClick={() => setVisibleStepCount((count) => Math.min(count + 1, example.steps.length))}>Reveal the next reasoning step</button> : <><p className="learning-example-answer"><strong>Answer</strong>{example.answer}</p>{example.keyIdea ? <p className="learning-example-key-idea"><strong>Key idea</strong>{example.keyIdea}</p> : null}</>}
+      {visibleStepCount < example.steps.length ? <button className="learning-secondary" type="button" onClick={() => setVisibleStepCount((count) => Math.min(count + 1, example.steps.length))}>Reveal the next reasoning step</button> : <><p className="learning-example-answer"><strong>Answer</strong><MathText value={example.answer} /></p>{example.keyIdea ? <p className="learning-example-key-idea"><strong>Key idea</strong><MathText value={example.keyIdea} /></p> : null}</>}
       <nav className="learning-example-navigation" aria-label="Worked example navigation">
         {previousRoute ? <Link className="learning-text-link" to={previousRoute}><ArrowLeft size={16} aria-hidden="true" /> Previous example</Link> : <span />}
         {nextRoute ? <Link className="learning-primary" to={nextRoute}>Next example <ArrowRight size={16} aria-hidden="true" /></Link> : <p className="learning-example-ready">You have seen the full pattern. Ready to try it?</p>}
@@ -57,7 +63,7 @@ function ConceptSteps({ items }: { items: ConceptStep[] | undefined }) {
   if (!items?.length) return null;
 
   return <ol className="learning-concept-steps" aria-label="Building the number system">
-    {items.map((item, index) => <li key={item.title} style={{ '--concept-depth': item.depth } as CSSProperties}><span aria-hidden="true">{index + 1}</span><div><h4>{item.title}</h4><p>{item.body}</p><p className="learning-concept-example"><strong>Picture it</strong>{item.example}</p></div></li>)}
+    {items.map((item, index) => <li key={item.title} style={{ '--concept-depth': item.depth } as CSSProperties}><span aria-hidden="true">{index + 1}</span><div><h4>{item.title}</h4><p><MathText value={item.body} /></p><p className="learning-concept-example"><strong>Picture it</strong><MathText value={item.example} /></p></div></li>)}
   </ol>;
 }
 
@@ -85,7 +91,9 @@ export function StudentLearningTopicRoute() {
   const lesson = topicQuery.data?.skills.find((skill) => lessonCode
     ? skill.skillCode === lessonCode
     : location.hash === `#skill-${encodeURIComponent(skill.skillCode)}`);
-  const step = searchParams.get('step') === 'example' ? 'example' : 'concept';
+  const rawStep = searchParams.get('step');
+  const sectionId = searchParams.get('section');
+  const step = rawStep === 'example' ? 'example' : 'concept';
   const exampleParam = searchParams.get('example');
   const lessonReady = topicQuery.isSuccess && mapQuery.isSuccess && journeyQuery.isSuccess;
 
@@ -93,7 +101,7 @@ export function StudentLearningTopicRoute() {
     if (!lessonReady) return;
     window.scrollTo(0, 0);
     if (lesson?.skillCode) lessonHeading.current?.focus({ preventScroll: true });
-  }, [topicCode, lesson?.skillCode, step, exampleParam, lessonReady]);
+  }, [topicCode, lesson?.skillCode, rawStep, sectionId, exampleParam, lessonReady]);
 
   const subtitle = `Grade 9 Mathematics · Term ${topicTerm}`;
   const learningHomeRoute = topicTerm > 1 ? `/dashboard/student/learning?term=${topicTerm}` : '/dashboard/student/learning';
@@ -113,10 +121,17 @@ export function StudentLearningTopicRoute() {
   }
 
   const topicRoute = `/dashboard/student/learning/topic/${encodeURIComponent(topicCode)}`;
-  const nextSkill = map.skills.find((skill) => skill.practiceStatus !== 'completed' && topic.skills.some((item) => item.skillCode === skill.skillCode && item.content))
-    ?? map.skills.find((skill) => topic.skills.some((item) => item.skillCode === skill.skillCode && item.content));
+  // Opt-in only: the new teaching copy is a review candidate. The existing
+  // approved-content RPC and map remain the source of availability.
+  const pathwayEnabled = wholeNumbersPreviewEnabled && topicCode === 'WHOLE-NUMBERS';
+  const pathwaySkills = topic.skills.filter((skill) => skill.content && studioSkillCodes.has(skill.skillCode)
+    && map.skills.some((entry) => entry.skillCode === skill.skillCode && entry.lessonAvailable)).map((skill) => skill.skillCode);
+
+  const nextSkill = map.skills.find((skill) => skill.lessonAvailable && skill.practiceStatus !== 'completed' && topic.skills.some((item) => item.skillCode === skill.skillCode && item.content))
+    ?? map.skills.find((skill) => skill.lessonAvailable && topic.skills.some((item) => item.skillCode === skill.skillCode && item.content));
   const recommended = journey?.primary.topicCode === topicCode && journey.primary.action !== 'explore_topic' ? journey.primary : null;
   const completedSkills = map.skills.filter((skill) => skill.practiceStatus === 'completed').length;
+  const completionLabel = map.skills.length === 1 ? 'skill completed' : 'skills completed';
   const selectedTopic = journey?.context.selectedTopicCode === topicCode;
   const topicDescription = learnerTopicDescription(topicCode, topic.topicDescription);
   const nextPresentation = nextSkill ? learnerSkillPresentation(topicCode, nextSkill.skillCode, { title: nextSkill.skillName, description: nextSkill.skillDescription }) : null;
@@ -143,6 +158,7 @@ export function StudentLearningTopicRoute() {
     const activeExampleIndex = Number.isInteger(requestedExample) && requestedExample >= 0 && requestedExample < exampleCount ? requestedExample : 0;
     const lessonParams = new URLSearchParams({ lesson: lesson.skillCode });
     if (lessonGroup) lessonParams.set('subtopic', lessonGroup.title);
+    if (pathwayEnabled && (searchParams.get('legacy') === '1' || searchParams.has('discovery'))) lessonParams.set('legacy', '1');
     const retentionCheck = searchParams.get('retentionCheck');
     if (retentionCheck) lessonParams.set('retentionCheck', retentionCheck);
     const practiceQuestion = searchParams.get('question');
@@ -156,9 +172,24 @@ export function StudentLearningTopicRoute() {
     const practiceRoute = lesson.activityCode ? `/dashboard/student/learning/activity/${encodeURIComponent(lesson.activityCode)}?${practiceParams}` : undefined;
     const studioLesson = isWholeNumbersStudioLesson(lesson.skillCode);
     const discovery = searchParams.get('discovery');
+    const showPathway = pathwayEnabled && lesson.content && pathwaySkills.includes(lesson.skillCode)
+      && searchParams.get('legacy') !== '1' && !discovery
+      && (sectionId || (!rawStep && !retentionCheck && !practiceQuestion));
+    if (showPathway && WholeNumbersPathwayLesson) {
+      const legacyParams = new URLSearchParams(lessonParams);
+      legacyParams.set('legacy', '1');
+      return <PageShell title={map.topicName} subtitle={subtitle} section="student">
+        <Suspense fallback={<div role="status">Loading lesson…</div>}>
+          <WholeNumbersPathwayLesson key={`${lesson.skillCode}:${sectionId}`} skillCode={lesson.skillCode}
+            sectionId={sectionId} topicRoute={topicRoute} availableSkillCodes={pathwaySkills} rawStep={rawStep}
+            context={lessonParams} practiceRoute={practiceRoute} legacyRoute={`${topicRoute}?${legacyParams}`} />
+        </Suspense>
+      </PageShell>;
+    }
+
 
     return <PageShell title={presentation?.learnerTitle ?? lesson.skillName} subtitle={`${map.topicName} · Lesson ${availableIndex >= 0 ? availableIndex + 1 : lessonIndex + 1} of ${availableIndex >= 0 ? availableLessons.length : topic.skills.length}`} section="student">
-      <div className="learning-overview learning-lesson">
+      <div className="learning-overview learning-lesson studio-reading">
         <Link className="learning-text-link" to={topicRoute}><ArrowLeft size={16} aria-hidden="true" /> {map.topicName}</Link>
         {lessonGroup && lessonGroup.title !== 'Lessons' ? <p className="learning-muted">Subtopic: {lessonGroup.title}</p> : null}
         <LessonSteps stage={step} conceptRoute={conceptRoute} exampleRoute={exampleRoute} practiceRoute={practiceRoute} />
@@ -169,9 +200,9 @@ export function StudentLearningTopicRoute() {
             {step === 'concept' && studioLesson ? <Suspense fallback={<p role="status">Preparing your interactive maths studio…</p>}><WholeNumbersStudio skillCode={lesson.skillCode} discovery={discovery} lessonRoute={conceptRoute} practiceRoute={practiceRoute} /></Suspense> : step === 'concept' ? <>
               {presentation?.learnerSummary ? <p className="learning-lesson-objective">{presentation.learnerSummary}</p> : lesson.content.learningObjective ? <p className="learning-lesson-objective">{lesson.content.learningObjective}</p> : null}
               {presentation?.hook ? <aside className="learning-lesson-hook"><h3>{presentation.hook.title}</h3><p>{presentation.hook.body}</p></aside> : null}
-              {presentation?.idea ? <><h3 className="learning-idea-heading">{presentation.idea.title}</h3><p className="learning-lesson-copy">{presentation.idea.body}</p><ConceptSteps items={presentation.conceptSteps} />{lesson.skillCode === 'G9-NUM-REAL-IRRATIONAL' ? <NumberFamiliesExplorer /> : <NumberSetHierarchy items={presentation.numberHierarchy} />}</> : <p className="learning-lesson-copy">{formatLearnerMath(lesson.content.explanation)}</p>}
+              {presentation?.idea ? <><h3 className="learning-idea-heading">{presentation.idea.title}</h3><p className="learning-lesson-copy"><MathText value={presentation.idea.body} /></p><ConceptSteps items={presentation.conceptSteps} />{lesson.skillCode === 'G9-NUM-REAL-IRRATIONAL' ? <NumberFamiliesExplorer /> : <NumberSetHierarchy items={presentation.numberHierarchy} />}</> : <p className="learning-lesson-copy"><MathText value={lesson.content.explanation} /></p>}
             </> : <>
-              {presentation?.examples?.length ? <WorkedExamples activeIndex={activeExampleIndex} exampleRoute={exampleRoute} examples={presentation.examples} skillCode={lesson.skillCode} /> : <div className="learning-worked-example">{exampleSteps.length ? <ol aria-label="Worked example reasoning">{exampleSteps.map((exampleStep, index) => <li key={index}>{formatLearnerMath(exampleStep)}</li>)}</ol> : <p>{formatLearnerMath(lesson.content.workedExample)}</p>}</div>}
+              {presentation?.examples?.length ? <WorkedExamples activeIndex={activeExampleIndex} exampleRoute={exampleRoute} examples={presentation.examples} skillCode={lesson.skillCode} /> : <div className="learning-worked-example">{exampleSteps.length ? <ol aria-label="Worked example reasoning">{exampleSteps.map((exampleStep, index) => <li key={index}><MathText value={exampleStep} /></li>)}</ol> : <p><MathText value={lesson.content.workedExample} /></p>}</div>}
               {lesson.content.commonMisconception ? <aside className="learning-useful-check"><h3>A useful check</h3><p>{lesson.content.commonMisconception}</p></aside> : null}
             </>}
           </section>
@@ -201,15 +232,28 @@ export function StudentLearningTopicRoute() {
   }
 
   return <PageShell title={map.topicName} subtitle={subtitle} section="student">
-    <div className="learning-overview">
+    <div className="learning-overview studio-topic">
       <Link className="learning-text-link" to={learningHomeRoute}><ArrowLeft size={16} aria-hidden="true" /> All learning topics</Link>
+      <div className="studio-topic-lead">
       <section className="learning-topic-intro" aria-labelledby="topic-overview-heading">
-        <div><h2 id="topic-overview-heading">Topic progress</h2>{topicDescription ? <p className="learning-description">{topicDescription}</p> : null}<p className="learning-topic-completion"><strong>{completedSkills} / {map.skills.length}</strong> skills completed</p><progress max={map.skills.length} value={completedSkills} aria-label={`${completedSkills} of ${map.skills.length} skills completed`} /><p className="learning-muted learning-topic-evidence">Practice helps you build each skill. <strong>Assessments confirm mastery.</strong>{journeyTopic.status === 'mastered' ? ' This topic has been mastered.' : ''}</p></div>
+        <div>
+          <h2 id="topic-overview-heading">Topic progress</h2>
+          {topicDescription && <p className="learning-description">{topicDescription}</p>}
+          {map.skills.length > 0 && <>
+            <p className="learning-topic-completion"><strong>{completedSkills} / {map.skills.length}</strong> {completionLabel}</p>
+            <progress max={map.skills.length} value={completedSkills} aria-label={`${completedSkills} of ${map.skills.length} ${completionLabel}`} />
+          </>}
+          <p className="learning-muted learning-topic-evidence">Practice helps you build each skill. <strong>Assessments confirm mastery.</strong>{journeyTopic.status === 'mastered' ? ' This topic has been mastered.' : ''}</p>
+        </div>
         <button className="learning-secondary" type="button" disabled={setContext.isPending || selectedTopic} onClick={() => setContext.mutate({ topicCode })}>{setContext.isPending ? 'Saving focus...' : selectedTopic ? 'This is my current topic' : 'Make this my current topic'}</button>
         {setContext.isError ? <p className="learning-error" role="alert">Your current topic could not be saved. Please try again.</p> : null}
       </section>
       {recommended ? <section className="learning-topic-next" aria-label="Recommended next action"><p className="learning-eyebrow">Up next</p><h2>{recommended.title}</h2><p className="learning-muted">{recommended.description}</p><Link className="learning-primary" to={recommended.route}>{recommended.action === 'resume_assessment' ? 'Resume assessment' : recommended.action === 'start_baseline' ? 'Start your baseline' : recommended.action === 'start_endline' ? 'Start your endline' : recommended.action === 'start_mastery_challenge' ? 'Open mastery challenge' : 'Continue lesson'}<ArrowRight size={16} aria-hidden="true" /></Link></section>
         : nextSkill && nextPresentation ? <section className="learning-topic-next" aria-label="Next lesson"><p className="learning-eyebrow">{completedSkills === map.skills.length ? 'Revisit a lesson' : 'Up next'}</p><h2>{nextPresentation.title}</h2><p className="learning-muted">{nextPresentation.description}</p><Link className="learning-primary" to={`${topicRoute}?${new URLSearchParams({ lesson: nextSkill.skillCode })}`}>{completedSkills === map.skills.length ? 'Review lesson' : 'Continue lesson'}<ArrowRight size={16} aria-hidden="true" /></Link></section> : null}
+      </div>
+      {pathwayEnabled && WholeNumbersPathwayMap && pathwaySkills.length > 0 ? <Suspense fallback={<div role="status">Loading roadmap…</div>}>
+        <WholeNumbersPathwayMap topicRoute={topicRoute} availableSkillCodes={pathwaySkills} />
+      </Suspense> : null}
       <TopicLearningMap map={map} journey={journey} topic={journeyTopic} />
       {!topic.skills.length ? <div className="learning-empty"><h2>Learning content is being reviewed</h2><p className="learning-muted learning-notice">Lessons and practice will appear when approved content is published.</p></div> : null}
     </div>

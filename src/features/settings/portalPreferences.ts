@@ -17,7 +17,7 @@ export function readPreferences(profileId?: string): PortalPreferences {
     if (!saved) return defaultPreferences;
     const parsed = JSON.parse(saved) as Partial<PortalPreferences>;
     const theme = parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system' ? parsed.theme : 'system';
-    return { assignmentReminders: parsed.assignmentReminders ?? true, theme };
+    return { assignmentReminders: typeof parsed.assignmentReminders === 'boolean' ? parsed.assignmentReminders : defaultPreferences.assignmentReminders, theme };
   } catch {
     return defaultPreferences;
   }
@@ -38,7 +38,10 @@ export function PortalThemeRestorer() {
     const preference = readPreferences(auth.profile?.id).theme;
     applyTheme(preference);
     const media = window.matchMedia('(prefers-color-scheme: dark)');
-    const onChange = () => { if (preference === 'system') applyTheme('system'); };
+    const onChange = () => {
+      // Settings can change the saved mode while the same profile stays signed in.
+      if (readPreferences(auth.profile?.id).theme === 'system') applyTheme('system');
+    };
     media.addEventListener('change', onChange);
     return () => media.removeEventListener('change', onChange);
   }, [auth.profile?.id]);
