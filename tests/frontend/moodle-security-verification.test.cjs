@@ -30,14 +30,16 @@ test('React client source never embeds Moodle credentials, tokens, internal host
   }
 });
 
-test('all client Moodle sandbox hooks enforce dev + explicit flag + loopback origin + zero cache retention', () => {
+test('all client Moodle hooks enforce explicit opt-in flags, strict origins, and zero cache retention', () => {
   for (const relativePath of [
     ['src', 'features', 'learning', 'useGrade9StudyNotes.ts'],
     ['src', 'features', 'students', 'moodleGradebook.ts'],
   ]) {
     const source = read(...relativePath);
+    assert.match(source, /import\.meta\.env\.VITE_MOODLE_LIVE_ENABLED === 'true'/);
+    assert.match(source, /\/\^https:\\\/\\\/\[\^\/\]\+\/i\.test\(supabaseUrl \?\? ''\)/);
     assert.match(source, /import\.meta\.env\.DEV && import\.meta\.env\.VITE_MOODLE_ATP_SANDBOX === 'true'/);
-    assert.match(source, /\^http:\\\/\\\/\(\?:127\\\.0\\\.0\\\.1\|localhost\)\(\?:\\d\+\)\?\\\/\?\$/m.source ? /127\\\.0\\\.0\\\.1\|localhost/ : /127/);
+    assert.match(source, /127\\\.0\\\.0\\\.1\|localhost/);
     assert.match(source, /retry:\s*false/);
     assert.match(source, /gcTime:\s*0/);
     assert.match(source, /staleTime:\s*0/);
@@ -45,20 +47,35 @@ test('all client Moodle sandbox hooks enforce dev + explicit flag + loopback ori
   }
 });
 
-test('Moodle Edge Function stays outside production deploy directory and enforces fail-closed security invariants', () => {
-  // Never placed under supabase/functions where deploy-production.yml deploys live functions
-  assert.equal(fs.existsSync(path.join(root, 'supabase', 'functions', 'moodle-courses')), false);
+test('production and sandbox Moodle Edge Functions enforce fail-closed JWT, HTTPS, and least-privilege invariants', () => {
+  // Production Edge Function is registered with gateway JWT verification and deployed via CI
+  const configToml = read('supabase', 'config.toml');
+  assert.match(configToml, /\[functions\.moodle-courses\][\s\S]*?verify_jwt\s*=\s*true/);
 
-  const adapter = read('tests', 'integration', 'moodle', 'supabase', 'functions', 'moodle-courses', 'courses.mts');
-  assert.match(adapter, /'cache-control': 'no-store'/);
-  assert.match(adapter, /redirect: 'error'/);
-  assert.match(adapter, /AbortSignal\.timeout\(8000\)/);
-  assert.match(adapter, /const before = await caller\(fetchLocal, authorization\)/);
-  assert.match(adapter, /const after = await caller\(fetchLocal, authorization\)/);
-  assert.match(adapter, /site\.downloadfiles === 0 && site\.uploadfiles === 0/);
-  assert.match(adapter, /userRow\.userid === expectedUserId/);
-  assert.match(adapter, /if \(!mapping\.marksReleased && !mapping\.feedbackReleased\) continue/);
-  assert.doesNotMatch(adapter, /SERVICE_ROLE|service_role/i, 'adapter must use caller JWT + RLS only, never service role');
+  const edgePolicy = read('scripts', 'verify-edge-function-policy.cjs');
+  assert.match(edgePolicy, /'moodle-courses'/);
+
+  const deployProd = read('.github', 'workflows', 'deploy-production.yml');
+  assert.match(deployProd, /\bmoodle-courses\b/);
+
+  const prodHandler = read('supabase', 'functions', 'moodle-courses', 'handler.ts');
+  assert.match(prodHandler, /'cache-control': 'no-store'/);
+  assert.match(prodHandler, /redirect: 'error'/);
+  assert.match(prodHandler, /AbortSignal\.timeout\(8000\)/);
+  assert.match(prodHandler, /normalizeHttpsMoodleBaseUrl/);
+  assert.match(prodHandler, /const before = await verifyCaller\(/);
+  assert.match(prodHandler, /const after = await verifyCaller\(/);
+  assert.match(prodHandler, /site\.downloadfiles === 0[\s\S]{0,60}site\.uploadfiles === 0/);
+  assert.match(prodHandler, /userRow\.userid === expectedUserId/);
+  assert.match(prodHandler, /if \(!mapping\.marksReleased && !mapping\.feedbackReleased\) continue/);
+
+  // Local Docker sandbox adapter remains intact and strictly caller-JWT-only
+  const sandboxAdapter = read('tests', 'integration', 'moodle', 'supabase', 'functions', 'moodle-courses', 'courses.mts');
+  assert.match(sandboxAdapter, /'cache-control': 'no-store'/);
+  assert.match(sandboxAdapter, /redirect: 'error'/);
+  assert.match(sandboxAdapter, /const before = await caller\(fetchLocal, authorization\)/);
+  assert.match(sandboxAdapter, /const after = await caller\(fetchLocal, authorization\)/);
+  assert.doesNotMatch(sandboxAdapter, /SERVICE_ROLE|service_role/i, 'sandbox adapter must use caller JWT + RLS only, never service role');
 });
 
 test('Moodle sandbox fixture enforces least-privilege prohibitions, disabled completion and clean revocation', () => {
@@ -79,9 +96,10 @@ test('Moodle sandbox fixture enforces least-privilege prohibitions, disabled com
   assert.match(php, /set_config\('enablewebservices', 0\)/);
 });
 
-test('environment defaults and built production JS exclude Moodle sandbox calls and draft overrides', () => {
+test('environment defaults and built production JS exclude Moodle calls and credentials when disabled', () => {
   const envExample = read('.env.example');
   assert.match(envExample, /VITE_WHOLE_NUMBERS_PATHWAY=false/);
+  assert.match(envExample, /VITE_MOODLE_LIVE_ENABLED=false/);
   assert.doesNotMatch(envExample, /VITE_MOODLE_ATP_SANDBOX=true/);
 
   const distDir = path.join(root, 'react-app-dist');
@@ -92,6 +110,6 @@ test('environment defaults and built production JS exclude Moodle sandbox calls 
     const content = fs.readFileSync(file, 'utf8');
     const name = path.basename(file);
     assert.doesNotMatch(content, /moodle-courses|wstoken|MOODLE_FIXTURE|http:\/\/moodle/,
-      `Production bundle ${name} must not contain Moodle sandbox endpoints or credentials`);
+      `Default production bundle ${name} must not contain Moodle endpoints or credentials`);
   }
 });

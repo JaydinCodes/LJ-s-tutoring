@@ -1,0 +1,103 @@
+# Production Moodle 5.3 LTS stack for Project Odysseus.
+#
+# Security boundaries:
+# - PostgreSQL stays strictly on the internal Docker network (never published to the host).
+# - Caddy terminates public TLS (automatic Let's Encrypt) for https://${MOODLE_DOMAIN}.
+# - Moodle runs behind Caddy on port 80 inside the private bridge network only.
+# - Moodle REST web services remain restricted to the 4 read-only functions configured by
+#   ops/moodle/provision-service.php.
+# - Populate required secrets in an untracked server-only `.env` file alongside this file;
+#   never commit credentials into Git.
+
+services:
+  caddy:
+    image: caddy:2.9-alpine
+    restart: unless-stopped
+    depends_on:
+      moodle:
+        condition: service_healthy
+    environment:
+      MOODLE_DOMAIN: ${MOODLE_DOMAIN:?Set MOODLE_DOMAIN in server .env}
+      CADDY_ADMIN_EMAIL: ${CADDY_ADMIN_EMAIL:?Set CADDY_ADMIN_EMAIL in server .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - moodle-public
+      - moodle-internal
+
+  moodle:
+    image: moodlehq/moodle-php-apache:8.3
+    restart: unless-stopped
+    depends_on:
+      moodledb:
+        condition: service_healthy
+    environment:
+      MOODLE_WWWROOT: https://${MOODLE_DOMAIN:?Set MOODLE_DOMAIN in server .env}
+      MOODLE_DB_HOST: moodledb
+      MOODLE_DB_NAME: ${MOODLE_DB_NAME:-moodle}
+      MOODLE_DB_USER: ${MOODLE_DB_USER:-moodle}
+      MOODLE_DB_PASSWORD: ${MOODLE_DB_PASSWORD:?Set MOODLE_DB_PASSWORD in server .env}
+    volumes:
+      - moodle-code:/var/www/html
+      - moodle-data:/var/www/moodledata
+      - ./provision-service.php:/opt/odysseus/provision-service.php:ro
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@file_get_contents(\"http://127.0.0.1/login/index.php\") === false ? 1 : 0);'"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - moodle-internal
+
+  moodle-cron:
+    image: moodlehq/moodle-php-apache:8.3
+    restart: unless-stopped
+    depends_on:
+      moodle:
+        condition: service_healthy
+    entrypoint:
+      - /bin/sh
+      - -c
+      - "while true; do php /var/www/html/admin/cli/cron.php >/dev/null 2>&1 || true; sleep 60; done"
+    volumes:
+      - moodle-code:/var/www/html:ro
+      - moodle-data:/var/www/moodledata
+    networks:
+      - moodle-internal
+
+  moodledb:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${MOODLE_DB_NAME:-moodle}
+      POSTGRES_USER: ${MOODLE_DB_USER:-moodle}
+      POSTGRES_PASSWORD: ${MOODLE_DB_PASSWORD:?Set MOODLE_DB_PASSWORD in server .env}
+    volumes:
+      - moodle-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - moodle-internal
+
+networks:
+  moodle-public:
+    driver: bridge
+  moodle-internal:
+    driver: bridge
+    internal: true
+
+volumes:
+  caddy-data:
+  caddy-config:
+  moodle-code:
+  moodle-data:
+  moodle-db:

@@ -83,6 +83,11 @@ enabled = true
 verify_jwt = true
 entrypoint = "./functions/materialize-learning-retention/index.ts"
 
+[functions.moodle-courses]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/moodle-courses/index.ts"
+
 [functions.admin-finance]
 enabled = true
 verify_jwt = true
