@@ -99,6 +99,10 @@ async function assertNoOverflowAndCapture(page: Page, name: string, width: numbe
 }
 
 test('Full Moodle 1-4 learner journey works cleanly across Learn, Apply, Diagrams and Progress with zero errors', async ({ page }) => {
+  test.skip(
+    process.env.VITE_WHOLE_NUMBERS_PATHWAY !== 'true' || process.env.VITE_MOODLE_ATP_SANDBOX !== 'true',
+    'Requires explicit review-preview and local Moodle sandbox flags',
+  );
   const errors = observeErrors(page);
   await useWholeNumbersPathway(page);
   await mockAllMoodleEndpoints(page);

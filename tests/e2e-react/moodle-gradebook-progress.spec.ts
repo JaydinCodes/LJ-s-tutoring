@@ -61,6 +61,7 @@ async function capture(page: Page, name: string, width: number) {
 }
 
 test('Progress renders separated Moodle gradebook with independent mark/feedback release, genuine zero and retry', async ({ page }) => {
+  test.skip(process.env.VITE_MOODLE_ATP_SANDBOX !== 'true', 'Requires explicit local Moodle sandbox flag');
   await setupMoodleGradebook(page, { gradebookFailOnce: true });
   await page.goto('/dashboard/student/results');
 

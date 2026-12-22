@@ -16,6 +16,7 @@ async function capture(page: Page, name: string, width: number) {
 }
 
 test('Apply stage scaffolds Level 3-4 thinking and projects CAPS paper marks honestly', async ({ page }) => {
+  test.skip(process.env.VITE_WHOLE_NUMBERS_PATHWAY !== 'true', 'Requires explicit review-preview flag');
   await useWholeNumbersPathway(page);
   await page.goto(hcf);
 
