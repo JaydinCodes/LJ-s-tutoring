@@ -12,6 +12,7 @@ import {
   type StudentResultTopic,
 } from './studentResultsRepository';
 import { useStudentResultsQuery } from './studentQueries';
+import { projectReleasedCognitivePaperBand, useMoodleGradebook } from './moodleGradebook';
 import { StudentProgressRoute } from './StudentProgressRoute';
 
 const recordPath = '/dashboard/student/results';
@@ -90,7 +91,10 @@ function ReleasedMarks() {
   const weakestTopic = getWeakestTopic(items);
   if (loading) return <SkeletonCard />;
   if (error) return <ErrorState title="Results unavailable" description={error} onRetry={() => void reload()} />;
-  if (!data || !latest) return <MarkTrend items={[]} />;
+  if (!data || !latest) return <>
+    <MarkTrend items={[]} />
+    <MoodleGradebookSection />
+  </>;
   return (
     <>
       {refetching && <p role="status">Refreshing results…</p>}
@@ -100,7 +104,44 @@ function ReleasedMarks() {
       <WeakTopicInsight topic={weakestTopic} />
       <MarkTrend items={items} />
       <ClassAnalyticsSummary data={data.classAnalytics} />
+      <MoodleGradebookSection />
     </>
+  );
+}
+
+function MoodleGradebookSection() {
+  const gradebook = useMoodleGradebook();
+  if (!gradebook) return null;
+  return (
+    <section className="record-section" aria-labelledby="moodle-gradebook-title">
+      <h2 id="moodle-gradebook-title">Moodle gradebook &amp; feedback</h2>
+      <p className="record-note">
+        Read-only preview from your linked Moodle course. Official portal averages, school records and skill mastery remain authoritative on Supabase.
+      </p>
+      {gradebook.state === 'loading' && <p role="status">Loading Moodle gradebook…</p>}
+      {gradebook.state === 'error' && (
+        <p role="alert">
+          Moodle gradebook is unavailable.{' '}
+          <button type="button" className="record-link" onClick={() => void gradebook.retry()}>Try again</button>
+        </p>
+      )}
+      {gradebook.state === 'ready' && gradebook.entries.length === 0 && (
+        <p className="record-note" role="status">No released Moodle gradebook items yet.</p>
+      )}
+      {gradebook.state === 'ready' && gradebook.entries.map(entry => (
+        <article className="record-row" key={`${entry.classId}-${entry.itemId}`}>
+          <span>
+            <strong>{entry.title}</strong>
+            <small>{entry.feedbackReleased && entry.feedback ? entry.feedback : 'No written feedback released yet.'}</small>
+          </span>
+          <span>
+            {entry.marksReleased && entry.percentage != null
+              ? `${formatPercent(entry.percentage)} (${formatMark(entry.marksObtained)} / ${formatMark(entry.marksAvailable)})`
+              : 'Mark withheld'}
+          </span>
+        </article>
+      ))}
+    </section>
   );
 }
 
@@ -281,14 +322,24 @@ function ResultDetail({ result }: { result: StudentResultItem }) {
 
 function CognitiveBreakdown({ levels }: { levels: StudentResultCognitiveLevel[] }) {
   if (!levels.length) return <p>Older results may not include CAPS cognitive-level marks.</p>;
-  return cognitiveLevelOrder.map(level => {
-    const score = levels.find(item => item.level === level)?.score ?? null;
-    const weak = score != null && score < 50;
-    return <div key={level} className="py-2">
-      <p>{level} · {formatPercent(score)} {weak && '· Practise this level'}</p>
-      {score != null && <AnimatedProgressBar value={score} />}
-    </div>;
-  });
+  const projection = projectReleasedCognitivePaperBand(levels);
+  return <>
+    {cognitiveLevelOrder.map(level => {
+      const score = levels.find(item => item.level === level)?.score ?? null;
+      const weak = score != null && score < 50;
+      return <div key={level} className="py-2">
+        <p>{level} · {formatPercent(score)} {weak && '· Practise this level'}</p>
+        {score != null && <AnimatedProgressBar value={score} />}
+      </div>;
+    })}
+    {projection && (
+      <div className="record-section" aria-label="Projected CAPS exam paper band">
+        <p><strong>Projected CAPS paper band: {projection.projectedLow}%–{projection.projectedHigh}%</strong></p>
+        <p className="record-note">{projection.summary}</p>
+        <p className="record-note">Weighted by CAPS exam shares (25% Knowledge, 45% Routine, 20% Complex, 10% Problem Solving). Official marks remain authoritative.</p>
+      </div>
+    )}
+  </>;
 }
 
 function PracticeRecommendation({ levels, fallbackSteps }: { levels: StudentResultCognitiveLevel[]; fallbackSteps: string[] }) {

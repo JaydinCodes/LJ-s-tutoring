@@ -27,6 +27,7 @@ export function link(portal, site) {
     ...portal.classes[key], courseId,
     readings: key === 'alfa' ? site.readings : [],
     levelGuides: key === 'alfa' ? (site.levelGuides ?? []) : [],
+    gradeItems: key === 'alfa' ? (site.gradeItems ?? []) : [],
   }));
   return { site: 'http://moodle', learners, classes };
 }
@@ -49,11 +50,13 @@ export async function verify(env, portal, links, password) {
   let count = 0;
   function expect(label, code, status, payload, args = {}) {
     const result = client(env, { label, password, ...args });
-    const field = args.body?.view === 'question-levels'
-      ? 'levelGuides'
-      : args.body?.outline
-        ? 'notes'
-        : 'courses';
+    const field = args.body?.view === 'gradebook'
+      ? 'gradebook'
+      : args.body?.view === 'question-levels'
+        ? 'levelGuides'
+        : args.body?.outline
+          ? 'notes'
+          : 'courses';
     const expected = { code, cache: 'no-store', data: { status, ...(payload ? { [field]: payload } : {}) } };
     // A failed comparison must not print unexpected remote fields.
     try {
@@ -109,6 +112,26 @@ export async function verify(env, portal, links, password) {
   expect('peer', 200, 'ready', [], levelRequest);
   expect('tutor', 403, 'unavailable', undefined, levelRequest);
   process.stdout.write(approvedGuides.length + ' reviewed Level 1–4 guides matched the Moodle response' + '\n');
+
+  const gradebookRequest = { body: { view: 'gradebook' } };
+  const alfaGrades = client(env, { label: 'alfa', password, ...gradebookRequest });
+  assert.equal(alfaGrades.code, 200);
+  assert.equal(alfaGrades.data?.status, 'ready');
+  assert.equal(alfaGrades.data?.gradebook?.length, 3);
+  const zeroRow = alfaGrades.data.gradebook.find(row => row.title === 'Integers sign check');
+  assert.equal(zeroRow?.marksObtained, 0);
+  assert.equal(zeroRow?.percentage, 0);
+  assert.equal(zeroRow?.feedback, null);
+  const feedbackOnlyRow = alfaGrades.data.gradebook.find(row => row.title === 'Patterns investigation note');
+  assert.equal(feedbackOnlyRow?.marksObtained, null);
+  assert.equal(feedbackOnlyRow?.marksReleased, false);
+  assert.ok(feedbackOnlyRow?.feedbackReleased && feedbackOnlyRow?.feedback);
+  assert.ok(!alfaGrades.data.gradebook.some(row => row.title.includes('draft') || row.title.includes('Hidden') || row.title.includes('Unmapped')));
+  expect('bravo', 200, 'ready', [], gradebookRequest);
+  expect('peer', 200, 'ready', [], gradebookRequest);
+  expect('tutor', 403, 'unavailable', undefined, gradebookRequest);
+  expect('alfa', 400, 'invalid_request', undefined, { body: { view: 'gradebook', userid: 1 } });
+  process.stdout.write('Moodle 4 gradebook release and redaction checks passed' + '\n');
 
   const swapped = structuredClone(links);
   const [first, second] = swapped.learners;

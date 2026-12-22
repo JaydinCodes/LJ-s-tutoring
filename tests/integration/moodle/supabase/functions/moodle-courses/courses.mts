@@ -3,6 +3,7 @@ const moodle = 'http://moodle';
 const siteInfo = 'core_webservice_get_site_info';
 const enrolments = 'core_enrol_get_users_courses';
 const contents = 'core_course_get_contents';
+const gradeItemsFn = 'gradereport_user_get_grade_items';
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const validId = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
@@ -16,14 +17,40 @@ type Note = { subtopic: string; text: string };
 type Reading = Note & { section: number; module: number };
 type LevelGuide = { topicCode: string; subtopic: string; level: 1 | 2 | 3 | 4; prompt: string };
 type LevelGuideMapping = LevelGuide & { section: number; module: number };
+type GradebookEntry = {
+  classId: string;
+  itemId: number;
+  title: string;
+  marksObtained: number | null;
+  marksAvailable: number | null;
+  percentage: number | null;
+  marksReleased: boolean;
+  feedback: string | null;
+  feedbackReleased: boolean;
+};
+type GradeItemMapping = {
+  itemId: number;
+  title: string;
+  marksReleased: boolean;
+  feedbackReleased: boolean;
+  reviewedFeedback: string;
+};
 type CourseResponse =
   | { status: 'ready'; courses: CourseSummary[] }
   | { status: 'ready'; notes: Note[] }
   | { status: 'ready'; levelGuides: LevelGuide[] }
+  | { status: 'ready'; gradebook: GradebookEntry[] }
   | { status: Failure };
 type Caller = { student: string; org: string; classes: string[] };
 type Learner = { org: string; student: string; userId: number; token: string };
-type Link = { org: string; classId: string; courseId: number; readings: Reading[]; levelGuides: LevelGuideMapping[] };
+type Link = {
+  org: string;
+  classId: string;
+  courseId: number;
+  readings: Reading[];
+  levelGuides: LevelGuideMapping[];
+  gradeItems: GradeItemMapping[];
+};
 type Links = { learners: Learner[]; classes: Link[] };
 type Transport = (url: string, options: RequestInit) => Promise<Response>;
 const statuses = { ready: 200, invalid_request: 400, unauthenticated: 401, unavailable: 403, retry_later: 503 };
@@ -76,6 +103,30 @@ function validateLevelGuides(raw: unknown): LevelGuideMapping[] {
   return mappings;
 }
 
+function validateGradeItems(raw: unknown): GradeItemMapping[] {
+  if (raw === undefined) return [];
+  check(Array.isArray(raw) && raw.length <= 100);
+  const mappings: GradeItemMapping[] = [];
+  for (const item of raw) {
+    check(record(item) && validId(item.itemId)
+      && typeof item.title === 'string' && item.title.trim() && item.title.length <= 200
+      && !/[<>\p{Cc}]/u.test(item.title)
+      && typeof item.marksReleased === 'boolean'
+      && typeof item.feedbackReleased === 'boolean'
+      && typeof item.reviewedFeedback === 'string' && item.reviewedFeedback.length <= 500
+      && !/[<>\p{Cc}]/u.test(item.reviewedFeedback));
+    check(!mappings.some(m => m.itemId === item.itemId));
+    mappings.push({
+      itemId: item.itemId,
+      title: item.title.trim(),
+      marksReleased: item.marksReleased,
+      feedbackReleased: item.feedbackReleased,
+      reviewedFeedback: item.reviewedFeedback,
+    });
+  }
+  return mappings;
+}
+
 function validateLinks(raw: unknown): Links {
   check(record(raw) && raw.site === moodle && Array.isArray(raw.learners) && Array.isArray(raw.classes));
   const learners: Learner[] = [];
@@ -93,6 +144,7 @@ function validateLinks(raw: unknown): Links {
       org: row.org, classId: row.classId, courseId: row.courseId,
       readings: validateReadings(row.readings),
       levelGuides: validateLevelGuides(row.levelGuides),
+      gradeItems: validateGradeItems(row.gradeItems),
     });
   }
   return { learners, classes };
@@ -203,8 +255,70 @@ function projectLevelGuides(raw: unknown, mappings: LevelGuideMapping[]): LevelG
   return guides;
 }
 
+function projectGradebook(
+  raw: unknown,
+  classId: string,
+  mappings: GradeItemMapping[],
+  expectedUserId: number,
+): GradebookEntry[] {
+  check(record(raw) && !raw.exception && Array.isArray(raw.usergrades));
+  check(raw.usergrades.length <= 1);
+  if (raw.usergrades.length === 0) return [];
+  const userRow = raw.usergrades[0];
+  check(record(userRow) && userRow.userid === expectedUserId && Array.isArray(userRow.gradeitems));
+
+  const seen = new Set<number>();
+  const entries: GradebookEntry[] = [];
+  for (const item of userRow.gradeitems) {
+    check(record(item) && validId(item.id) && !seen.has(item.id));
+    seen.add(item.id);
+    if (item.gradehiddenbydate === true || item.hidden === 1 || item.hidden === true) continue;
+    const mapping = mappings.find(m => m.itemId === item.id);
+    if (!mapping) continue;
+    // Separate portal release gates: omit items where neither mark nor feedback is released.
+    if (!mapping.marksReleased && !mapping.feedbackReleased) continue;
+
+    let marksObtained: number | null = null;
+    let marksAvailable: number | null = null;
+    let percentage: number | null = null;
+    if (mapping.marksReleased) {
+      if (item.graderaw !== null && item.graderaw !== undefined) {
+        check(typeof item.graderaw === 'number' && Number.isFinite(item.graderaw) && item.graderaw >= 0);
+        check(typeof item.grademax === 'number' && Number.isFinite(item.grademax) && item.grademax > 0);
+        check(item.graderaw <= item.grademax);
+        marksObtained = item.graderaw;
+        marksAvailable = item.grademax;
+        percentage = Math.round((item.graderaw / item.grademax) * 1000) / 10;
+      }
+    }
+
+    let feedback: string | null = null;
+    if (mapping.feedbackReleased && mapping.reviewedFeedback.trim()) {
+      const rawFeedback = typeof item.feedback === 'string' ? item.feedback.trim() : '';
+      const plain = rawFeedback.replace(/^<div class="no-overflow">([\s\S]*)<\/div>$/, '$1').trim();
+      // Never pass through unreviewed Moodle HTML or tampered feedback.
+      check(plain === mapping.reviewedFeedback);
+      feedback = mapping.reviewedFeedback;
+    }
+
+    if (marksObtained === null && feedback === null) continue;
+    entries.push({
+      classId,
+      itemId: mapping.itemId,
+      title: mapping.title,
+      marksObtained,
+      marksAvailable,
+      percentage,
+      marksReleased: mapping.marksReleased && marksObtained !== null,
+      feedback,
+      feedbackReleased: mapping.feedbackReleased && feedback !== null,
+    });
+  }
+  return entries;
+}
+
 function moodleReader(fetchLocal: Transport, learner: Learner) {
-  return async (name: typeof siteInfo | typeof enrolments | typeof contents, courseId?: number) => {
+  return async (name: typeof siteInfo | typeof enrolments | typeof contents | typeof gradeItemsFn, courseId?: number) => {
     const body = new URLSearchParams({
       wstoken: learner.token, wsfunction: name, moodlewsrestformat: 'json',
     });
@@ -217,6 +331,11 @@ function moodleReader(fetchLocal: Transport, learner: Learner) {
       body.set('courseid', String(courseId));
       body.set('options[0][name]', 'excludecontents');
       body.set('options[0][value]', '1');
+    }
+    if (name === gradeItemsFn) {
+      check(validId(courseId));
+      body.set('courseid', String(courseId));
+      body.set('userid', String(learner.userId));
     }
     const response = await fetchLocal(moodle + '/webservice/rest/server.php', { method: 'POST', body });
     check(response.ok);
@@ -231,7 +350,8 @@ async function readCourses(read: ReturnType<typeof moodleReader>, learner: Learn
   check(typeof site.release === 'string' && /^5\.3\.2\b/.test(site.release)
     && site.downloadfiles === 0 && site.uploadfiles === 0 && Array.isArray(site.functions));
   const names = site.functions.map(entry => record(entry) && entry.name);
-  check(names.length === 3 && names.includes(siteInfo) && names.includes(enrolments) && names.includes(contents));
+  const allowedBase = names.includes(siteInfo) && names.includes(enrolments) && names.includes(contents);
+  check(allowedBase && (names.length === 3 || (names.length === 4 && names.includes(gradeItemsFn))));
 
   const rows = await read(enrolments);
   check(Array.isArray(rows));
@@ -259,7 +379,8 @@ async function resolve(request: Request, links: Links, send: Transport): Promise
   const keys = Object.keys(body);
   const wantsNotes = body.outline === 'grade9-maths-2026' && keys.length === 1;
   const wantsLevelGuides = body.outline === 'grade9-maths-2026' && body.view === 'question-levels' && keys.length === 2;
-  check(keys.length === 0 || wantsNotes || wantsLevelGuides, 'invalid_request');
+  const wantsGradebook = body.view === 'gradebook' && keys.length === 1;
+  check(keys.length === 0 || wantsNotes || wantsLevelGuides || wantsGradebook, 'invalid_request');
 
   const signal = AbortSignal.timeout(8000);
   const fetchLocal: Transport = (url, options) => send(url, { ...options, redirect: 'error', signal });
@@ -272,11 +393,26 @@ async function resolve(request: Request, links: Links, send: Transport): Promise
     return link;
   });
   if (!allowed.length) {
+    if (wantsGradebook) return { status: 'ready', gradebook: [] };
     if (wantsLevelGuides) return { status: 'ready', levelGuides: [] };
     return wantsNotes ? { status: 'ready', notes: [] } : { status: 'ready', courses: [] };
   }
   const read = moodleReader(fetchLocal, learner);
   const courses = await readCourses(read, learner, allowed);
+  if (wantsGradebook) {
+    const gradeSources = allowed.filter(link => link.gradeItems.length && courses.some(c => c.classId === link.classId));
+    const entries: GradebookEntry[] = [];
+    for (const source of gradeSources) {
+      const raw = await read(gradeItemsFn, source.courseId);
+      entries.push(...projectGradebook(raw, source.classId, source.gradeItems, learner.userId));
+    }
+    const after = await caller(fetchLocal, authorization);
+    check(after.student === before.student && after.org === before.org, 'unavailable');
+    return {
+      status: 'ready',
+      gradebook: entries.filter(entry => after.classes.includes(entry.classId)),
+    };
+  }
   if (wantsLevelGuides) {
     const sources = allowed.filter(link => link.levelGuides.length && courses.some(c => c.classId === link.classId));
     check(sources.length <= 1, 'unavailable');

@@ -5,6 +5,7 @@ require_once($CFG->dirroot . '/webservice/lib.php');
 require_once($CFG->dirroot . '/user/lib.php');
 require_once($CFG->dirroot . '/course/lib.php');
 require_once($CFG->dirroot . '/course/modlib.php');
+require_once($CFG->libdir . '/gradelib.php');
 
 if ($CFG->wwwroot !== 'http://moodle' || $CFG->dbhost !== 'moodledb' || !getenv('FIXTURE_MOODLE_ADMIN')) {
     throw new RuntimeException('Expected isolated Moodle only');
@@ -49,7 +50,7 @@ $serviceid = $webservice->add_external_service((object)[
     'restrictedusers' => 1, 'downloadfiles' => 0, 'uploadfiles' => 0,
 ]);
 $service = $DB->get_record('external_services', ['id' => $serviceid], '*', MUST_EXIST);
-foreach (['core_webservice_get_site_info', 'core_enrol_get_users_courses', 'core_course_get_contents'] as $name) {
+foreach (['core_webservice_get_site_info', 'core_enrol_get_users_courses', 'core_course_get_contents', 'gradereport_user_get_grade_items'] as $name) {
     $webservice->add_external_function_to_service($name, $serviceid);
 }
 $role = create_role('Sandbox REST access', 'sandboxrest', 'For the isolated course proof');
@@ -79,6 +80,7 @@ foreach (['alfa', 'bravo', 'peer'] as $key) {
 $classes = [];
 $readings = [];
 $levelGuides = [];
+$gradeItems = [];
 foreach (['alfa', 'bravo', 'hidden', 'extra', 'unmapped'] as $key) {
     $course = create_course((object)[
         'category' => 1, 'shortname' => 'sandbox-' . $key, 'visible' => (int)($key !== 'hidden'),
@@ -125,6 +127,45 @@ foreach (['alfa', 'bravo', 'hidden', 'extra', 'unmapped'] as $key) {
                 'prompt' => $guide['prompt'],
             ];
         }
+        $grades = json_decode(file_get_contents(__DIR__ . '/gradebook.json'), true, 512, JSON_THROW_ON_ERROR);
+        $grades[] = [
+            'key' => 'hidden-item', 'title' => 'Hidden grade item',
+            'marksObtained' => 19, 'marksAvailable' => 20,
+            'marksReleased' => true, 'feedbackReleased' => true, 'feedback' => 'Hidden', 'hidden' => true,
+        ];
+        $grades[] = [
+            'key' => 'unmapped-item', 'title' => 'Unmapped grade item',
+            'marksObtained' => 17, 'marksAvailable' => 20,
+            'marksReleased' => true, 'feedbackReleased' => true, 'feedback' => 'Unmapped', 'unmapped' => true,
+        ];
+        foreach ($grades as $entry) {
+            $gradeitem = new grade_item([
+                'courseid' => $course->id,
+                'itemtype' => 'manual',
+                'itemname' => $entry['title'],
+                'gradetype' => GRADE_TYPE_VALUE,
+                'grademax' => (float)$entry['marksAvailable'],
+                'grademin' => 0,
+                'hidden' => !empty($entry['hidden']) ? 1 : 0,
+            ], false);
+            $gradeitem->insert('sandbox');
+            $gradeitem->update_final_grade(
+                $learners['alfa']['userId'],
+                (float)$entry['marksObtained'],
+                'sandbox',
+                $entry['feedback'],
+                FORMAT_PLAIN,
+            );
+            if (empty($entry['unmapped'])) {
+                $gradeItems[] = [
+                    'itemId' => (int)$gradeitem->id,
+                    'title' => $entry['title'],
+                    'marksReleased' => (bool)$entry['marksReleased'],
+                    'feedbackReleased' => (bool)$entry['feedbackReleased'],
+                    'reviewedFeedback' => $entry['feedback'],
+                ];
+            }
+        }
     }
     $coursecontext = context_course::instance($course->id);
     if (has_capability('moodle/course:viewparticipants', $coursecontext, $learners[$owner]['userId']) ||
@@ -136,4 +177,4 @@ foreach (['alfa', 'bravo', 'hidden', 'extra', 'unmapped'] as $key) {
         $classes[$key] = (int)$course->id;
     }
 }
-echo json_encode(compact('learners', 'classes', 'readings', 'levelGuides'), JSON_THROW_ON_ERROR);
+echo json_encode(compact('learners', 'classes', 'readings', 'levelGuides', 'gradeItems'), JSON_THROW_ON_ERROR);

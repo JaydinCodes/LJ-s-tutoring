@@ -7,7 +7,12 @@ const org = id(1);
 const learner = { org, student: id(2), userId: 17, token: 'z'.repeat(32) };
 const classes = [4, 3, 5].map(courseId => ({ org, courseId, classId: id(courseId) }));
 const config = { site: 'http://moodle', learners: [learner], classes };
-const functions = ['core_webservice_get_site_info', 'core_enrol_get_users_courses', 'core_course_get_contents'];
+const functions = [
+  'core_webservice_get_site_info',
+  'core_enrol_get_users_courses',
+  'core_course_get_contents',
+  'gradereport_user_get_grade_items',
+];
 const site = {
   siteurl: config.site, userid: 17, release: '5.3.2 (Build: 20261207)',
   downloadfiles: 0, uploadfiles: 0, functions: functions.map(name => ({ name })),
@@ -30,6 +35,7 @@ function scenario(overrides = {}) {
       if (overrides.error) {throw overrides.error;}
       if (overrides.status) {return new Response(null, { status: overrides.status });}
       if (options.body.get('wsfunction') === functions[2]) {return Response.json(overrides.contents ?? []);}
+      if (options.body.get('wsfunction') === functions[3]) {return Response.json(overrides.gradebook ?? { usergrades: [] });}
       return Response.json(options.body.get('wsfunction') === functions[0] ? overrides.site ?? site : overrides.courses ?? courses);
     }
     if (url.endsWith('/user')) {
@@ -220,4 +226,75 @@ test('question-levels ignores hidden modules, fails closed on tampered HTML or i
     ...config,
     classes: [{ ...classes[0], levelGuides: [{ ...levelMapping, level: 5 }] }],
   }));
+});
+
+const gradeMappings = [
+  { itemId: 101, title: 'Whole Numbers assignment', marksReleased: true, feedbackReleased: true, reviewedFeedback: 'Clear prime factor trees.' },
+  { itemId: 102, title: 'Integers sign check', marksReleased: true, feedbackReleased: false, reviewedFeedback: 'Private tutor note' },
+  { itemId: 103, title: 'Exponents draft', marksReleased: false, feedbackReleased: false, reviewedFeedback: 'Draft note' },
+  { itemId: 104, title: 'Patterns feedback only', marksReleased: false, feedbackReleased: true, reviewedFeedback: 'Check step 4.' },
+];
+const gradeBody = JSON.stringify({ view: 'gradebook' });
+const gradePayload = {
+  usergrades: [{
+    userid: learner.userId,
+    gradeitems: [
+      { id: 101, graderaw: 18, grademax: 20, feedback: '<div class="no-overflow">Clear prime factor trees.</div>', hidden: 0 },
+      { id: 102, graderaw: 0, grademax: 10, feedback: 'Private tutor note', hidden: 0 },
+      { id: 103, graderaw: 15, grademax: 20, feedback: 'Draft note', hidden: 0 },
+      { id: 104, graderaw: 14, grademax: 20, feedback: 'Check step 4.', hidden: 0 },
+      { id: 105, graderaw: 19, grademax: 20, feedback: 'Hidden', hidden: 1 },
+      { id: 106, graderaw: 17, grademax: 20, feedback: 'Unmapped', hidden: 0 },
+    ],
+  }],
+};
+const gradeConfig = { ...config, classes: [{ ...classes[0], gradeItems: gradeMappings }, ...classes.slice(1)] };
+const gradeScenario = (overrides = {}) => scenario({ config: gradeConfig, gradebook: gradePayload, ...overrides });
+
+test('gradebook view enforces independent mark/feedback release, genuine zero, and redacts hidden/unreleased items', async () => {
+  const { run, calls } = gradeScenario();
+  assert.deepEqual(await run('{"view":"gradebook","userid":17}'), [400, { status: 'invalid_request' }]);
+  assert.equal(calls.length, 0);
+  const [status, payload] = await run(gradeBody);
+  assert.equal(status, 200);
+  assert.equal(payload.status, 'ready');
+  assert.deepEqual(payload.gradebook, [
+    {
+      classId: id(4), itemId: 101, title: 'Whole Numbers assignment',
+      marksObtained: 18, marksAvailable: 20, percentage: 90, marksReleased: true,
+      feedback: 'Clear prime factor trees.', feedbackReleased: true,
+    },
+    {
+      classId: id(4), itemId: 102, title: 'Integers sign check',
+      marksObtained: 0, marksAvailable: 10, percentage: 0, marksReleased: true,
+      feedback: null, feedbackReleased: false,
+    },
+    {
+      classId: id(4), itemId: 104, title: 'Patterns feedback only',
+      marksObtained: null, marksAvailable: null, percentage: null, marksReleased: false,
+      feedback: 'Check step 4.', feedbackReleased: true,
+    },
+  ]);
+  assert.doesNotMatch(JSON.stringify(payload), /Private tutor note|Draft note|Hidden|Unmapped/);
+});
+
+test('gradebook fails closed on cross-user rows, tampered feedback HTML, out-of-range scores, and revocation', async () => {
+  const crossUser = { usergrades: [{ ...gradePayload.usergrades[0], userid: 999 }] };
+  assert.deepEqual(await gradeScenario({ gradebook: crossUser }).run(gradeBody), [503, { status: 'retry_later' }]);
+  const tamperedFeedback = {
+    usergrades: [{
+      userid: learner.userId,
+      gradeitems: [{ id: 101, graderaw: 18, grademax: 20, feedback: '<script>xss()</script>', hidden: 0 }],
+    }],
+  };
+  assert.deepEqual(await gradeScenario({ gradebook: tamperedFeedback }).run(gradeBody), [503, { status: 'retry_later' }]);
+  const invalidScore = {
+    usergrades: [{
+      userid: learner.userId,
+      gradeitems: [{ id: 101, graderaw: 25, grademax: 20, feedback: 'Clear prime factor trees.', hidden: 0 }],
+    }],
+  };
+  assert.deepEqual(await gradeScenario({ gradebook: invalidScore }).run(gradeBody), [503, { status: 'retry_later' }]);
+  assert.deepEqual(await gradeScenario({ revoked: true }).run(gradeBody), [200, { status: 'ready', gradebook: [] }]);
+  assert.deepEqual(await gradeScenario({ changed: true }).run(gradeBody), [403, { status: 'unavailable' }]);
 });
