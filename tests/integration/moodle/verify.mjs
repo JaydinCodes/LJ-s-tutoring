@@ -24,7 +24,9 @@ export function link(portal, site) {
     ...portal.students[key], ...principal,
   }));
   const classes = Object.entries(site.classes).map(([key, courseId]) => ({
-    ...portal.classes[key], courseId, readings: key === 'alfa' ? site.readings : [],
+    ...portal.classes[key], courseId,
+    readings: key === 'alfa' ? site.readings : [],
+    levelGuides: key === 'alfa' ? (site.levelGuides ?? []) : [],
   }));
   return { site: 'http://moodle', learners, classes };
 }
@@ -45,14 +47,19 @@ export async function startEdge(env, links) {
 
 export async function verify(env, portal, links, password) {
   let count = 0;
-  function expect(label, code, status, courses, args = {}) {
+  function expect(label, code, status, payload, args = {}) {
     const result = client(env, { label, password, ...args });
-    const expected = { code, cache: 'no-store', data: { status, ...(courses && (args.body?.outline ? { notes: courses } : { courses })) } };
+    const field = args.body?.view === 'question-levels'
+      ? 'levelGuides'
+      : args.body?.outline
+        ? 'notes'
+        : 'courses';
+    const expected = { code, cache: 'no-store', data: { status, ...(payload ? { [field]: payload } : {}) } };
     // A failed comparison must not print unexpected remote fields.
     try {
       assert.deepEqual(result, expected);
     } catch {
-      throw new Error('Unexpected response in case ' + (count + 1) + ' (' + label + '), HTTP ' + result.code + ', note count ' + result.data?.notes?.length);
+      throw new Error('Unexpected response in case ' + (count + 1) + ' (' + label + '), HTTP ' + result.code + ', count ' + result.data?.[field]?.length);
     }
     count++;
     return result.data;
@@ -94,6 +101,14 @@ export async function verify(env, portal, links, password) {
   expect('tutor', 403, 'unavailable', undefined, request);
   expect('alfa', 400, 'invalid_request', undefined, { body: { ...request.body, courseid: 1 } });
   process.stdout.write(notes.length + ' reviewed ATP notes matched the Moodle response' + '\n');
+
+  const levelRequest = { body: { outline: 'grade9-maths-2026', view: 'question-levels' } };
+  const approvedGuides = JSON.parse(readFileSync(new URL('./moodle/level-guides.json', import.meta.url), 'utf8'));
+  expect('alfa', 200, 'ready', approvedGuides, levelRequest);
+  expect('bravo', 200, 'ready', [], levelRequest);
+  expect('peer', 200, 'ready', [], levelRequest);
+  expect('tutor', 403, 'unavailable', undefined, levelRequest);
+  process.stdout.write(approvedGuides.length + ' reviewed Level 1–4 guides matched the Moodle response' + '\n');
 
   const swapped = structuredClone(links);
   const [first, second] = swapped.learners;

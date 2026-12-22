@@ -78,6 +78,7 @@ foreach (['alfa', 'bravo', 'peer'] as $key) {
 }
 $classes = [];
 $readings = [];
+$levelGuides = [];
 foreach (['alfa', 'bravo', 'hidden', 'extra', 'unmapped'] as $key) {
     $course = create_course((object)[
         'category' => 1, 'shortname' => 'sandbox-' . $key, 'visible' => (int)($key !== 'hidden'),
@@ -107,6 +108,23 @@ foreach (['alfa', 'bravo', 'hidden', 'extra', 'unmapped'] as $key) {
                     'subtopic' => $subtopic, 'text' => $text];
             }
         }
+        $guides = json_decode(file_get_contents(__DIR__ . '/level-guides.json'), true, 512, JSON_THROW_ON_ERROR);
+        foreach ($guides as $index => $guide) {
+            $activity = add_moduleinfo((object)[
+                'module' => $moduleid, 'modulename' => 'label',
+                'name' => $guide['subtopic'] . '-l' . $guide['level'],
+                'section' => 0, 'visible' => 1,
+                'intro' => $guide['prompt'], 'introformat' => FORMAT_HTML, 'completion' => COMPLETION_DISABLED,
+            ], $course);
+            $levelGuides[] = [
+                'section' => (int)$sectionid,
+                'module' => (int)$activity->coursemodule,
+                'topicCode' => $guide['topicCode'],
+                'subtopic' => $guide['subtopic'],
+                'level' => (int)$guide['level'],
+                'prompt' => $guide['prompt'],
+            ];
+        }
     }
     $coursecontext = context_course::instance($course->id);
     if (has_capability('moodle/course:viewparticipants', $coursecontext, $learners[$owner]['userId']) ||
@@ -118,4 +136,4 @@ foreach (['alfa', 'bravo', 'hidden', 'extra', 'unmapped'] as $key) {
         $classes[$key] = (int)$course->id;
     }
 }
-echo json_encode(compact('learners', 'classes', 'readings'), JSON_THROW_ON_ERROR);
+echo json_encode(compact('learners', 'classes', 'readings', 'levelGuides'), JSON_THROW_ON_ERROR);

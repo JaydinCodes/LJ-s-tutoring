@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, BookOpen, ChevronDown } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MathEquation, MathText } from './LearnerMath';
 import { HcfApply, HcfDiscovery, HcfFactorTrees, HcfPractice } from './HcfSnackPacks';
@@ -7,6 +7,10 @@ import { wholeNumbersPathwayPractice, type PracticeQuestion } from './wholeNumbe
 import { highestCommonFactor, lowestCommonMultiple, primeFactors, primeFactorNotation } from './wholeNumbersStudioMath';
 import { WHOLE_NUMBERS_SECTIONS, selectWholeNumbersSection, type PathwayExample, type PathwaySection } from './wholeNumbersPathwayContent';
 import pathwayStyles from './whole-numbers-pathway.css?inline';
+
+const ApplyLevelScaffold = lazy(() =>
+  import('./CognitiveLevelGuide').then(module => ({ default: module.ApplyLevelScaffold })),
+);
 
 const stages = [
   { value: 'discover', label: 'Discover' },
@@ -235,16 +239,21 @@ export function WholeNumbersPathwayLesson({ skillCode, sectionId, topicRoute, av
           : afterStage('guided', 'Try guided practice')}
       </> : null}
       {stage.value === 'guided' ? <>
+        <p className="learning-muted"><strong>CAPS Level 1–2 focus:</strong> Knowledge and routine procedures (70% of a typical paper).</p>
         {isHcf && <HcfPractice answer={answer} onChange={setAnswer} />}
         <PracticeCard question={tasks.guided} hint={tasks.guided.hint} />
         {afterStage('independent', 'Try independent practice')}
       </> : null}
       {stage.value === 'independent' ? <>
+        <p className="learning-muted"><strong>CAPS Level 2–3 bridge:</strong> Build reliable routine accuracy before stepping into complex problems.</p>
         <p>Work these out in your exercise book before checking your reasoning.{isHcf && ' List the shared prime factors and explain why no larger number divides every total.'}</p>
         <ol className="wn-practice-list">{tasks.independent.map((question) => <li key={question.prompt}><PracticeCard question={question} /></li>)}</ol>
         {afterStage('application', 'Try the application problem')}
       </> : null}
       {stage.value === 'application' ? <>
+        <Suspense fallback={<p role="status" className="learning-muted">Loading Level 3–4 thinking guide…</p>}>
+          <ApplyLevelScaffold topicCode="WHOLE-NUMBERS" />
+        </Suspense>
         {isHcf && <HcfApply explanation={explanation} onChange={setExplanation} />}
         <PracticeCard question={tasks.application} />
         {recordedPractice && applicationLeadsToPractice

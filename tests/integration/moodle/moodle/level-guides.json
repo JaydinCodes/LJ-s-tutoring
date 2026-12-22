@@ -1,0 +1,56 @@
+[
+  {
+    "topicCode": "WHOLE-NUMBERS",
+    "subtopic": "t1-hcf-lcm",
+    "level": 1,
+    "prompt": "Level 1 Moodle check: Recall whether 6 is a factor or a multiple of 24, and list the prime factors of 18."
+  },
+  {
+    "topicCode": "WHOLE-NUMBERS",
+    "subtopic": "t1-hcf-lcm",
+    "level": 2,
+    "prompt": "Level 2 Moodle check: Write 36 and 48 as products of prime factors and calculate their HCF step by step."
+  },
+  {
+    "topicCode": "WHOLE-NUMBERS",
+    "subtopic": "t1-hcf-lcm",
+    "level": 3,
+    "prompt": "Level 3 Moodle check: Pack 45 apples and 75 pears into the greatest number of identical bags with nothing left over, and state what goes into each bag."
+  },
+  {
+    "topicCode": "WHOLE-NUMBERS",
+    "subtopic": "t1-hcf-lcm",
+    "level": 4,
+    "prompt": "Level 4 Moodle check: A learner says 9 identical packs can share 36 naartjies and 54 juice boxes, so 9 must be the HCF. Test the claim and explain why 18 beats 9."
+  },
+  {
+    "topicCode": "NUMERIC-GEOMETRIC-PATTERNS",
+    "subtopic": "t1-pattern-rules",
+    "level": 3,
+    "prompt": "Level 3 Moodle check: A tile pattern follows T(n) = 3n + 1. Find which step uses 37 tiles and explain what the +1 represents on the diagram."
+  },
+  {
+    "topicCode": "FUNCTIONS-RELATIONSHIPS",
+    "subtopic": "t1-inputs",
+    "level": 3,
+    "prompt": "Level 3 Moodle check: A machine multiplies by 2 then adds 3. Work backwards from output 21 to find the input and check your rule against two pairs."
+  },
+  {
+    "topicCode": "GEOMETRY-OF-STRAIGHT-LINES",
+    "subtopic": "t2-parallel-lines",
+    "level": 3,
+    "prompt": "Level 3 Moodle check: Parallel lines AB and CD are cut by transversal EF. If co-interior angles are (2x + 10) and (3x + 20) degrees, solve for x with reasons."
+  },
+  {
+    "topicCode": "SURFACE-AREA-AND-VOLUME",
+    "subtopic": "t4-volume",
+    "level": 3,
+    "prompt": "Level 3 Moodle check: A 5 cm by 3 cm by 2 cm rectangular prism is unfolded into its 6-face net. Verify its 62 sq cm surface area and 30 mL capacity."
+  },
+  {
+    "topicCode": "TRANSFORMATION-GEOMETRY",
+    "subtopic": "t4-reflections",
+    "level": 4,
+    "prompt": "Level 4 Moodle check: Enlarge triangle ABC from the origin by scale factor 2 and justify why the image area becomes 4 times the original area."
+  }
+]

@@ -489,6 +489,18 @@ export const grade9YearPlan: readonly Grade9Topic[] = [
   },
 ];
 
+export const GRADE9_DIAGRAM_TOPICS: ReadonlySet<string> = new Set([
+  'NUMERIC-GEOMETRIC-PATTERNS',
+  'FUNCTIONS-RELATIONSHIPS',
+  'LINEAR-GRAPHS',
+  'GEOMETRY-OF-STRAIGHT-LINES',
+  'GEOMETRY-OF-2D-SHAPES',
+  'AREA-AND-PERIMETER',
+  'GEOMETRY-OF-3D-OBJECTS',
+  'SURFACE-AREA-AND-VOLUME',
+  'TRANSFORMATION-GEOMETRY',
+]);
+
 export function groupTopicSkills<Skill extends { skillCode: string }>(topicCode: string, skills: readonly Skill[]): Array<{ title: string; goal?: string; skills: Skill[] }> {
   // The portal has a single Algebraic Expressions route covering two ATP blocks.
   const definitions = grade9YearPlan.filter(topic => topic.topicCode === topicCode).flatMap(topic => topic.subtopics);

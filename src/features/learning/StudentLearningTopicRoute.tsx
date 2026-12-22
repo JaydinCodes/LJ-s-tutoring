@@ -4,12 +4,13 @@ import { type CSSProperties, lazy, Suspense, useEffect, useRef, useState } from 
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 
 import { EmptyState, ErrorState, PageShell } from '../../components/dashboard/DashboardDesignSystem';
-import { groupTopicSkills, workedExampleSteps } from './grade9LearningSubtopics';
+import { GRADE9_DIAGRAM_TOPICS, grade9YearPlan, groupTopicSkills, workedExampleSteps } from './grade9LearningSubtopics';
 import { LessonSteps, TopicLearningMap } from './LearningMap';
 import { isGrade9Term1TopicCode } from './studentLearningRepository';
 import { NumberFamiliesExplorer, WorkedExampleVisual } from './NumberFamiliesVisuals';
 import { learnerSkillPresentation, learnerTopicDescription, lessonPresentation, type ConceptStep, type WorkedExample } from './studentLearningPresentation';
 import { useApprovedLearningVideos, useGrade9LearningTopic, useGrade9Term1LearningJourney, useGrade9Term1TopicLearningMap, useSetGrade9Term1LearningContextMutation } from './studentLearningQueries';
+import { useGrade9MoodleLevelGuides } from './useGrade9StudyNotes';
 import { wholeNumbersPreviewEnabled } from './wholeNumbersPreview';
 import './student-learning.css';
 
@@ -17,6 +18,7 @@ import './student-learning.css';
 // Keeping them in their own async module also keeps their stylesheet out of
 // the base learning CSS bundle used by other lessons and assessments.
 const WholeNumbersStudio = lazy(() => import('./WholeNumbersStudio').then((module) => ({ default: module.WholeNumbersStudio })));
+const CognitiveLevelGuide = lazy(() => import('./CognitiveLevelGuide').then((module) => ({ default: module.CognitiveLevelGuide })));
 const WholeNumbersPathwayMap = wholeNumbersPreviewEnabled
   ? lazy(() => import('./WholeNumbersPathway').then((module) => ({ default: module.WholeNumbersPathwayMap }))) : null;
 const WholeNumbersPathwayLesson = wholeNumbersPreviewEnabled
@@ -83,6 +85,8 @@ export function StudentLearningTopicRoute() {
   const topicQuery = useGrade9LearningTopic(topicCode);
   const mapQuery = useGrade9Term1TopicLearningMap(topicCode);
   const videosQuery = useApprovedLearningVideos();
+  const moodleGuides = useGrade9MoodleLevelGuides();
+  const [thinkingGuideOpen, setThinkingGuideOpen] = useState(false);
   const topicTerm = mapQuery.data?.term ?? topicQuery.data?.term ?? (isGrade9Term1TopicCode(topicCode) ? 1 : 2);
   const journeyQuery = useGrade9Term1LearningJourney(topicTerm);
   const setContext = useSetGrade9Term1LearningContextMutation();
@@ -255,6 +259,33 @@ export function StudentLearningTopicRoute() {
         <WholeNumbersPathwayMap topicRoute={topicRoute} availableSkillCodes={pathwaySkills} />
       </Suspense> : null}
       <TopicLearningMap map={map} journey={journey} topic={journeyTopic} />
+      {grade9YearPlan.some((item) => item.topicCode === topicCode) ? (
+        <section className="learning-lesson-resources" aria-label="Level 1 to 4 thinking guide">
+          <button
+            type="button"
+            className="flex min-h-[48px] w-full items-center gap-2 text-left font-semibold"
+            aria-expanded={thinkingGuideOpen}
+            onClick={() => setThinkingGuideOpen((open) => !open)}
+          >
+            <span>Level 1–4 thinking guide{GRADE9_DIAGRAM_TOPICS.has(topicCode) ? ' & diagram' : ''}</span>
+            <ChevronDown size={16} className="ml-auto" aria-hidden="true" />
+          </button>
+          {thinkingGuideOpen ? (
+            <div className="pt-2">
+              <Suspense fallback={<p role="status" className="learning-muted">Loading Level 1–4 thinking guide…</p>}>
+                <CognitiveLevelGuide
+                  topicCode={topicCode}
+                  moodleState={moodleGuides
+                    ? moodleGuides.state === 'error'
+                      ? { state: 'error', retry: () => void moodleGuides.retry() }
+                      : moodleGuides
+                    : null}
+                />
+              </Suspense>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
       {!topic.skills.length ? <div className="learning-empty"><h2>Learning content is being reviewed</h2><p className="learning-muted learning-notice">Lessons and practice will appear when approved content is published.</p></div> : null}
     </div>
   </PageShell>;

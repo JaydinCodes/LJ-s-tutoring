@@ -187,3 +187,37 @@ test('unexpected HTML, edits, duplicates and API errors fail closed', async () =
   const ambiguous = { ...config, classes: classes.map(row => ({ ...row, readings: [mapping] })) };
   assert.deepEqual(await outline({ config: ambiguous }).run(body), [403, { status: 'unavailable' }]);
 });
+
+const levelGuide = {
+  topicCode: 'WHOLE-NUMBERS',
+  subtopic: 't1-hcf-lcm',
+  level: 3,
+  prompt: 'Level 3 Moodle check: Pack 45 apples and 75 pears into identical bags.',
+};
+const levelMapping = { ...levelGuide, section: 12, module: 59 };
+const levelBody = JSON.stringify({ outline: 'grade9-maths-2026', view: 'question-levels' });
+const levelItem = { ...visible, id: 59, visibleoncoursepage: 1, description: levelGuide.prompt, modname: 'label' };
+const levelSection = { ...visible, id: 12, modules: [levelItem] };
+const levelMapped = { ...config, classes: [{ ...classes[0], levelGuides: [levelMapping] }, ...classes.slice(1)] };
+const levelScenario = (overrides = {}) => scenario({ config: levelMapped, contents: [levelSection], ...overrides });
+
+test('question-levels view returns only verified Moodle level guides and rejects extra or invalid parameters', async () => {
+  const { run, calls } = levelScenario();
+  assert.deepEqual(await run('{"outline":"grade9-maths-2026","view":"other"}'), [400, { status: 'invalid_request' }]);
+  assert.deepEqual(await run('{"outline":"grade9-maths-2026","view":"question-levels","courseid":4}'), [400, { status: 'invalid_request' }]);
+  assert.equal(calls.length, 0);
+  assert.deepEqual(await run(levelBody), [200, { status: 'ready', levelGuides: [levelGuide] }]);
+});
+
+test('question-levels ignores hidden modules, fails closed on tampered HTML or invalid levels, and honours revocation', async () => {
+  const hiddenContents = [{ ...levelSection, modules: [{ ...levelItem, visible: 0 }] }];
+  assert.deepEqual(await levelScenario({ contents: hiddenContents }).run(levelBody), [200, { status: 'ready', levelGuides: [] }]);
+  const tampered = [{ ...levelSection, modules: [{ ...levelItem, description: '<b>Tampered</b>' }] }];
+  assert.deepEqual(await levelScenario({ contents: tampered }).run(levelBody), [503, { status: 'retry_later' }]);
+  assert.deepEqual(await levelScenario({ revoked: true }).run(levelBody), [200, { status: 'ready', levelGuides: [] }]);
+  assert.deepEqual(await levelScenario({ changed: true }).run(levelBody), [403, { status: 'unavailable' }]);
+  assert.throws(() => courseHandler({
+    ...config,
+    classes: [{ ...classes[0], levelGuides: [{ ...levelMapping, level: 5 }] }],
+  }));
+});

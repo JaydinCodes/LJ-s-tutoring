@@ -14,10 +14,16 @@ type CourseSummary = { classId: string; title: string };
 type Failure = 'invalid_request' | 'unauthenticated' | 'unavailable' | 'retry_later';
 type Note = { subtopic: string; text: string };
 type Reading = Note & { section: number; module: number };
-type CourseResponse = { status: 'ready'; courses: CourseSummary[] } | { status: 'ready'; notes: Note[] } | { status: Failure };
+type LevelGuide = { topicCode: string; subtopic: string; level: 1 | 2 | 3 | 4; prompt: string };
+type LevelGuideMapping = LevelGuide & { section: number; module: number };
+type CourseResponse =
+  | { status: 'ready'; courses: CourseSummary[] }
+  | { status: 'ready'; notes: Note[] }
+  | { status: 'ready'; levelGuides: LevelGuide[] }
+  | { status: Failure };
 type Caller = { student: string; org: string; classes: string[] };
 type Learner = { org: string; student: string; userId: number; token: string };
-type Link = { org: string; classId: string; courseId: number; readings: Reading[] };
+type Link = { org: string; classId: string; courseId: number; readings: Reading[]; levelGuides: LevelGuideMapping[] };
 type Links = { learners: Learner[]; classes: Link[] };
 type Transport = (url: string, options: RequestInit) => Promise<Response>;
 const statuses = { ready: 200, invalid_request: 400, unauthenticated: 401, unavailable: 403, retry_later: 503 };
@@ -49,6 +55,27 @@ function validateReadings(raw: unknown): Reading[] {
   return mappings;
 }
 
+function validateLevelGuides(raw: unknown): LevelGuideMapping[] {
+  if (raw === undefined) return [];
+  check(Array.isArray(raw) && raw.length <= 100);
+  const mappings: LevelGuideMapping[] = [];
+  for (const item of raw) {
+    check(record(item) && validId(item.section) && validId(item.module)
+      && typeof item.topicCode === 'string' && /^[A-Z0-9-]{2,48}$/.test(item.topicCode)
+      && typeof item.subtopic === 'string' && /^[a-z][a-z0-9-]{1,59}$/.test(item.subtopic)
+      && (item.level === 1 || item.level === 2 || item.level === 3 || item.level === 4)
+      && typeof item.prompt === 'string' && item.prompt.trim() && item.prompt.length <= 500
+      && !/[<>\p{Cc}]/u.test(item.prompt));
+    check(!mappings.some(m => m.module === item.module
+      || (m.topicCode === item.topicCode && m.subtopic === item.subtopic && m.level === item.level)));
+    mappings.push({
+      module: item.module, section: item.section, topicCode: item.topicCode,
+      subtopic: item.subtopic, level: item.level, prompt: item.prompt,
+    });
+  }
+  return mappings;
+}
+
 function validateLinks(raw: unknown): Links {
   check(record(raw) && raw.site === moodle && Array.isArray(raw.learners) && Array.isArray(raw.classes));
   const learners: Learner[] = [];
@@ -62,7 +89,11 @@ function validateLinks(raw: unknown): Links {
   for (const row of raw.classes) {
     check(record(row) && validUuid(row.org) && validUuid(row.classId) && validId(row.courseId), 'unavailable');
     check(!classes.some(l => l.classId === row.classId || l.courseId === row.courseId), 'unavailable');
-    classes.push({ org: row.org, classId: row.classId, courseId: row.courseId, readings: validateReadings(row.readings) });
+    classes.push({
+      org: row.org, classId: row.classId, courseId: row.courseId,
+      readings: validateReadings(row.readings),
+      levelGuides: validateLevelGuides(row.levelGuides),
+    });
   }
   return { learners, classes };
 }
@@ -147,6 +178,31 @@ function projectNotes(raw: unknown, readings: Reading[]): Note[] {
   return notes;
 }
 
+function projectLevelGuides(raw: unknown, mappings: LevelGuideMapping[]): LevelGuide[] {
+  check(Array.isArray(raw));
+  const guides: LevelGuide[] = [];
+  const seen = new Set<number>();
+  for (const section of raw) {
+    check(record(section) && validId(section.id));
+    if (section.visible !== 1 || section.uservisible !== true) continue;
+    check(Array.isArray(section.modules));
+    for (const item of section.modules) {
+      check(record(item) && validId(item.id) && !seen.has(item.id));
+      seen.add(item.id);
+      if (item.modname !== 'label' || item.visible !== 1 || item.uservisible !== true
+        || item.visibleoncoursepage !== 1 || item.availabilityinfo) continue;
+      const mapping = mappings.find(m => m.section === section.id && m.module === item.id);
+      if (!mapping) continue;
+      check(item.description === mapping.prompt || item.description === '<div class="no-overflow">' + mapping.prompt + '</div>');
+      guides.push({
+        topicCode: mapping.topicCode, subtopic: mapping.subtopic,
+        level: mapping.level, prompt: mapping.prompt,
+      });
+    }
+  }
+  return guides;
+}
+
 function moodleReader(fetchLocal: Transport, learner: Learner) {
   return async (name: typeof siteInfo | typeof enrolments | typeof contents, courseId?: number) => {
     const body = new URLSearchParams({
@@ -200,8 +256,10 @@ async function resolve(request: Request, links: Links, send: Transport): Promise
   check(authorization && /^Bearer [\w-]+\.[\w-]+\.[\w-]+$/i.test(authorization), 'unauthenticated');
   const body: unknown = await json(new Response(request.body), 128).catch(() => null);
   check(record(body), 'invalid_request');
-  const wantsNotes = body.outline === 'grade9-maths-2026';
-  check(Object.keys(body).length === (wantsNotes ? 1 : 0), 'invalid_request');
+  const keys = Object.keys(body);
+  const wantsNotes = body.outline === 'grade9-maths-2026' && keys.length === 1;
+  const wantsLevelGuides = body.outline === 'grade9-maths-2026' && body.view === 'question-levels' && keys.length === 2;
+  check(keys.length === 0 || wantsNotes || wantsLevelGuides, 'invalid_request');
 
   const signal = AbortSignal.timeout(8000);
   const fetchLocal: Transport = (url, options) => send(url, { ...options, redirect: 'error', signal });
@@ -213,9 +271,21 @@ async function resolve(request: Request, links: Links, send: Transport): Promise
     check(link, 'unavailable');
     return link;
   });
-  if (!allowed.length) return wantsNotes ? { status: 'ready', notes: [] } : { status: 'ready', courses: [] };
+  if (!allowed.length) {
+    if (wantsLevelGuides) return { status: 'ready', levelGuides: [] };
+    return wantsNotes ? { status: 'ready', notes: [] } : { status: 'ready', courses: [] };
+  }
   const read = moodleReader(fetchLocal, learner);
   const courses = await readCourses(read, learner, allowed);
+  if (wantsLevelGuides) {
+    const sources = allowed.filter(link => link.levelGuides.length && courses.some(c => c.classId === link.classId));
+    check(sources.length <= 1, 'unavailable');
+    const source = sources[0];
+    const levelGuides = source ? projectLevelGuides(await read(contents, source.courseId), source.levelGuides) : [];
+    const after = await caller(fetchLocal, authorization);
+    check(after.student === before.student && after.org === before.org, 'unavailable');
+    return { status: 'ready', levelGuides: source && after.classes.includes(source.classId) ? levelGuides : [] };
+  }
   const sources = allowed.filter(link => link.readings.length && courses.some(c => c.classId === link.classId));
   // One approved source per learner for this ATP. Never combine classes or choose by title.
   if (wantsNotes) check(sources.length <= 1, 'unavailable');

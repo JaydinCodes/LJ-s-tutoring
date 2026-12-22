@@ -1,17 +1,25 @@
 import { ArrowRight, BookOpen, ChevronDown } from 'lucide-react';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { grade9YearPlan, type Grade9Topic } from './grade9LearningSubtopics';
-import { useGrade9StudyNotes } from './useGrade9StudyNotes';
+import { GRADE9_DIAGRAM_TOPICS, grade9YearPlan, type Grade9Topic } from './grade9LearningSubtopics';
+import { useGrade9MoodleLevelGuides, useGrade9StudyNotes } from './useGrade9StudyNotes';
+
+const CognitiveLevelGuide = lazy(() =>
+  import('./CognitiveLevelGuide').then(module => ({ default: module.CognitiveLevelGuide })),
+);
 
 type PlanProps = { activeTerm: number; publishedCodes: readonly string[] };
 
-function TopicOutline({ topic, notes, published }: {
+function TopicOutline({ topic, notes, moodleGuides, published }: {
   topic: Grade9Topic;
   notes?: ReadonlyMap<string, string>;
+  moodleGuides: ReturnType<typeof useGrade9MoodleLevelGuides>;
   published: boolean;
 }) {
+  const [guideOpen, setGuideOpen] = useState(false);
+  const hasDiagram = GRADE9_DIAGRAM_TOPICS.has(topic.topicCode);
+
   return (
     <details className="year-topic border-b last:border-0">
       <summary className="flex min-h-[52px] cursor-pointer list-none items-center gap-1.5 py-3.5 text-left font-semibold md:gap-3">
@@ -33,6 +41,33 @@ function TopicOutline({ topic, notes, published }: {
           );
         })}
       </ol>
+      <div className="mb-3 rounded-xl border border-slate-200/80 px-3 py-1 dark:border-slate-700/80">
+        <button
+          type="button"
+          className="flex min-h-[44px] w-full cursor-pointer items-center gap-2 text-left text-sm font-semibold"
+          aria-expanded={guideOpen}
+          onClick={() => setGuideOpen(current => !current)}
+        >
+          <span>
+            Level 1–4 thinking guide{hasDiagram ? ' & diagram' : ''}
+          </span>
+          <ChevronDown aria-hidden="true" size={16} className="ml-auto" />
+        </button>
+        {guideOpen && (
+          <div className="pb-3 pt-1">
+            <Suspense fallback={<p role="status" className="learning-muted">Loading Level 1–4 guide…</p>}>
+              <CognitiveLevelGuide
+                topicCode={topic.topicCode}
+                moodleState={moodleGuides
+                  ? moodleGuides.state === 'error'
+                    ? { state: 'error', retry: () => void moodleGuides.retry() }
+                    : moodleGuides
+                  : null}
+              />
+            </Suspense>
+          </div>
+        )}
+      </div>
       {published && (
         <Link className="learning-text-link mb-2" to={'/dashboard/student/learning/topic/' + encodeURIComponent(topic.topicCode)}>
           Open {topic.title} <ArrowRight size={16} aria-hidden="true" />
@@ -45,6 +80,7 @@ function TopicOutline({ topic, notes, published }: {
 function YearOutline({ activeTerm, publishedCodes }: PlanProps) {
   const [term, setTerm] = useState(activeTerm);
   const examples = useGrade9StudyNotes();
+  const moodleGuides = useGrade9MoodleLevelGuides();
   const topics = grade9YearPlan.filter(topic => topic.term === term);
   return (
     <div id="year-outline">
@@ -70,6 +106,7 @@ function YearOutline({ activeTerm, publishedCodes }: PlanProps) {
             key={term + '-' + topic.topicCode}
             topic={topic}
             notes={examples?.state === 'ready' ? examples.notes : undefined}
+            moodleGuides={moodleGuides}
             published={term === activeTerm && publishedCodes.includes(topic.topicCode)}
           />
         ))}
