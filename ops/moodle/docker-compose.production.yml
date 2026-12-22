@@ -6,8 +6,8 @@
 # - Moodle runs behind Caddy on port 80 inside the private bridge network only.
 # - Moodle REST web services remain restricted to the 4 read-only functions configured by
 #   ops/moodle/provision-service.php.
-# - Populate required secrets in an untracked server-only `.env` file alongside this file;
-#   never commit credentials into Git.
+# - Store the database credential in an untracked mode-0600 file `./secrets/db_secret.txt`
+#   mounted via Docker secrets (never committed into Git).
 
 services:
   caddy:
@@ -41,7 +41,8 @@ services:
       MOODLE_DB_HOST: moodledb
       MOODLE_DB_NAME: ${MOODLE_DB_NAME:-moodle}
       MOODLE_DB_USER: ${MOODLE_DB_USER:-moodle}
-      MOODLE_DB_PASSWORD: ${MOODLE_DB_PASSWORD:?Set MOODLE_DB_PASSWORD in server .env}
+    secrets:
+      - moodle_db_secret
     volumes:
       - moodle-code:/var/www/html
       - moodle-data:/var/www/moodledata
@@ -77,7 +78,9 @@ services:
     environment:
       POSTGRES_DB: ${MOODLE_DB_NAME:-moodle}
       POSTGRES_USER: ${MOODLE_DB_USER:-moodle}
-      POSTGRES_PASSWORD: ${MOODLE_DB_PASSWORD:?Set MOODLE_DB_PASSWORD in server .env}
+      POSTGRES_PASSWORD_FILE: /run/secrets/moodle_db_secret
+    secrets:
+      - moodle_db_secret
     volumes:
       - moodle-db:/var/lib/postgresql/data
     healthcheck:
@@ -87,6 +90,10 @@ services:
       retries: 10
     networks:
       - moodle-internal
+
+secrets:
+  moodle_db_secret:
+    file: ./secrets/db_secret.txt
 
 networks:
   moodle-public:

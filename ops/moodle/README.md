@@ -14,14 +14,19 @@ This directory contains the production hosting configuration and hardened REST p
 1. Create a DigitalOcean Ubuntu 24.04 Droplet (2 vCPU / 4 GB RAM minimum, Cape Town/Frankfurt/London region nearest your Supabase region) with Docker Engine and Compose v2 installed.
 2. Open only ports `22` (SSH, key-only), `80` (ACME HTTP-01 redirect), and `443` (HTTPS) in the DigitalOcean Cloud Firewall. Do **not** expose PostgreSQL (`5432`).
 3. In Cloudflare DNS, add an `A` record for `moodle.projectodysseus.live` pointing to the Droplet IPv4 address (DNS-only initially while Caddy issues its Let's Encrypt certificate, or Full Strict TLS if proxied).
-4. Copy `ops/moodle/` onto the Droplet at `/srv/odysseus-moodle/` and create an untracked `/srv/odysseus-moodle/.env`:
+4. Copy `ops/moodle/` onto the Droplet at `/srv/odysseus-moodle/`, create an untracked `/srv/odysseus-moodle/.env`, and create a mode-`0600` database secret file `/srv/odysseus-moodle/secrets/db_secret.txt`:
 
 ```env
 MOODLE_DOMAIN=moodle.projectodysseus.live
 CADDY_ADMIN_EMAIL=ops@projectodysseus.live
 MOODLE_DB_NAME=moodle
 MOODLE_DB_USER=moodle
-MOODLE_DB_PASSWORD=<generate-32-char-random-password>
+```
+
+```bash
+mkdir -p /srv/odysseus-moodle/secrets
+openssl rand -base64 32 | tr -d '\n' > /srv/odysseus-moodle/secrets/db_secret.txt
+chmod 600 /srv/odysseus-moodle/secrets/db_secret.txt
 ```
 
 ## 2. Install Verified Moodle 5.3.2 LTS
