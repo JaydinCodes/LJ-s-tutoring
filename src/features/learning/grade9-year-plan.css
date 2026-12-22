@@ -1,0 +1,14 @@
+.year-plan svg { flex: none; color: var(--learning-accent); }
+.year-plan [aria-expanded="true"] svg:last-child, .year-topic[open] summary svg { transform: rotate(180deg); }
+.year-terms button { border-bottom: 3px solid var(--learning-line); color: var(--learning-muted); }
+.year-terms [aria-pressed="true"] { border-color: currentColor; color: var(--learning-accent); }
+.year-topic .year-example { margin-top: 10px; }
+.year-topic { border-color: var(--learning-line); }
+.year-topic summary::-webkit-details-marker { display: none; }
+.year-topic summary:hover, .year-topic[open] summary, .year-example strong { color: var(--learning-accent); }
+.year-topic ol { counter-reset: outline; }
+.year-topic li { grid-template-columns: 2.5ch minmax(0, 1fr); counter-increment: outline; }
+.year-topic li::before { content: counter(outline, decimal-leading-zero); color: var(--learning-accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (min-width: 768px) {
+  .year-topic li { grid-template-columns: 2.5ch minmax(10rem, 1fr) minmax(0, 2.6fr); }
+}

@@ -1,0 +1,38 @@
+[
+  {
+    "key": "whole-numbers-assignment",
+    "title": "Whole Numbers assignment",
+    "marksObtained": 18,
+    "marksAvailable": 20,
+    "marksReleased": true,
+    "feedbackReleased": true,
+    "feedback": "Clear prime factor trees and sound HCF justification."
+  },
+  {
+    "key": "integers-check",
+    "title": "Integers sign check",
+    "marksObtained": 0,
+    "marksAvailable": 10,
+    "marksReleased": true,
+    "feedbackReleased": false,
+    "feedback": "Private tutor note: withheld until review."
+  },
+  {
+    "key": "exponents-draft",
+    "title": "Exponents draft check",
+    "marksObtained": 15,
+    "marksAvailable": 20,
+    "marksReleased": false,
+    "feedbackReleased": false,
+    "feedback": "Unreleased draft feedback."
+  },
+  {
+    "key": "patterns-feedback-only",
+    "title": "Patterns investigation note",
+    "marksObtained": 14,
+    "marksAvailable": 20,
+    "marksReleased": false,
+    "feedbackReleased": true,
+    "feedback": "Strong linear table; check step 4 before finalising."
+  }
+]

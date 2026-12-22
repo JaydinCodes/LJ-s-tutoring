@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ErrorState, PageShell } from '../../components/dashboard/DashboardDesignSystem';
 import type { AvailableLearningAssessment, AvailableLearningDiagnostic, DueRetentionStep, LearnerVideoResource, LearningJourney } from './studentLearningRepository';
+import { Grade9YearPlan } from './Grade9YearPlan';
 import { JourneyMap } from './LearningMap';
 import {
   useApprovedLearningVideos,
@@ -100,6 +101,9 @@ export function StudentLearningRoute() {
   const mastery = masteryQuery.data ?? [];
   const demonstratedSkillCount = mastery.filter((skill) => skill.state === 'secure' || skill.state === 'retained').length;
   const hasNextAction = primary && !(primary.action === 'explore_topic' && primary.route === '/dashboard/student/learning');
+  const publishedTopicCodes = catalogue
+    .filter(item => journey?.topics.some(topic => topic.topicCode === item.topicCode && topic.contentAvailable))
+    .map(item => item.topicCode);
   const canChooseTopic = catalogue.length > 0 || journey?.topics.some(topic => topic.contentAvailable);
   const waitingForContent = !hasNextAction && !canChooseTopic;
   const topicLabel = topicCount === 1 ? 'topic' : 'topics';
@@ -177,6 +181,9 @@ export function StudentLearningRoute() {
         </section>
 
         {journey ? <JourneyMap journey={journey} publishedTopicCount={catalogue.length} /> : null}
+        {journey && canChooseTopic && (
+          <Grade9YearPlan key={activeTerm} activeTerm={activeTerm} publishedCodes={publishedTopicCodes} />
+        )}
 
         <section className="learning-section learning-progress-summary" aria-labelledby="progress-heading">
           <div className="learning-section-heading"><h2 id="progress-heading">Your progress</h2><Link className="learning-text-link" to="/dashboard/student/progress">View detailed progress <ArrowRight size={16} aria-hidden="true" /></Link></div>

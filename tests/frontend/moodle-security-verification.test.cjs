@@ -1,0 +1,97 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+
+const root = path.resolve(__dirname, '..', '..');
+const read = (...segments) => fs.readFileSync(path.join(root, ...segments), 'utf8');
+
+function collectFiles(directory, predicate) {
+  const out = [];
+  if (!fs.existsSync(directory)) return out;
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const full = path.join(directory, entry.name);
+    if (entry.isDirectory()) out.push(...collectFiles(full, predicate));
+    else if (predicate(full)) out.push(full);
+  }
+  return out;
+}
+
+test('React client source never embeds Moodle credentials, tokens, internal hosts or unsafe HTML rendering', () => {
+  const files = collectFiles(path.join(root, 'src'), file => /\.(ts|tsx)$/.test(file));
+  assert.ok(files.length > 50);
+  for (const file of files) {
+    const content = fs.readFileSync(file, 'utf8');
+    const rel = path.relative(root, file);
+    assert.doesNotMatch(content, /wstoken|MOODLE_FIXTURE|http:\/\/moodle|webservice\/rest\/server\.php/i,
+      `${rel} must not contain Moodle credentials or internal endpoints`);
+    assert.doesNotMatch(content, /SUPABASE_SERVICE_ROLE_KEY/i,
+      `${rel} must not reference a service-role key`);
+  }
+});
+
+test('all client Moodle sandbox hooks enforce dev + explicit flag + loopback origin + zero cache retention', () => {
+  for (const relativePath of [
+    ['src', 'features', 'learning', 'useGrade9StudyNotes.ts'],
+    ['src', 'features', 'students', 'moodleGradebook.ts'],
+  ]) {
+    const source = read(...relativePath);
+    assert.match(source, /import\.meta\.env\.DEV && import\.meta\.env\.VITE_MOODLE_ATP_SANDBOX === 'true'/);
+    assert.match(source, /\^http:\\\/\\\/\(\?:127\\\.0\\\.0\\\.1\|localhost\)\(\?:\\d\+\)\?\\\/\?\$/m.source ? /127\\\.0\\\.0\\\.1\|localhost/ : /127/);
+    assert.match(source, /retry:\s*false/);
+    assert.match(source, /gcTime:\s*0/);
+    assert.match(source, /staleTime:\s*0/);
+    assert.match(source, /\[<>\\p\{Cc\}\]/u, 'must reject HTML angle brackets and control characters');
+  }
+});
+
+test('Moodle Edge Function stays outside production deploy directory and enforces fail-closed security invariants', () => {
+  // Never placed under supabase/functions where deploy-production.yml deploys live functions
+  assert.equal(fs.existsSync(path.join(root, 'supabase', 'functions', 'moodle-courses')), false);
+
+  const adapter = read('tests', 'integration', 'moodle', 'supabase', 'functions', 'moodle-courses', 'courses.mts');
+  assert.match(adapter, /'cache-control': 'no-store'/);
+  assert.match(adapter, /redirect: 'error'/);
+  assert.match(adapter, /AbortSignal\.timeout\(8000\)/);
+  assert.match(adapter, /const before = await caller\(fetchLocal, authorization\)/);
+  assert.match(adapter, /const after = await caller\(fetchLocal, authorization\)/);
+  assert.match(adapter, /site\.downloadfiles === 0 && site\.uploadfiles === 0/);
+  assert.match(adapter, /userRow\.userid === expectedUserId/);
+  assert.match(adapter, /if \(!mapping\.marksReleased && !mapping\.feedbackReleased\) continue/);
+  assert.doesNotMatch(adapter, /SERVICE_ROLE|service_role/i, 'adapter must use caller JWT + RLS only, never service role');
+});
+
+test('Moodle sandbox fixture enforces least-privilege prohibitions, disabled completion and clean revocation', () => {
+  const php = read('tests', 'integration', 'moodle', 'moodle', 'fixture.php');
+  for (const prohibited of [
+    'moodle/course:viewparticipants',
+    'moodle/course:viewhiddencourses',
+    'moodle/course:viewhiddenactivities',
+    'moodle/grade:viewall',
+  ]) {
+    assert.ok(php.includes(prohibited), `fixture must prohibit ${prohibited}`);
+  }
+  assert.match(php, /'restrictedusers' => 1/);
+  assert.match(php, /'downloadfiles' => 0/);
+  assert.match(php, /'uploadfiles' => 0/);
+  assert.match(php, /COMPLETION_DISABLED/);
+  assert.match(php, /if \(\$argv\[1\] === 'revoke'\)/);
+  assert.match(php, /set_config\('enablewebservices', 0\)/);
+});
+
+test('environment defaults and built production JS exclude Moodle sandbox calls and draft overrides', () => {
+  const envExample = read('.env.example');
+  assert.match(envExample, /VITE_WHOLE_NUMBERS_PATHWAY=false/);
+  assert.doesNotMatch(envExample, /VITE_MOODLE_ATP_SANDBOX=true/);
+
+  const distDir = path.join(root, 'react-app-dist');
+  if (!fs.existsSync(distDir)) return;
+  const jsFiles = collectFiles(distDir, file => file.endsWith('.js'));
+  assert.ok(jsFiles.length > 10);
+  for (const file of jsFiles) {
+    const content = fs.readFileSync(file, 'utf8');
+    const name = path.basename(file);
+    assert.doesNotMatch(content, /moodle-courses|wstoken|MOODLE_FIXTURE|http:\/\/moodle/,
+      `Production bundle ${name} must not contain Moodle sandbox endpoints or credentials`);
+  }
+});

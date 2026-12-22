@@ -1,0 +1,114 @@
+.clg-root, .clg-panel, .clg-steps, .clg-projection, .clg-apply-scaffold { display: grid; gap: 14px; min-width: 0; }
+.clg-root { padding: 16px; border: 1px solid var(--learning-line); border-radius: 14px; background: var(--learning-surface); }
+.clg-header { display: grid; gap: 6px; }
+.clg-header h3, .clg-panel h4, .clg-projection h4 { margin: 0; font-size: 1rem; font-weight: 650; color: var(--studio-ink); }
+.clg-weight-bar { display: grid; grid-template-columns: 25fr 45fr 20fr 10fr; gap: 3px; min-height: 10px; border-radius: 999px; overflow: hidden; }
+.clg-weight-bar span { display: block; height: 10px; background: var(--learning-line); }
+.clg-weight-bar span[data-active="true"] { background: var(--learning-accent); }
+.clg-weight-bar span[data-ready="true"] { background: var(--studio-success, #064e3b); }
+.clg-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 720px) { .clg-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.clg-tabs button {
+  display: grid; gap: 2px; text-align: left; padding: 10px 12px; min-height: 52px;
+  border: 1px solid var(--learning-line); border-radius: 10px;
+  background: var(--learning-surface); color: var(--studio-ink); cursor: pointer;
+}
+.clg-tabs button strong { font-size: 0.88rem; }
+.clg-tabs button small { font-size: 0.78rem; color: var(--learning-muted); }
+.clg-tabs button[aria-pressed="true"] {
+  border-color: var(--learning-accent); outline: 1px solid var(--learning-accent);
+  background: var(--learning-subtle);
+}
+.clg-tabs button[aria-pressed="true"] strong { color: var(--learning-accent); }
+.clg-meta { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 0.85rem; color: var(--learning-muted); }
+.clg-meta strong { color: var(--studio-ink); }
+.clg-checklist { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; counter-reset: none; }
+.clg-root .clg-checklist li, .clg-apply-scaffold .clg-checklist li {
+  display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start;
+  padding: 10px 12px; border-radius: 10px; background: var(--learning-subtle); counter-increment: none;
+}
+.clg-root .clg-checklist li::before, .clg-apply-scaffold .clg-checklist li::before { content: none; display: none; }
+.clg-root .clg-checklist li > span, .clg-apply-scaffold .clg-checklist li > span {
+  display: grid; place-items: center; width: 24px; height: 24px; border-radius: 999px;
+  background: var(--learning-surface); border: 1px solid var(--learning-accent);
+  color: var(--learning-accent); font-weight: 700; font-size: 0.8rem;
+}
+.clg-example { display: grid; gap: 12px; padding-top: 12px; border-top: 1px solid var(--learning-line); }
+.clg-example-prompt { font-size: 1rem; font-weight: 600; color: var(--studio-ink); margin: 0; overflow-wrap: anywhere; }
+.clg-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.clg-answer { padding: 12px; border-left: 4px solid var(--learning-accent); border-radius: 8px; background: var(--learning-subtle); display: grid; gap: 6px; }
+.clg-why { font-size: 0.88rem; color: var(--learning-muted); margin: 0; }
+.clg-moodle-note { padding: 12px; border-left: 4px solid var(--studio-accent, #f4c518); border-radius: 8px; background: var(--learning-subtle); display: grid; gap: 4px; }
+.clg-moodle-note strong { font-size: 0.82rem; color: var(--studio-ink); }
+
+/* Projected CAPS paper mark panel */
+.clg-projection { padding-top: 14px; border-top: 1px solid var(--learning-line); }
+.clg-readiness-grid { display: grid; gap: 10px; }
+.clg-readiness-row {
+  display: flex; flex-wrap: wrap; gap: 8px 12px; justify-content: space-between; align-items: center;
+  padding: 10px 12px; border: 1px solid var(--learning-line); border-radius: 10px;
+}
+.clg-readiness-row > span { display: grid; gap: 2px; min-width: 11rem; }
+.clg-readiness-row small { color: var(--learning-muted); font-size: 0.82rem; }
+.clg-readiness-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.clg-readiness-buttons button {
+  min-height: 44px; padding: 6px 12px; border-radius: 8px; font-size: 0.84rem;
+  border: 1px solid var(--learning-line); background: var(--learning-surface); color: var(--studio-ink); cursor: pointer;
+}
+.clg-readiness-buttons button[aria-pressed="true"] {
+  border-color: var(--learning-accent); background: var(--learning-subtle);
+  color: var(--learning-accent); font-weight: 700;
+}
+.clg-projection-summary {
+  padding: 12px 14px; border-radius: 10px; background: var(--learning-subtle);
+  border-left: 4px solid var(--learning-accent); display: grid; gap: 6px;
+}
+.clg-projection-band { font-size: 1.15rem; font-weight: 700; color: var(--learning-accent); font-variant-numeric: tabular-nums; }
+.clg-disclaimer { font-size: 0.82rem; color: var(--learning-muted); margin: 0; }
+
+/* Apply stage cognitive scaffold */
+.clg-apply-scaffold { padding: 14px 16px; border: 1px solid var(--learning-line); border-left: 4px solid var(--learning-accent); border-radius: 12px; background: var(--learning-subtle); }
+.clg-apply-badge { font-size: 0.82rem; font-weight: 700; color: var(--learning-accent); margin: 0; }
+.clg-apply-details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--learning-accent); }
+.clg-stage-cue { font-size: 0.86rem; color: var(--learning-muted); margin: 0; }
+.clg-stage-cue strong { color: var(--studio-ink); }
+
+/* Accessible SVG maths diagrams */
+.clg-diagram { margin: 0; display: grid; gap: 10px; padding: 12px; border: 1px solid var(--learning-line); border-radius: 12px; background: var(--learning-surface); }
+.clg-diagram svg { width: 100%; max-width: 420px; height: auto; margin-inline: auto; display: block; color: var(--studio-ink); }
+.clg-diagram figcaption { font-size: 0.88rem; color: var(--learning-muted); line-height: 1.5; }
+.clg-diagram figcaption strong { color: var(--studio-ink); }
+.clg-diagram-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+.clg-diagram-controls button {
+  min-height: 44px; padding: 6px 12px; border-radius: 8px; font-size: 0.84rem;
+  border: 1px solid var(--learning-line); background: var(--learning-surface); color: var(--studio-ink); cursor: pointer;
+}
+.clg-diagram-controls button[aria-pressed="true"] {
+  border-color: var(--learning-accent); background: var(--learning-subtle);
+  color: var(--learning-accent); font-weight: 700;
+}
+.clg-svg-grid { stroke: var(--learning-line); stroke-width: 1; }
+.clg-svg-axis { stroke: var(--studio-ink); stroke-width: 1.8; }
+.clg-svg-line-strong { stroke: var(--learning-accent); stroke-width: 2.6; }
+.clg-svg-dashed { fill: none; stroke: var(--learning-accent); stroke-width: 1.8; stroke-dasharray: 5 4; }
+.clg-svg-primary { fill: var(--learning-accent); stroke: var(--studio-ink); stroke-width: 1.4; }
+.clg-svg-accent { fill: var(--studio-accent, #f4c518); stroke: var(--studio-ink); stroke-width: 1.4; }
+.clg-svg-accent-soft { fill: color-mix(in srgb, var(--studio-accent, #f4c518) 28%, var(--learning-surface)); stroke: var(--studio-ink); stroke-width: 1.6; }
+.clg-svg-fill { fill: var(--learning-subtle); stroke: var(--studio-ink); stroke-width: 1.4; }
+.clg-svg-fill-soft { fill: color-mix(in srgb, var(--learning-accent) 18%, var(--learning-surface)); stroke: var(--learning-accent); stroke-width: 1.8; }
+.clg-svg-point { fill: var(--learning-accent); stroke: var(--learning-surface); stroke-width: 1.5; }
+.clg-svg-point-accent { fill: var(--studio-accent, #f4c518); stroke: var(--studio-ink); stroke-width: 1.5; }
+.clg-svg-angle-arc { fill: none; stroke: var(--learning-accent); stroke-width: 3; }
+.clg-svg-angle-arc-alt { fill: none; stroke: var(--studio-accent, #f4c518); stroke-width: 3; }
+.clg-svg-arrow-group line { stroke: var(--studio-ink); stroke-width: 2; }
+.clg-svg-strong { fill: var(--studio-ink); font-size: 13px; font-weight: 700; text-anchor: middle; }
+.clg-svg-label { fill: var(--learning-accent); font-size: 12px; font-weight: 600; text-anchor: middle; }
+.clg-svg-small { fill: var(--studio-ink); font-size: 11px; font-weight: 600; text-anchor: middle; }
+.clg-svg-tiny { fill: var(--learning-muted); font-size: 10px; font-weight: 600; text-anchor: middle; }
+.clg-svg-node-text { fill: #0f172a; font-size: 12px; font-weight: 700; text-anchor: middle; }
+.clg-svg-on-primary { fill: #ffffff; }
+
+@media (max-width: 480px) {
+  .clg-root { padding: 12px; }
+  .clg-readiness-row { padding: 10px; }
+}

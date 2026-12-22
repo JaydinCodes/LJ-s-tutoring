@@ -1,0 +1,97 @@
+# Disposable Moodle 1 proof. Run through run.mjs, never against an existing project.
+services:
+  db:
+    image: ghcr.io/supabase/postgres:15.8.1.085
+    environment:
+      POSTGRES_PASSWORD: ${FIXTURE_DB_PASSWORD:?}
+      POSTGRES_DB: postgres
+      JWT_SECRET: ${FIXTURE_JWT_SECRET:?}
+      JWT_EXP: '3600'
+    volumes:
+      - portal-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres]
+      interval: 3s
+      retries: 45
+  auth:
+    image: public.ecr.aws/supabase/gotrue:v2.197.0
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: '9999'
+      API_EXTERNAL_URL: http://auth:9999
+      GOTRUE_SITE_URL: http://auth:9999
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${FIXTURE_DB_PASSWORD:?}@db:5432/postgres
+      GOTRUE_DISABLE_SIGNUP: 'true'
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: 'true'
+      GOTRUE_JWT_SECRET: ${FIXTURE_JWT_SECRET:?}
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+  rest:
+    image: public.ecr.aws/supabase/postgrest:v14.15
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${FIXTURE_DB_PASSWORD:?}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${FIXTURE_JWT_SECRET:?}
+      PGRST_DB_EXTRA_SEARCH_PATH: public,extensions
+      PGRST_DB_MAX_ROWS: '1000'
+  storage:
+    image: public.ecr.aws/supabase/storage-api:v1.94.2
+    environment:
+      ANON_KEY: ${FIXTURE_ANON:?}
+      SERVICE_KEY: ${FIXTURE_ADMIN:?}
+      POSTGREST_URL: http://rest:3000
+      AUTH_JWT_SECRET: ${FIXTURE_JWT_SECRET:?}
+      DATABASE_URL: postgres://supabase_storage_admin:${FIXTURE_DB_PASSWORD:?}@db:5432/postgres
+      FILE_SIZE_LIMIT: '52428800'
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      TENANT_ID: fixture
+      REGION: local
+      GLOBAL_S3_BUCKET: fixture
+    volumes:
+      - ./client.mjs:/proof/client.mjs:ro
+  probe:
+    image: public.ecr.aws/supabase/storage-api:v1.94.2
+    entrypoint: [node, -e, "setInterval(() => {}, 60000)"]
+    volumes:
+      - ./client.mjs:/proof/client.mjs:ro
+  moodledb:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: moodle
+      POSTGRES_USER: moodle
+      POSTGRES_PASSWORD: ${FIXTURE_MOODLE_PASSWORD:?}
+    volumes:
+      - moodle-db:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, moodle]
+      interval: 3s
+      retries: 45
+  moodle:
+    image: moodlehq/moodle-php-apache:8.3
+    environment:
+      APACHE_DOCUMENT_ROOT: /var/www/html/public
+      FIXTURE_MOODLE_PASSWORD: ${FIXTURE_MOODLE_PASSWORD:?}
+      FIXTURE_MOODLE_ADMIN: ${FIXTURE_MOODLE_ADMIN:?}
+    volumes:
+      - moodle-code:/var/www/html
+      - moodle-data:/var/www/moodledata
+      - ./moodle:/fixture:ro
+  edge:
+    image: public.ecr.aws/supabase/edge-runtime:v1.74.2
+    command: [start, --main-service, /home/deno/functions/moodle-courses]
+    environment:
+      MOODLE_FIXTURE: ${MOODLE_FIXTURE:-disabled}
+    volumes:
+      - ./supabase/functions/moodle-courses:/home/deno/functions/moodle-courses:ro
+networks:
+  default:
+    internal: true
+volumes:
+  portal-data:
+  moodle-db:
+  moodle-code:
+  moodle-data:
