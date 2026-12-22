@@ -10912,6 +10912,14 @@ export type Database = {
       }
       get_learning_skill_content_catalog: { Args: never; Returns: Json }
       get_learning_video_resource_catalog: { Args: never; Returns: Json }
+      get_moodle_learner_context: {
+        Args: {
+          p_class_ids: string[]
+          p_organization_id: string
+          p_student_id: string
+        }
+        Returns: Json
+      }
       get_my_approved_diagnostic_state: {
         Args: { p_code: string }
         Returns: {

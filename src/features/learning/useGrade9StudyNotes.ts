@@ -6,8 +6,11 @@ import type { CognitiveLevel } from './grade9CognitiveLevels';
 import { grade9YearPlan } from './grade9LearningSubtopics';
 import { studentLearningQueryKeys } from './studentLearningQueries';
 
+const liveMoodle = import.meta.env.VITE_MOODLE_LIVE_ENABLED === 'true'
+  && /^https:\/\/[^/]+/i.test(supabaseUrl ?? '');
 const sandbox = import.meta.env.DEV && import.meta.env.VITE_MOODLE_ATP_SANDBOX === 'true'
   && /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\/?$/.test(supabaseUrl ?? '');
+const moodleEnabled = liveMoodle || sandbox;
 
 export type MoodleLevelGuide = Readonly<{
   topicCode: string;
@@ -65,7 +68,7 @@ function parseLevelGuides(value: unknown): readonly MoodleLevelGuide[] {
 }
 
 async function loadNotes({ signal }: { signal: AbortSignal }) {
-  if (!sandbox) throw new Error('Local study notes are disabled');
+  if (!moodleEnabled) throw new Error('Moodle study notes are disabled');
   const { data, error } = await requireSupabase().functions.invoke<unknown>('moodle-courses', {
     signal,
     body: { outline: 'grade9-maths-2026' },
@@ -75,7 +78,7 @@ async function loadNotes({ signal }: { signal: AbortSignal }) {
 }
 
 async function loadLevelGuides({ signal }: { signal: AbortSignal }) {
-  if (!sandbox) throw new Error('Local Moodle level guides are disabled');
+  if (!moodleEnabled) throw new Error('Moodle level guides are disabled');
   const { data, error } = await requireSupabase().functions.invoke<unknown>('moodle-courses', {
     signal,
     body: { outline: 'grade9-maths-2026', view: 'question-levels' },
@@ -86,7 +89,7 @@ async function loadLevelGuides({ signal }: { signal: AbortSignal }) {
 
 export function useGrade9StudyNotes() {
   const scope = useStudentScope();
-  const enabled = sandbox && scope !== 'anonymous';
+  const enabled = moodleEnabled && scope !== 'anonymous';
   const query = useQuery({
     queryKey: [...studentLearningQueryKeys.all, scope, 'grade9-maths-2026', 'study-notes'],
     queryFn: loadNotes,
@@ -105,7 +108,7 @@ export function useGrade9StudyNotes() {
 
 export function useGrade9MoodleLevelGuides() {
   const scope = useStudentScope();
-  const enabled = sandbox && scope !== 'anonymous';
+  const enabled = moodleEnabled && scope !== 'anonymous';
   const query = useQuery({
     queryKey: [...studentLearningQueryKeys.all, scope, 'grade9-maths-2026', 'level-guides'],
     queryFn: loadLevelGuides,

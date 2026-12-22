@@ -74,6 +74,7 @@ jobs:
             supabase/functions/evaluate-learning-attempt/index.ts \
             supabase/functions/grade-submission/index.ts \
             supabase/functions/materialize-learning-retention/index.ts \
+            supabase/functions/moodle-courses/index.ts \
             supabase/functions/odie-careers-chat-stream/index.ts \
             supabase/functions/process-privacy-deletion/index.ts \
             supabase/functions/process-tutor-deletion/index.ts \

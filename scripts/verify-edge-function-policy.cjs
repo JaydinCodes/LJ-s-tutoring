@@ -13,6 +13,7 @@ const protectedFunctions = [
   'cleanup-submission-assets',
   'grade-submission',
   'materialize-learning-retention',
+  'moodle-courses',
   'odie-careers-chat-stream',
   'refresh-stale-weekly-reports',
   'dispatch-communications',

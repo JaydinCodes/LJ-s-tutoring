@@ -4,8 +4,11 @@ import { requireSupabase, supabaseUrl } from '../../lib/supabase/client';
 import { studentQueryKeys, useStudentScope } from './studentQueries';
 import type { CognitiveLevelName, StudentResultCognitiveLevel } from './studentResultsRepository';
 
+const liveMoodle = import.meta.env.VITE_MOODLE_LIVE_ENABLED === 'true'
+  && /^https:\/\/[^/]+/i.test(supabaseUrl ?? '');
 const sandbox = import.meta.env.DEV && import.meta.env.VITE_MOODLE_ATP_SANDBOX === 'true'
   && /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\/?$/.test(supabaseUrl ?? '');
+const moodleEnabled = liveMoodle || sandbox;
 
 const uuidPattern = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 
@@ -170,7 +173,7 @@ export function projectReleasedCognitivePaperBand(
 }
 
 async function loadMoodleGradebook({ signal }: { signal: AbortSignal }) {
-  if (!sandbox) throw new Error('Local Moodle gradebook is disabled');
+  if (!moodleEnabled) throw new Error('Moodle gradebook is disabled');
   const { data, error } = await requireSupabase().functions.invoke<unknown>('moodle-courses', {
     signal,
     body: { view: 'gradebook' },
@@ -181,7 +184,7 @@ async function loadMoodleGradebook({ signal }: { signal: AbortSignal }) {
 
 export function useMoodleGradebook() {
   const scope = useStudentScope();
-  const enabled = sandbox && scope !== 'anonymous';
+  const enabled = moodleEnabled && scope !== 'anonymous';
   const query = useQuery({
     queryKey: [...studentQueryKeys.all, scope, 'moodle-gradebook'],
     queryFn: loadMoodleGradebook,
