@@ -25,18 +25,18 @@ function PatternsTilesDiagram() {
         ))}
       </div>
       <svg
-        viewBox="0 0 360 156"
+        viewBox="0 0 390 156"
         role="img"
         aria-label={`Growing tile pattern for rule 3n + 1. Step ${step} has 1 anchor tile plus ${step} columns of 3 tiles, making ${totalTiles} tiles in total.`}
       >
-        <text x="16" y="20" className="clg-svg-label">Anchor (+1)</text>
-        <text x="108" y="20" className="clg-svg-label">+{step} column{step === 1 ? '' : 's'} of 3 tiles</text>
+        <text x="42" y="20" className="clg-svg-label">Anchor (+1)</text>
+        <text x="166" y="20" className="clg-svg-label">+{step} column{step === 1 ? '' : 's'} of 3 tiles</text>
         {/* Fixed anchor tile */}
-        <rect x="24" y="64" width="28" height="28" rx="4" className="clg-svg-accent" />
-        <text x="38" y="83" className="clg-svg-node-text">1</text>
+        <rect x="28" y="64" width="28" height="28" rx="4" className="clg-svg-accent" />
+        <text x="42" y="83" className="clg-svg-node-text">1</text>
         {/* n columns of 3 tiles */}
         {Array.from({ length: step }, (_, col) => {
-          const x = 68 + col * 42;
+          const x = 80 + col * 42;
           return (
             <g key={col}>
               {[0, 1, 2].map(row => (
@@ -54,8 +54,8 @@ function PatternsTilesDiagram() {
             </g>
           );
         })}
-        <text x="250" y="76" className="clg-svg-strong">T({step}) = 3({step}) + 1</text>
-        <text x="250" y="98" className="clg-svg-strong">= {totalTiles} tiles</text>
+        <text x="316" y="76" className="clg-svg-strong">T({step}) = 3({step}) + 1</text>
+        <text x="316" y="98" className="clg-svg-strong">= {totalTiles} tiles</text>
       </svg>
       <figcaption aria-live="polite">
         Step {step}: 1 fixed anchor tile + {step} × 3 added tiles = <strong>{totalTiles} tiles</strong> (rule: 3n + 1).
