@@ -71,7 +71,11 @@ else
     if az postgres flexible-server show --resource-group "${RG}" --name "${CANDIDATE_PG}" >/dev/null 2>&1; then
       PG_SERVER="${CANDIDATE_PG}"
       PG_CREATED=1
-      echo "Reusing existing PostgreSQL Flexible Server ${PG_SERVER} in ${pg_loc}."
+      echo "Reusing existing PostgreSQL Flexible Server ${PG_SERVER} in ${pg_loc} and syncing admin password."
+      az postgres flexible-server update \
+        --resource-group "${RG}" \
+        --name "${PG_SERVER}" \
+        --admin-password "${DB_PASS}" -o none
       break
     fi
     if az postgres flexible-server create \
@@ -104,7 +108,11 @@ else
     az postgres flexible-server db create \
       --resource-group "${RG}" \
       --server-name "${PG_SERVER}" \
-      --database-name "${DB_NAME}" -o none
+      --database-name "${DB_NAME}" -o none 2>/dev/null || \
+    az postgres flexible-server db create \
+      --resource-group "${RG}" \
+      --server-name "${PG_SERVER}" \
+      --name "${DB_NAME}" -o none
   fi
   PG_HOST="${PG_SERVER}.postgres.database.azure.com"
 fi
