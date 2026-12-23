@@ -52,12 +52,14 @@ $CFG->directorypermissions = 0770;
 $CFG->sslproxy  = true;
 $CFG->reverseproxy = false;
 
-require_once(__DIR__ . '/lib/setup.php');
+require_once('/var/www/html/lib/setup.php');
 PHP
 
 chown www-data:www-data "${CONFIG_FILE}" 2>/dev/null || true
 chmod 640 "${CONFIG_FILE}" 2>/dev/null || true
-ln -sfn "${CONFIG_FILE}" /var/www/html/config.php
+cp -f "${CONFIG_FILE}" /var/www/html/config.php
+chown www-data:www-data /var/www/html/config.php 2>/dev/null || true
+chmod 640 /var/www/html/config.php 2>/dev/null || true
 
 # Run first-time database installation + restricted REST setup in the background
 # so Apache binds port 80 immediately and Azure never aborts startup mid-install.
