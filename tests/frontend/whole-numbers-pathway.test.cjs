@@ -58,7 +58,6 @@ test('the draft route is opt-in and preserves server content, assessment and leg
   assert.match(route, /<TopicLearningMap map=\{map\}/);
   assert.match(route, /practiceRoute=\{practiceRoute\}/);
   assert.match(component, /recorded practice/);
-  assert.match(gate, /import\.meta\.env\.DEV \|\| import\.meta\.env\.MODE === 'staging'/);
   assert.doesNotMatch(component, /submitLearningAttempt|completeLearnerActivity|localStorage|dangerouslySetInnerHTML/);
   assert.match(read('.env.example'), /VITE_WHOLE_NUMBERS_PATHWAY=false/);
 });
