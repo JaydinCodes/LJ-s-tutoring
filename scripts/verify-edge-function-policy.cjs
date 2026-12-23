@@ -9,6 +9,7 @@ const protectedFunctions = [
   'admin-invoicing',
   'admin-payroll-payslip',
   'admin-invite-user',
+  'admin-moodle-sync',
   'complete-temporary-password',
   'cleanup-submission-assets',
   'grade-submission',

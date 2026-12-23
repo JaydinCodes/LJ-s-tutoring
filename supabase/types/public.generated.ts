@@ -9420,6 +9420,55 @@ export type Database = {
         Args: { p_limit?: number; p_query: string }
         Returns: Json
       }
+      admin_moodle_get_sync_state: { Args: never; Returns: Json }
+      admin_moodle_revoke_learner_link: {
+        Args: { p_organization_id: string; p_student_id: string }
+        Returns: Json
+      }
+      admin_moodle_upsert_class_link: {
+        Args: {
+          p_class_id: string
+          p_moodle_course_id: number
+          p_organization_id: string
+        }
+        Returns: Json
+      }
+      admin_moodle_upsert_grade_item_mapping: {
+        Args: {
+          p_approved_feedback_text: string
+          p_class_id: string
+          p_feedback_released: boolean
+          p_marks_released: boolean
+          p_moodle_item_id: number
+          p_organization_id: string
+          p_title: string
+        }
+        Returns: Json
+      }
+      admin_moodle_upsert_learner_link: {
+        Args: {
+          p_expires_at: string
+          p_moodle_user_id: number
+          p_organization_id: string
+          p_student_id: string
+          p_ws_token: string
+        }
+        Returns: Json
+      }
+      admin_moodle_upsert_resource_mapping: {
+        Args: {
+          p_approved_plain_text: string
+          p_class_id: string
+          p_cognitive_level: number
+          p_moodle_module_id: number
+          p_moodle_section_id: number
+          p_organization_id: string
+          p_resource_kind: string
+          p_subtopic_id: string
+          p_topic_code: string
+        }
+        Returns: Json
+      }
       admin_remove_tutor_allocation: {
         Args: { p_allocation_id: string; p_expected_updated_at?: string }
         Returns: {

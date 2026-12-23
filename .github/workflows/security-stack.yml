@@ -65,6 +65,7 @@ jobs:
             supabase/functions/admin-finance/index.ts \
             supabase/functions/admin-invite-user/index.ts \
             supabase/functions/admin-invoicing/index.ts \
+            supabase/functions/admin-moodle-sync/index.ts \
             supabase/functions/admin-payroll-payslip/index.ts \
             supabase/functions/cleanup-submission-assets/index.ts \
             supabase/functions/communication-webhook/index.ts \

@@ -87,8 +87,12 @@ chmod 640 /var/www/html/config.php 2>/dev/null || true
     fi
   fi
 
-  echo "==> Background: configuring Odysseus restricted 4-function read-only REST service..."
+  echo "==> Background: running idempotent plugin upgrade (local_odysseus_sync)..."
+  su -s /bin/bash www-data -c "PGSSLMODE=require php /var/www/html/admin/cli/upgrade.php --non-interactive --allow-unstable" || true
+
+  echo "==> Background: configuring Odysseus restricted read-only & admin sync services..."
   su -s /bin/bash www-data -c "PGSSLMODE=require php /opt/odysseus/provision-service.php setup"
+  su -s /bin/bash www-data -c "PGSSLMODE=require php /opt/odysseus/provision-service.php setup-admin-sync"
 
   echo "==> Background: starting Moodle cron loop"
   while true; do
