@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Idempotent runtime entrypoint for Moodle 5.3.2 LTS on Azure App Service for Containers.
-# Persists moodledata and config.php under /home (WEBSITES_ENABLE_APP_SERVICE_STORAGE=true).
+# Starts Apache immediately so Azure's port-80 startup probe passes within seconds while
+# first-time database schema installation finishes safely in the background.
 
 set -euo pipefail
 
@@ -18,53 +19,83 @@ MOODLE_ADMIN_EMAIL="${MOODLE_ADMIN_EMAIL:-ops@projectodysseus.live}"
 PERSIST_ROOT="/home/odysseus-moodle"
 DATAROOT="${PERSIST_ROOT}/moodledata"
 CONFIG_FILE="${PERSIST_ROOT}/config.php"
+DONE_MARKER="${PERSIST_ROOT}/.install_v532_done"
 
-mkdir -p "${DATAROOT}"
-chown -R www-data:www-data "${PERSIST_ROOT}"
-chmod 770 "${DATAROOT}"
+mkdir -p "${DATAROOT}" /tmp/moodle-localcache /tmp/moodle-temp
+rm -rf /tmp/moodle-localcache/* /tmp/moodle-temp/*
+chown -R www-data:www-data "${PERSIST_ROOT}" /tmp/moodle-localcache /tmp/moodle-temp 2>/dev/null || true
+chmod 770 "${DATAROOT}" 2>/dev/null || true
+chmod 777 /tmp/moodle-localcache /tmp/moodle-temp 2>/dev/null || true
 
-if [[ ! -f "${CONFIG_FILE}" ]]; then
-  echo "==> First boot: running Moodle 5.3.2 CLI installer against ${MOODLE_DB_HOST}"
-  rm -f /var/www/html/config.php
-  su -s /bin/bash www-data -c "PGSSLMODE=require php /var/www/html/admin/cli/install.php \
-    --non-interactive \
-    --agree-license \
-    --lang=en \
-    --wwwroot=\"${MOODLE_WWWROOT}\" \
-    --dataroot=\"${DATAROOT}\" \
-    --dbtype=pgsql \
-    --dbhost=\"${MOODLE_DB_HOST}\" \
-    --dbport=\"${MOODLE_DB_PORT}\" \
-    --dbname=\"${MOODLE_DB_NAME}\" \
-    --dbuser=\"${MOODLE_DB_USER}\" \
-    --dbpass=\"${MOODLE_DB_PASS}\" \
-    --fullname=\"Project Odysseus Learning Studio\" \
-    --shortname=\"Odysseus\" \
-    --adminuser=\"${MOODLE_ADMIN_USER}\" \
-    --adminpass=\"${MOODLE_ADMIN_PASS}\" \
-    --adminemail=\"${MOODLE_ADMIN_EMAIL}\""
+# Write config.php reading credentials from environment variables (never hardcoded on disk).
+cat > "${CONFIG_FILE}" <<'PHP'
+<?php
+unset($CFG);
+global $CFG;
+$CFG = new stdClass();
 
-  sed -i "/require_once/i \$CFG->sslproxy = true;\n\$CFG->reverseproxy = false;" /var/www/html/config.php
-  mv /var/www/html/config.php "${CONFIG_FILE}"
-  chown www-data:www-data "${CONFIG_FILE}"
-  chmod 640 "${CONFIG_FILE}"
-fi
+$CFG->dbtype    = 'pgsql';
+$CFG->dblibrary = 'native';
+$CFG->dbhost    = getenv('MOODLE_DB_HOST');
+$CFG->dbname    = getenv('MOODLE_DB_NAME') ?: 'moodle';
+$CFG->dbuser    = getenv('MOODLE_DB_USER');
+$CFG->dbpass    = getenv('MOODLE_DB_PASS');
+$CFG->prefix    = 'mdl_';
+$CFG->dboptions = array(
+  'dbpersist' => 0,
+  'dbport' => (int)(getenv('MOODLE_DB_PORT') ?: 5432),
+  'dbsocket' => '',
+);
 
-ln -sfn "${CONFIG_FILE}" /var/www/html/config.php
+$CFG->wwwroot   = getenv('MOODLE_WWWROOT');
+$CFG->dataroot  = '/home/odysseus-moodle/moodledata';
+$CFG->localcachedir = '/tmp/moodle-localcache';
+$CFG->tempdir   = '/tmp/moodle-temp';
+$CFG->session_handler_class = '\core\session\database';
+$CFG->admin     = 'admin';
+$CFG->directorypermissions = 0770;
+$CFG->sslproxy  = true;
+$CFG->reverseproxy = false;
 
-# Keep wwwroot synced when switching from *.azurewebsites.net to https://moodle.projectodysseus.live
-sed -i "s|\$CFG->wwwroot[[:space:]]*=.*;|\$CFG->wwwroot   = '${MOODLE_WWWROOT}';|" "${CONFIG_FILE}"
+require_once('/var/www/html/lib/setup.php');
+PHP
 
-echo "==> Ensuring Odysseus restricted 4-function read-only REST service is configured"
-PGSSLMODE=require php /opt/odysseus/provision-service.php setup || true
+chown www-data:www-data "${CONFIG_FILE}" 2>/dev/null || true
+chmod 640 "${CONFIG_FILE}" 2>/dev/null || true
+cp -f "${CONFIG_FILE}" /var/www/html/config.php
+chown www-data:www-data /var/www/html/config.php 2>/dev/null || true
+chmod 640 /var/www/html/config.php 2>/dev/null || true
 
-echo "==> Starting background Moodle cron loop"
+# Run first-time database installation + restricted REST setup in the background
+# so Apache binds port 80 immediately and Azure never aborts startup mid-install.
 (
+  set +e
+  if [[ ! -f "${DONE_MARKER}" ]]; then
+    echo "==> Background: installing Moodle 5.3.2 database schema against ${MOODLE_DB_HOST}..."
+    su -s /bin/bash www-data -c "PGSSLMODE=require php /var/www/html/admin/cli/install_database.php \
+      --agree-license \
+      --lang=en \
+      --fullname=\"Project Odysseus Learning Studio\" \
+      --shortname=\"Odysseus\" \
+      --adminuser=\"${MOODLE_ADMIN_USER}\" \
+      --adminpass=\"${MOODLE_ADMIN_PASS}\" \
+      --adminemail=\"${MOODLE_ADMIN_EMAIL}\""
+    INSTALL_EXIT=$?
+    echo "==> Background: install_database.php exited with code ${INSTALL_EXIT}"
+    if [[ "${INSTALL_EXIT}" -eq 0 ]]; then
+      touch "${DONE_MARKER}"
+    fi
+  fi
+
+  echo "==> Background: configuring Odysseus restricted 4-function read-only REST service..."
+  su -s /bin/bash www-data -c "PGSSLMODE=require php /opt/odysseus/provision-service.php setup"
+
+  echo "==> Background: starting Moodle cron loop"
   while true; do
     su -s /bin/bash www-data -c "PGSSLMODE=require php /var/www/html/admin/cli/cron.php" >/dev/null 2>&1 || true
     sleep 60
   done
 ) &
 
-echo "==> Starting Apache on port 80"
+echo "==> Starting Apache immediately on port 80 (DocumentRoot=${APACHE_DOCUMENT_ROOT:-/var/www/html/public})"
 exec apache2-foreground
