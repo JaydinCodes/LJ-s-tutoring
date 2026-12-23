@@ -84,7 +84,7 @@ else
       --name "${CANDIDATE_PG}" \
       --tier Burstable \
       --sku-name Standard_B1ms \
-      --version 16 \
+      --version 17 \
       --storage-size 32 \
       --admin-user "${DB_USER}" \
       --admin-password "${DB_PASS}" \
