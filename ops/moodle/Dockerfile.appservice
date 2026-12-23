@@ -17,13 +17,15 @@ RUN set -eux; \
     tar -xzf /tmp/moodle-5.3.2.tgz --strip-components=1 -C /var/www/html; \
     rm -f /tmp/moodle-5.3.2.tgz; \
     chown -R www-data:www-data /var/www/html; \
-    printf "max_input_vars = 5000\nupload_max_filesize = 32M\npost_max_size = 32M\nmemory_limit = 512M\n" \
-      > /usr/local/etc/php/conf.d/99-odysseus-moodle.ini
+    printf "max_input_vars = 5000\nupload_max_filesize = 32M\npost_max_size = 32M\nmemory_limit = 512M\ndisplay_errors = Off\nlog_errors = On\n" \
+      > /usr/local/etc/php/conf.d/99-odysseus-moodle.ini; \
+    sed -ri 's!/var/www/html!/var/www/html/public!g' /etc/apache2/sites-available/*.conf /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
 
 COPY provision-service.php /opt/odysseus/provision-service.php
 COPY appservice-entrypoint.sh /opt/odysseus/appservice-entrypoint.sh
 RUN chmod 755 /opt/odysseus/appservice-entrypoint.sh && chmod 644 /opt/odysseus/provision-service.php
 
+ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 ENV PGSSLMODE=require
 EXPOSE 80
 
