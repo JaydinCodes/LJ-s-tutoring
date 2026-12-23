@@ -22,8 +22,10 @@ CONFIG_FILE="${PERSIST_ROOT}/config.php"
 DONE_MARKER="${PERSIST_ROOT}/.install_v532_done"
 
 mkdir -p "${DATAROOT}" /tmp/moodle-localcache /tmp/moodle-temp
+rm -rf /tmp/moodle-localcache/* /tmp/moodle-temp/*
 chown -R www-data:www-data "${PERSIST_ROOT}" /tmp/moodle-localcache /tmp/moodle-temp 2>/dev/null || true
-chmod 770 "${DATAROOT}" /tmp/moodle-localcache /tmp/moodle-temp 2>/dev/null || true
+chmod 770 "${DATAROOT}" 2>/dev/null || true
+chmod 777 /tmp/moodle-localcache /tmp/moodle-temp 2>/dev/null || true
 
 # Write config.php reading credentials from environment variables (never hardcoded on disk).
 cat > "${CONFIG_FILE}" <<'PHP'
@@ -86,7 +88,7 @@ chmod 640 /var/www/html/config.php 2>/dev/null || true
   fi
 
   echo "==> Background: configuring Odysseus restricted 4-function read-only REST service..."
-  PGSSLMODE=require php /opt/odysseus/provision-service.php setup
+  su -s /bin/bash www-data -c "PGSSLMODE=require php /opt/odysseus/provision-service.php setup"
 
   echo "==> Background: starting Moodle cron loop"
   while true; do
