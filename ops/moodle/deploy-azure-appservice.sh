@@ -54,19 +54,30 @@ fi
 ACR_USER="$(az acr credential show --name "${ACR_NAME}" --query username -o tsv)"
 ACR_PASS="$(az acr credential show --name "${ACR_NAME}" --query 'passwords[0].value' -o tsv)"
 
-echo "==> 3/6 Creating Azure Database for PostgreSQL Flexible Server (${PG_SERVER}, Burstable B1ms)"
-PG_CREATED=0
-if az postgres flexible-server show --resource-group "${RG}" --name "${PG_SERVER}" >/dev/null 2>&1; then
-  PG_CREATED=1
-  echo "PostgreSQL server ${PG_SERVER} already exists — reusing it."
+echo "==> 3/6 Configuring PostgreSQL database"
+PG_PORT="${EXTERNAL_DB_PORT:-5432}"
+if [[ -n "${EXTERNAL_DB_HOST:-}" ]]; then
+  PG_HOST="${EXTERNAL_DB_HOST}"
+  DB_USER="${EXTERNAL_DB_USER:?Set EXTERNAL_DB_USER when using EXTERNAL_DB_HOST}"
+  DB_PASS="${EXTERNAL_DB_PASS:?Set EXTERNAL_DB_PASS when using EXTERNAL_DB_HOST}"
+  DB_NAME="${EXTERNAL_DB_NAME:-postgres}"
+  echo "Using external PostgreSQL host: ${PG_HOST}:${PG_PORT}/${DB_NAME}"
 else
-  PG_CANDIDATE_LOCATIONS="${PG_LOCATION:-polandcentral italynorth spaincentral northeurope westeurope francecentral eastus2 centralus southafricanorth}"
+  PG_CREATED=0
+  PG_CANDIDATE_LOCATIONS="${PG_LOCATION:-northeurope westeurope italynorth spaincentral francecentral eastus2 centralus westus2 southafricanorth}"
   for pg_loc in ${PG_CANDIDATE_LOCATIONS}; do
-    echo "Trying PostgreSQL Standard_B1ms in ${pg_loc}..."
+    CANDIDATE_PG="pg-odysseus-${pg_loc:0:6}-${SUFFIX}"
+    echo "Trying PostgreSQL Standard_B1ms (${CANDIDATE_PG}) in ${pg_loc}..."
+    if az postgres flexible-server show --resource-group "${RG}" --name "${CANDIDATE_PG}" >/dev/null 2>&1; then
+      PG_SERVER="${CANDIDATE_PG}"
+      PG_CREATED=1
+      echo "Reusing existing PostgreSQL Flexible Server ${PG_SERVER} in ${pg_loc}."
+      break
+    fi
     if az postgres flexible-server create \
       --resource-group "${RG}" \
       --location "${pg_loc}" \
-      --name "${PG_SERVER}" \
+      --name "${CANDIDATE_PG}" \
       --tier Burstable \
       --sku-name Standard_B1ms \
       --version 16 \
@@ -75,44 +86,49 @@ else
       --admin-password "${DB_PASS}" \
       --public-access 0.0.0.0 \
       --yes -o none; then
+      PG_SERVER="${CANDIDATE_PG}"
       PG_CREATED=1
-      echo "Created PostgreSQL Flexible Server in ${pg_loc}."
+      echo "Created PostgreSQL Flexible Server ${PG_SERVER} in ${pg_loc}."
       break
     fi
+    az postgres flexible-server delete --resource-group "${RG}" --name "${CANDIDATE_PG}" --yes --no-wait >/dev/null 2>&1 || true
     echo "Capacity unavailable in ${pg_loc}, trying next region..."
   done
-fi
 
-if [[ "${PG_CREATED}" -ne 1 ]]; then
-  echo "Could not allocate PostgreSQL Standard_B1ms in any candidate region." >&2
-  exit 1
-fi
+  if [[ "${PG_CREATED}" -ne 1 ]]; then
+    echo "Could not allocate PostgreSQL Standard_B1ms in any candidate region. Set EXTERNAL_DB_HOST/USER/PASS to use a free Neon or dedicated Supabase Postgres database." >&2
+    exit 1
+  fi
 
-if ! az postgres flexible-server db show --resource-group "${RG}" --server-name "${PG_SERVER}" --database-name "${DB_NAME}" >/dev/null 2>&1; then
-  az postgres flexible-server db create \
-    --resource-group "${RG}" \
-    --server-name "${PG_SERVER}" \
-    --database-name "${DB_NAME}" -o none
+  if ! az postgres flexible-server db show --resource-group "${RG}" --server-name "${PG_SERVER}" --database-name "${DB_NAME}" >/dev/null 2>&1; then
+    az postgres flexible-server db create \
+      --resource-group "${RG}" \
+      --server-name "${PG_SERVER}" \
+      --database-name "${DB_NAME}" -o none
+  fi
+  PG_HOST="${PG_SERVER}.postgres.database.azure.com"
 fi
-
-PG_HOST="${PG_SERVER}.postgres.database.azure.com"
 
 echo "==> 4/6 Creating Azure App Service Plan (${APP_PLAN}, ${APP_SKU}) and Web App (${WEBAPP_NAME})"
-az appservice plan create \
-  --resource-group "${RG}" \
-  --location "${LOCATION}" \
-  --name "${APP_PLAN}" \
-  --is-linux \
-  --sku "${APP_SKU}" -o none
+if ! az appservice plan show --resource-group "${RG}" --name "${APP_PLAN}" >/dev/null 2>&1; then
+  az appservice plan create \
+    --resource-group "${RG}" \
+    --location "${LOCATION}" \
+    --name "${APP_PLAN}" \
+    --is-linux \
+    --sku "${APP_SKU}" -o none
+fi
 
-az webapp create \
-  --resource-group "${RG}" \
-  --plan "${APP_PLAN}" \
-  --name "${WEBAPP_NAME}" \
-  --container-image-name "${ACR_NAME}.azurecr.io/odysseus-moodle:5.3.2" \
-  --container-registry-url "https://${ACR_NAME}.azurecr.io" \
-  --container-registry-user "${ACR_USER}" \
-  --container-registry-password "${ACR_PASS}" -o none
+if ! az webapp show --resource-group "${RG}" --name "${WEBAPP_NAME}" >/dev/null 2>&1; then
+  az webapp create \
+    --resource-group "${RG}" \
+    --plan "${APP_PLAN}" \
+    --name "${WEBAPP_NAME}" \
+    --container-image-name "${ACR_NAME}.azurecr.io/odysseus-moodle:5.3.2" \
+    --container-registry-url "https://${ACR_NAME}.azurecr.io" \
+    --container-registry-user "${ACR_USER}" \
+    --container-registry-password "${ACR_PASS}" -o none
+fi
 
 DEFAULT_HOST="$(az webapp show --resource-group "${RG}" --name "${WEBAPP_NAME}" --query defaultHostName -o tsv)"
 
@@ -126,7 +142,7 @@ az webapp config appsettings set --resource-group "${RG}" --name "${WEBAPP_NAME}
   PGSSLMODE=require \
   MOODLE_WWWROOT="https://${DEFAULT_HOST}" \
   MOODLE_DB_HOST="${PG_HOST}" \
-  MOODLE_DB_PORT=5432 \
+  MOODLE_DB_PORT="${PG_PORT}" \
   MOODLE_DB_NAME="${DB_NAME}" \
   MOODLE_DB_USER="${DB_USER}" \
   MOODLE_DB_PASS="${DB_PASS}" \
