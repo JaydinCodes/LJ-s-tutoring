@@ -163,6 +163,7 @@ The ordered, immutable migrations below are the canonical database and RLS polic
 | `20261217172000_fix_assignment_review_policy.sql` | `bbf3e7bd43e59066f6def19142de3fcc8aff3476018a35849a6b25aa5739e24b` |
 | `20261218100000_learning_goal_status_compatibility.sql` | `e405b497e29729f23e54701ec2f726b9e9b98df5d9da89036599c646b3923bb8` |
 | `20261222193000_moodle_live_integration_links.sql` | `5969ba4a77a7e50ec79f0e015a6675215e44e72861a6a2ed71cf4f20073b927f` |
+| `20261223163000_admin_moodle_sync_rpcs.sql` | `3ef0abeca10bbcbb300c4a9c4867d4b9e1cd7d86e1056ea85d5f5ff467943d1a` |
 
 ## Regeneration
 

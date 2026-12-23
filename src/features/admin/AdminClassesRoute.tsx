@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { DashboardShell } from '../../components/dashboard/DashboardShell';
 import { Card } from '../../components/ui/Card';
 import { DataTable } from '../../components/ui/DataTable';
@@ -12,12 +12,19 @@ import type { AdminClassManagementView, AdminClassRecord } from './classManageme
 import { loadAdminClassManagement } from './classManagementRepository';
 import { archiveClassRecord, assignStudentToClass, createClassRecord, removeStudentFromClass, updateClassRecord, type ClassInput } from './classManagementMutations';
 
+const AdminMoodleSyncPanel = lazy(() => import('./AdminMoodleSyncPanel').then((module) => ({ default: module.AdminMoodleSyncPanel })));
+
 export function AdminClassesRoute() {
   const { data, loading, error, reload } = useAsyncResource(loadAdminClassManagement, []);
 
   return (
     <DashboardShell title="Classes" subtitle="Create cohorts, link tutors, and manage student enrolments without deleting historical records." section="admin">
       <CreateClassForm data={data ?? undefined} onSaved={reload} />
+      {data ? (
+        <Suspense fallback={<Card><p className="text-sm text-slate-600" role="status">Loading Moodle 1-click sync…</p></Card>}>
+          <AdminMoodleSyncPanel classes={data.classes} />
+        </Suspense>
+      ) : null}
       <Card>
         {loading ? <LoadingState title="Loading classes" description="Fetching cohorts, enrolments, tutors, and NGO links..." /> : null}
         {error ? <ErrorState title="Classes unavailable" description={error} onRetry={() => void reload()} dashboardHref="/dashboard/admin" /> : null}

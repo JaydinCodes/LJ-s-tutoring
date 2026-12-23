@@ -145,6 +145,11 @@ enabled = true
 verify_jwt = true
 entrypoint = "./functions/admin-invite-user/index.ts"
 
+[functions.admin-moodle-sync]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/admin-moodle-sync/index.ts"
+
 [functions.complete-temporary-password]
 enabled = true
 verify_jwt = true

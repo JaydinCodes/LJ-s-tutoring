@@ -112,6 +112,7 @@ if ($command === 'setup') {
             'Least-privilege read-only REST role for Project Odysseus learners'
         );
     }
+    set_role_contextlevels($roleid, [CONTEXT_SYSTEM]);
     assign_capability('webservice/rest:use', CAP_ALLOW, $roleid, $context->id, true);
     foreach ($prohibitedCapabilities as $capability) {
         assign_capability($capability, CAP_PROHIBIT, $roleid, $context->id, true);
@@ -200,6 +201,84 @@ if ($command === 'revoke-user') {
         role_unassign($roleid, $userId, $context->id);
     }
     echo json_encode(['status' => 'revoked_user', 'userId' => $userId]) . "\n";
+    exit(0);
+}
+
+if ($command === 'setup-admin-sync') {
+    $adminShortname = 'odysseus_admin_sync';
+    $adminFunctions = [
+        'core_webservice_get_site_info',
+        'core_course_get_courses',
+        'core_course_create_courses',
+        'core_course_get_contents',
+        'core_user_get_users',
+        'core_user_create_users',
+        'enrol_manual_enrol_users',
+        'gradereport_user_get_grade_items',
+        'local_odysseus_sync_issue_learner_token',
+        'local_odysseus_sync_revoke_learner',
+    ];
+
+    set_config('enablewebservices', 1);
+    set_config('webserviceprotocols', 'rest');
+
+    $adminService = odysseus_get_service($adminShortname);
+    if (!$adminService) {
+        $adminServiceId = $webservice->add_external_service((object)[
+            'name' => 'Odysseus Admin Sync',
+            'shortname' => $adminShortname,
+            'enabled' => 1,
+            'restrictedusers' => 1,
+            'downloadfiles' => 0,
+            'uploadfiles' => 0,
+        ]);
+        $adminService = $DB->get_record('external_services', ['id' => $adminServiceId], '*', MUST_EXIST);
+    } else {
+        $DB->update_record('external_services', (object)[
+            'id' => $adminService->id,
+            'enabled' => 1,
+            'restrictedusers' => 1,
+            'downloadfiles' => 0,
+            'uploadfiles' => 0,
+        ]);
+    }
+
+    $existingAdminFns = $DB->get_fieldset_select(
+        'external_services_functions',
+        'functionname',
+        'externalserviceid = :sid',
+        ['sid' => $adminService->id]
+    );
+    foreach ($existingAdminFns as $existing) {
+        if (!in_array($existing, $adminFunctions, true)) {
+            $DB->delete_records('external_services_functions', [
+                'externalserviceid' => $adminService->id,
+                'functionname' => $existing,
+            ]);
+        }
+    }
+    foreach ($adminFunctions as $fnName) {
+        if (!in_array($fnName, $existingAdminFns, true) && $DB->record_exists('external_functions', ['name' => $fnName])) {
+            $webservice->add_external_function_to_service($fnName, $adminService->id);
+        }
+    }
+
+    $adminUser = get_admin();
+    if (!$DB->record_exists('external_services_users', ['externalserviceid' => $adminService->id, 'userid' => $adminUser->id])) {
+        $webservice->add_ws_authorised_user((object)[
+            'externalserviceid' => $adminService->id,
+            'userid' => $adminUser->id,
+            'validuntil' => null,
+        ]);
+    }
+
+    echo json_encode([
+        'status' => 'configured_admin_sync',
+        'shortname' => $adminShortname,
+        'serviceId' => (int)$adminService->id,
+        'adminUserId' => (int)$adminUser->id,
+        'functions' => $adminFunctions,
+    ], JSON_UNESCAPED_SLASHES) . "\n";
     exit(0);
 }
 

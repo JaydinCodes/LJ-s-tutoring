@@ -21,9 +21,10 @@ RUN set -eux; \
       > /usr/local/etc/php/conf.d/99-odysseus-moodle.ini; \
     sed -ri 's!/var/www/html!/var/www/html/public!g' /etc/apache2/sites-available/*.conf /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
 
+COPY local_odysseus_sync /var/www/html/public/local/odysseus_sync
 COPY provision-service.php /opt/odysseus/provision-service.php
 COPY appservice-entrypoint.sh /opt/odysseus/appservice-entrypoint.sh
-RUN chmod 755 /opt/odysseus/appservice-entrypoint.sh && chmod 644 /opt/odysseus/provision-service.php
+RUN chown -R www-data:www-data /var/www/html/public/local/odysseus_sync && chmod 755 /opt/odysseus/appservice-entrypoint.sh && chmod 644 /opt/odysseus/provision-service.php
 
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 ENV PGSSLMODE=require
