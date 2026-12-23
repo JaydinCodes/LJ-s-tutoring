@@ -55,23 +55,45 @@ ACR_USER="$(az acr credential show --name "${ACR_NAME}" --query username -o tsv)
 ACR_PASS="$(az acr credential show --name "${ACR_NAME}" --query 'passwords[0].value' -o tsv)"
 
 echo "==> 3/6 Creating Azure Database for PostgreSQL Flexible Server (${PG_SERVER}, Burstable B1ms)"
-az postgres flexible-server create \
-  --resource-group "${RG}" \
-  --location "${LOCATION}" \
-  --name "${PG_SERVER}" \
-  --tier Burstable \
-  --sku-name Standard_B1ms \
-  --version 16 \
-  --storage-size 32 \
-  --admin-user "${DB_USER}" \
-  --admin-password "${DB_PASS}" \
-  --public-access 0.0.0.0 \
-  --yes -o none
+PG_CREATED=0
+if az postgres flexible-server show --resource-group "${RG}" --name "${PG_SERVER}" >/dev/null 2>&1; then
+  PG_CREATED=1
+  echo "PostgreSQL server ${PG_SERVER} already exists — reusing it."
+else
+  PG_CANDIDATE_LOCATIONS="${PG_LOCATION:-polandcentral italynorth spaincentral northeurope westeurope francecentral eastus2 centralus southafricanorth}"
+  for pg_loc in ${PG_CANDIDATE_LOCATIONS}; do
+    echo "Trying PostgreSQL Standard_B1ms in ${pg_loc}..."
+    if az postgres flexible-server create \
+      --resource-group "${RG}" \
+      --location "${pg_loc}" \
+      --name "${PG_SERVER}" \
+      --tier Burstable \
+      --sku-name Standard_B1ms \
+      --version 16 \
+      --storage-size 32 \
+      --admin-user "${DB_USER}" \
+      --admin-password "${DB_PASS}" \
+      --public-access 0.0.0.0 \
+      --yes -o none; then
+      PG_CREATED=1
+      echo "Created PostgreSQL Flexible Server in ${pg_loc}."
+      break
+    fi
+    echo "Capacity unavailable in ${pg_loc}, trying next region..."
+  done
+fi
 
-az postgres flexible-server db create \
-  --resource-group "${RG}" \
-  --server-name "${PG_SERVER}" \
-  --database-name "${DB_NAME}" -o none
+if [[ "${PG_CREATED}" -ne 1 ]]; then
+  echo "Could not allocate PostgreSQL Standard_B1ms in any candidate region." >&2
+  exit 1
+fi
+
+if ! az postgres flexible-server db show --resource-group "${RG}" --server-name "${PG_SERVER}" --database-name "${DB_NAME}" >/dev/null 2>&1; then
+  az postgres flexible-server db create \
+    --resource-group "${RG}" \
+    --server-name "${PG_SERVER}" \
+    --database-name "${DB_NAME}" -o none
+fi
 
 PG_HOST="${PG_SERVER}.postgres.database.azure.com"
 
