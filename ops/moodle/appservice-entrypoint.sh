@@ -21,9 +21,9 @@ DATAROOT="${PERSIST_ROOT}/moodledata"
 CONFIG_FILE="${PERSIST_ROOT}/config.php"
 DONE_MARKER="${PERSIST_ROOT}/.install_v532_done"
 
-mkdir -p "${DATAROOT}"
-chown -R www-data:www-data "${PERSIST_ROOT}" 2>/dev/null || true
-chmod 770 "${DATAROOT}" 2>/dev/null || true
+mkdir -p "${DATAROOT}" /tmp/moodle-localcache /tmp/moodle-temp
+chown -R www-data:www-data "${PERSIST_ROOT}" /tmp/moodle-localcache /tmp/moodle-temp 2>/dev/null || true
+chmod 770 "${DATAROOT}" /tmp/moodle-localcache /tmp/moodle-temp 2>/dev/null || true
 
 # Write config.php reading credentials from environment variables (never hardcoded on disk).
 cat > "${CONFIG_FILE}" <<'PHP'
@@ -47,6 +47,9 @@ $CFG->dboptions = array(
 
 $CFG->wwwroot   = getenv('MOODLE_WWWROOT');
 $CFG->dataroot  = '/home/odysseus-moodle/moodledata';
+$CFG->localcachedir = '/tmp/moodle-localcache';
+$CFG->tempdir   = '/tmp/moodle-temp';
+$CFG->session_handler_class = '\core\session\database';
 $CFG->admin     = 'admin';
 $CFG->directorypermissions = 0770;
 $CFG->sslproxy  = true;
