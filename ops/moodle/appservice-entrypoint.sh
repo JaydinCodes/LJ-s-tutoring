@@ -20,8 +20,8 @@ DATAROOT="${PERSIST_ROOT}/moodledata"
 CONFIG_FILE="${PERSIST_ROOT}/config.php"
 
 mkdir -p "${DATAROOT}"
-chown -R www-data:www-data "${PERSIST_ROOT}"
-chmod 770 "${DATAROOT}"
+chown -R www-data:www-data "${PERSIST_ROOT}" 2>/dev/null || true
+chmod 770 "${DATAROOT}" 2>/dev/null || true
 
 if [[ ! -f "${CONFIG_FILE}" ]]; then
   echo "==> First boot: running Moodle 5.3.2 CLI installer against ${MOODLE_DB_HOST}"
@@ -46,8 +46,8 @@ if [[ ! -f "${CONFIG_FILE}" ]]; then
 
   sed -i "/require_once/i \$CFG->sslproxy = true;\n\$CFG->reverseproxy = false;" /var/www/html/config.php
   mv /var/www/html/config.php "${CONFIG_FILE}"
-  chown www-data:www-data "${CONFIG_FILE}"
-  chmod 640 "${CONFIG_FILE}"
+  chown www-data:www-data "${CONFIG_FILE}" 2>/dev/null || true
+  chmod 640 "${CONFIG_FILE}" 2>/dev/null || true
 fi
 
 ln -sfn "${CONFIG_FILE}" /var/www/html/config.php
