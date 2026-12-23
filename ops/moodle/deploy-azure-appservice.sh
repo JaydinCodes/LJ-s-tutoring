@@ -31,16 +31,25 @@ MOODLE_ADMIN_PASS="Odysseus!$(openssl rand -hex 12)9a"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-echo "==> 1/6 Ensuring resource group ${RG} (${LOCATION})"
+echo "==> 1/6 Registering providers & ensuring resource group ${RG} (${LOCATION})"
+az provider register --namespace Microsoft.ContainerRegistry --wait -o none
+az provider register --namespace Microsoft.DBforPostgreSQL --wait -o none
+az provider register --namespace Microsoft.Web --wait -o none
 az group create --name "${RG}" --location "${LOCATION}" -o none
 
-echo "==> 2/6 Creating Azure Container Registry (${ACR_NAME}) and building Moodle 5.3.2 LTS image in Azure"
-az acr create --resource-group "${RG}" --location "${LOCATION}" --name "${ACR_NAME}" --sku Basic --admin-enabled true -o none
-az acr build \
-  --registry "${ACR_NAME}" \
-  --image odysseus-moodle:5.3.2 \
-  --file "${SCRIPT_DIR}/Dockerfile.appservice" \
-  "${SCRIPT_DIR}"
+echo "==> 2/6 Ensuring Azure Container Registry (${ACR_NAME}) and Moodle 5.3.2 LTS image"
+if ! az acr show --resource-group "${RG}" --name "${ACR_NAME}" >/dev/null 2>&1; then
+  az acr create --resource-group "${RG}" --location "${LOCATION}" --name "${ACR_NAME}" --sku Basic --admin-enabled true -o none
+fi
+if ! az acr repository show-tags --name "${ACR_NAME}" --repository odysseus-moodle --query "[?@=='5.3.2']" -o tsv 2>/dev/null | grep -q '^5\.3\.2$'; then
+  az acr build \
+    --registry "${ACR_NAME}" \
+    --image odysseus-moodle:5.3.2 \
+    --file "${SCRIPT_DIR}/Dockerfile.appservice" \
+    "${SCRIPT_DIR}"
+else
+  echo "Image ${ACR_NAME}.azurecr.io/odysseus-moodle:5.3.2 already built — reusing it."
+fi
 
 ACR_USER="$(az acr credential show --name "${ACR_NAME}" --query username -o tsv)"
 ACR_PASS="$(az acr credential show --name "${ACR_NAME}" --query 'passwords[0].value' -o tsv)"
@@ -56,9 +65,13 @@ az postgres flexible-server create \
   --storage-size 32 \
   --admin-user "${DB_USER}" \
   --admin-password "${DB_PASS}" \
-  --database-name "${DB_NAME}" \
   --public-access 0.0.0.0 \
   --yes -o none
+
+az postgres flexible-server db create \
+  --resource-group "${RG}" \
+  --server-name "${PG_SERVER}" \
+  --database-name "${DB_NAME}" -o none
 
 PG_HOST="${PG_SERVER}.postgres.database.azure.com"
 
