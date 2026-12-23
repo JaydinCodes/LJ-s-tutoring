@@ -33,6 +33,9 @@ envs:
   - key: VITE_SUPABASE_ANON_KEY
     scope: RUN_AND_BUILD_TIME
     value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpzY3JncHd5bmlwaGFnaXRsaXV6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4MjAwMDgsImV4cCI6MjA5NTM5NjAwOH0.W--APZ5jnNK7tzUtlwl91YJnt8ZL6_Op5AYQ8GysPsM
+  - key: VITE_WHOLE_NUMBERS_PATHWAY
+    scope: RUN_AND_BUILD_TIME
+    value: "true"
 
 # SECURITY HEADERS: intentionally NOT configured here via `secure_header`.
 # `ingress.rules[].secure_header` (key/value/remove_header) is a real App Spec
@@ -395,3 +398,6 @@ static_sites:
       - key: VITE_SUPABASE_ANON_KEY
         scope: BUILD_TIME
         value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpzY3JncHd5bmlwaGFnaXRsaXV6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4MjAwMDgsImV4cCI6MjA5NTM5NjAwOH0.W--APZ5jnNK7tzUtlwl91YJnt8ZL6_Op5AYQ8GysPsM
+      - key: VITE_WHOLE_NUMBERS_PATHWAY
+        scope: BUILD_TIME
+        value: "true"

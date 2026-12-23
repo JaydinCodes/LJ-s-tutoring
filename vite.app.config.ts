@@ -28,7 +28,8 @@ const minifyDeferredLibraries: Plugin = {
     order: 'post',
     async handler(code, chunk) {
       if (chunk.name !== 'RenderedEquation' && chunk.name !== 'supabase-auth-js'
-        && chunk.name !== 'supabase-postgrest-js' && chunk.name !== 'CognitiveLevelGuide') {
+        && chunk.name !== 'supabase-postgrest-js' && chunk.name !== 'supabase-storage-js'
+        && chunk.name !== 'CognitiveLevelGuide' && chunk.name !== 'WholeNumbersPathway') {
         return null;
       }
       const result = await transformWithEsbuild(code, chunk.fileName, { loader: 'js', format: 'esm', charset: 'utf8', minify: true, legalComments: 'eof' });
