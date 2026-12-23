@@ -69,14 +69,19 @@ export function normalizeHttpsMoodleBaseUrl(raw: string | undefined): string | n
   return parsed.origin;
 }
 
+const HTML_ENTITIES: Record<string, string> = {
+  nbsp: ' ',
+  amp: '&',
+  quot: '"',
+  '#39': "'",
+  apos: "'",
+};
+
 export function extractPlainTextFromMoodleHtml(raw: unknown): string {
   if (typeof raw !== 'string') return '';
   return raw
     .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&(nbsp|amp|quot|#39|apos);/gi, (_match, entity: string) => HTML_ENTITIES[entity.toLowerCase()] ?? '')
     .replace(/[<>]/g, '')
     .replace(/[\p{Cc}]/gu, ' ')
     .replace(/\s+/g, ' ')
