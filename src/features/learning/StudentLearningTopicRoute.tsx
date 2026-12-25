@@ -23,12 +23,20 @@ const WholeNumbersPathwayMap = wholeNumbersPreviewEnabled
   ? lazy(() => import('./WholeNumbersPathway').then((module) => ({ default: module.WholeNumbersPathwayMap }))) : null;
 const WholeNumbersPathwayLesson = wholeNumbersPreviewEnabled
   ? lazy(() => import('./WholeNumbersPathway').then((module) => ({ default: module.WholeNumbersPathwayLesson }))) : null;
+const IntegersPathwayMap = wholeNumbersPreviewEnabled
+  ? lazy(() => import('./IntegersPathway').then((module) => ({ default: module.IntegersPathwayMap }))) : null;
+const IntegersPathwayLesson = wholeNumbersPreviewEnabled
+  ? lazy(() => import('./IntegersPathway').then((module) => ({ default: module.IntegersPathwayLesson }))) : null;
 const studioSkillCodes = new Set([
   'G9-NUM-REAL-IRRATIONAL',
   'G9-NUM-WHOLE-HCF-LCM',
   'G9-NUM-RATIO-RATE',
   'G9-NUM-DIRECT-INVERSE-PROPORTION',
   'G9-NUM-FINANCIAL-APPLICATIONS',
+]);
+const integersSkillCodes = new Set([
+  'G9-NUM-INTEGERS-OPERATIONS',
+  'G9-NUM-INTEGERS-POWERS-ROOTS',
 ]);
 const isWholeNumbersStudioLesson = (skillCode: string) => studioSkillCodes.has(skillCode);
 
@@ -130,6 +138,9 @@ export function StudentLearningTopicRoute() {
   const pathwayEnabled = wholeNumbersPreviewEnabled && topicCode === 'WHOLE-NUMBERS';
   const pathwaySkills = topic.skills.filter((skill) => skill.content && studioSkillCodes.has(skill.skillCode)
     && map.skills.some((entry) => entry.skillCode === skill.skillCode && entry.lessonAvailable)).map((skill) => skill.skillCode);
+  const integersPathwayEnabled = wholeNumbersPreviewEnabled && topicCode === 'INTEGERS';
+  const integersPathwaySkills = topic.skills.filter((skill) => skill.content && integersSkillCodes.has(skill.skillCode)
+    && map.skills.some((entry) => entry.skillCode === skill.skillCode && entry.lessonAvailable)).map((skill) => skill.skillCode);
 
   const nextSkill = map.skills.find((skill) => skill.lessonAvailable && skill.practiceStatus !== 'completed' && topic.skills.some((item) => item.skillCode === skill.skillCode && item.content))
     ?? map.skills.find((skill) => skill.lessonAvailable && topic.skills.some((item) => item.skillCode === skill.skillCode && item.content));
@@ -162,7 +173,7 @@ export function StudentLearningTopicRoute() {
     const activeExampleIndex = Number.isInteger(requestedExample) && requestedExample >= 0 && requestedExample < exampleCount ? requestedExample : 0;
     const lessonParams = new URLSearchParams({ lesson: lesson.skillCode });
     if (lessonGroup) lessonParams.set('subtopic', lessonGroup.title);
-    if (pathwayEnabled && (searchParams.get('legacy') === '1' || searchParams.has('discovery'))) lessonParams.set('legacy', '1');
+    if ((pathwayEnabled || integersPathwayEnabled) && (searchParams.get('legacy') === '1' || searchParams.has('discovery'))) lessonParams.set('legacy', '1');
     const retentionCheck = searchParams.get('retentionCheck');
     if (retentionCheck) lessonParams.set('retentionCheck', retentionCheck);
     const practiceQuestion = searchParams.get('question');
@@ -186,6 +197,20 @@ export function StudentLearningTopicRoute() {
         <Suspense fallback={<div role="status">Loading lesson…</div>}>
           <WholeNumbersPathwayLesson key={`${lesson.skillCode}:${sectionId}`} skillCode={lesson.skillCode}
             sectionId={sectionId} topicRoute={topicRoute} availableSkillCodes={pathwaySkills} rawStep={rawStep}
+            context={lessonParams} practiceRoute={practiceRoute} legacyRoute={`${topicRoute}?${legacyParams}`} />
+        </Suspense>
+      </PageShell>;
+    }
+    const showIntegersPathway = integersPathwayEnabled && lesson.content && integersPathwaySkills.includes(lesson.skillCode)
+      && searchParams.get('legacy') !== '1' && !discovery
+      && (sectionId || (!rawStep && !retentionCheck && !practiceQuestion));
+    if (showIntegersPathway && IntegersPathwayLesson) {
+      const legacyParams = new URLSearchParams(lessonParams);
+      legacyParams.set('legacy', '1');
+      return <PageShell title={map.topicName} subtitle={subtitle} section="student">
+        <Suspense fallback={<div role="status">Loading lesson…</div>}>
+          <IntegersPathwayLesson key={`${lesson.skillCode}:${sectionId}`} skillCode={lesson.skillCode}
+            sectionId={sectionId} topicRoute={topicRoute} availableSkillCodes={integersPathwaySkills} rawStep={rawStep}
             context={lessonParams} practiceRoute={practiceRoute} legacyRoute={`${topicRoute}?${legacyParams}`} />
         </Suspense>
       </PageShell>;
@@ -257,6 +282,8 @@ export function StudentLearningTopicRoute() {
       </div>
       {pathwayEnabled && WholeNumbersPathwayMap && pathwaySkills.length > 0 ? <Suspense fallback={<div role="status">Loading roadmap…</div>}>
         <WholeNumbersPathwayMap topicRoute={topicRoute} availableSkillCodes={pathwaySkills} map={map} journey={journey} topic={journeyTopic} />
+      </Suspense> : integersPathwayEnabled && IntegersPathwayMap && integersPathwaySkills.length > 0 ? <Suspense fallback={<div role="status">Loading roadmap…</div>}>
+        <IntegersPathwayMap topicRoute={topicRoute} availableSkillCodes={integersPathwaySkills} map={map} journey={journey} topic={journeyTopic} />
       </Suspense> : <TopicLearningMap map={map} journey={journey} topic={journeyTopic} />}
       {grade9YearPlan.some((item) => item.topicCode === topicCode) ? (
         <section className="learning-lesson-resources" aria-label="Level 1 to 4 thinking guide">

@@ -30,7 +30,9 @@ const minifyDeferredLibraries: Plugin = {
       if (chunk.name !== 'RenderedEquation' && chunk.name !== 'supabase-auth-js'
         && chunk.name !== 'supabase-postgrest-js' && chunk.name !== 'supabase-storage-js'
         && chunk.name !== 'CognitiveLevelGuide' && chunk.name !== 'WholeNumbersPathway'
-        && chunk.name !== 'AdminMoodleSyncPanel' && chunk.name !== 'AdminClassesRoute') {
+        && chunk.name !== 'IntegersPathway'
+        && chunk.name !== 'AdminMoodleSyncPanel' && chunk.name !== 'AdminClassesRoute'
+        && chunk.name !== 'AdminStudentsRoute' && chunk.name !== 'StudentAssignmentDetailRoute') {
         return null;
       }
       const result = await transformWithEsbuild(code, chunk.fileName, { loader: 'js', format: 'esm', charset: 'utf8', minify: true, legalComments: 'eof' });
