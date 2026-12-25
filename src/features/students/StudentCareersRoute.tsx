@@ -1,6 +1,6 @@
 import discoveryStyles from './student-discovery.css?inline';
 import type { FormEvent } from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { ErrorState, PageShell, SkeletonCard } from '../../components/dashboard/DashboardDesignSystem';
@@ -31,6 +31,7 @@ import { saveCareerProfile, type CareerProgramme, type StudentCareerProfile } fr
 import { useStudentCareersQuery, useStudentDashboardQuery, useStudentResultsQuery } from './studentQueries';
 
 const MAX_CHAT_MESSAGES = 12;
+const CareerStudyGuide = lazy(() => import('./CareerStudyGuide'));
 
 function emptyProfile(): StudentCareerProfile {
   return { interests: [], preferredSubjects: [], targetCareers: [], apsTarget: null, savedCareers: [] };
@@ -121,7 +122,7 @@ export function StudentCareersRoute() {
 
   const selectedCareerId = searchParams.get('career') ?? '';
   const requestedView = searchParams.get('view');
-  const supportedViews = new Set(['home', 'compass', 'worlds', 'career', 'pathway']);
+  const supportedViews = new Set(['home', 'compass', 'worlds', 'career', 'pathway', 'study']);
   // Existing shared links used only ?career=. Keep those links useful by
   // opening the established pathway, while all new navigation names its view.
   const view = requestedView && supportedViews.has(requestedView) ? requestedView : selectedCareerId ? 'pathway' : 'home';
@@ -202,7 +203,7 @@ export function StudentCareersRoute() {
   function navigate(viewName: string, values: Record<string, string> = {}) {
     const next = new URLSearchParams(searchParams);
     next.set('view', viewName);
-    for (const key of ['career', 'world', 'focus']) {
+    for (const key of ['career', 'world', 'focus', 'section']) {
       const value = values[key];
       if (value) next.set(key, value); else next.delete(key);
     }
@@ -286,6 +287,15 @@ export function StudentCareersRoute() {
             {view === 'compass' ? <CareerCompass careers={careers} profile={profile} subjects={careersQuery.data.supportedSubjects ?? []} onSaveAnswers={(interests, preferredSubjects) => updateProfile({ interests, preferredSubjects })} onNavigate={navigate} onAskOdie={openOdie} /> : null}
             {view === 'worlds' ? <CareerWorlds careers={careers} selectedWorldId={searchParams.get('world') ?? ''} focusSearch={searchParams.get('focus') === 'search'} savedIds={profile.savedCareers} onNavigate={navigate} onToggleSave={(careerId) => updateProfile({ savedCareers: toggleValue(optimisticProfileRef.current.savedCareers, careerId) })} /> : null}
             {view === 'career' && selectedCareer ? <CareerDetail career={selectedCareer} careers={careers} programmes={programmes} saved={profile.savedCareers.includes(selectedCareer.id)} onNavigate={navigate} onToggleSave={() => updateProfile({ savedCareers: toggleValue(optimisticProfileRef.current.savedCareers, selectedCareer.id) })} onAskOdie={openOdie} /> : null}
+            {view === 'study' && <Suspense fallback={<SkeletonCard />}>
+              <CareerStudyGuide
+                section={searchParams.get('section')}
+                institutions={careersQuery.data.institutions ?? []}
+                programmes={careersQuery.data.programmes ?? []}
+                onBack={() => navigate('home')}
+                onSectionChange={(section) => navigate('study', { section })}
+              />
+            </Suspense>}
             {view === 'pathway' ? <div className="discovery-plan">
               <div className="discovery-line">
                 <button onClick={() => selectedCareer ? navigate('career', { career: selectedCareer.id }) : navigate('home')} type="button"><ArrowLeft aria-hidden="true" />{selectedCareer ? 'Career overview' : 'Careers home'}</button>
