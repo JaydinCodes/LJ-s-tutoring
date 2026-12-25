@@ -54,9 +54,9 @@ export function JourneyMap({ journey, publishedTopicCount }: { journey: Learning
   );
 }
 
-type AssessmentNode = { label: string; status: 'available' | 'in_progress' | 'completed' | 'unavailable'; route?: string; explanation: string };
+export type AssessmentNode = { label: string; status: 'available' | 'in_progress' | 'completed' | 'unavailable'; route?: string; explanation: string };
 
-function AssessmentCheckpoint({ node }: { node: AssessmentNode }) {
+export function AssessmentCheckpoint({ node }: { node: AssessmentNode }) {
   const body = <>
     <span className="learning-topic-milestone-title">{node.status === 'completed' ? <Check size={16} aria-hidden="true" /> : null}{node.label}</span>
     <span className="learning-muted">{node.explanation}</span>
@@ -66,7 +66,7 @@ function AssessmentCheckpoint({ node }: { node: AssessmentNode }) {
     : <div className="learning-topic-milestone">{body}</div>;
 }
 
-function firstAssessmentRoute(journey: LearningJourney | undefined, topicCode: string, assessmentType: string) {
+export function firstAssessmentRoute(journey: LearningJourney | undefined, topicCode: string, assessmentType: string) {
   if (journey?.primary.topicCode === topicCode && journey.primary.route && (
     (assessmentType === 'topic_baseline' && journey.primary.action === 'start_baseline')
     || (assessmentType === 'endline' && journey.primary.action === 'start_endline')

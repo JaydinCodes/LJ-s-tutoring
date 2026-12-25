@@ -1,8 +1,10 @@
 import { ArrowLeft, ArrowRight, BookOpen, ChevronDown } from 'lucide-react';
 import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { AssessmentCheckpoint, firstAssessmentRoute } from './LearningMap';
 import { MathEquation, MathText } from './LearnerMath';
 import { HcfApply, HcfDiscovery, HcfFactorTrees, HcfPractice } from './HcfSnackPacks';
+import type { LearningJourney, LearningJourneyTopic, TopicLearningMap } from './studentLearningRepository';
 import { wholeNumbersPathwayPractice, type PracticeQuestion } from './wholeNumbersPathwayPractice';
 import { highestCommonFactor, lowestCommonMultiple, primeFactors, primeFactorNotation } from './wholeNumbersStudioMath';
 import { WHOLE_NUMBERS_SECTIONS, selectWholeNumbersSection, type PathwayExample, type PathwaySection } from './wholeNumbersPathwayContent';
@@ -123,14 +125,54 @@ function ExampleCard({ example, index, challenge }: { example: PathwayExample; i
   </article>;
 }
 
-export function WholeNumbersPathwayMap({ topicRoute, availableSkillCodes }: { topicRoute: string; availableSkillCodes: readonly string[] }) {
+export function WholeNumbersPathwayMap({
+  topicRoute,
+  availableSkillCodes,
+  map,
+  journey,
+  topic,
+}: {
+  topicRoute: string;
+  availableSkillCodes: readonly string[];
+  map?: TopicLearningMap;
+  journey?: LearningJourney;
+  topic?: LearningJourneyTopic | null;
+}) {
   const groups = [...new Set(WHOLE_NUMBERS_SECTIONS.map(section => section.group))];
-  return <section className="wn-map" aria-labelledby="wn-map-heading"><style>{pathwayStyles}</style><div><h2 id="wn-map-heading">Explore Whole Numbers</h2><p className="learning-muted">19 learning sections across the five assessed skills. Your recorded progress is shown in the topic map below.</p></div>
+  const prerequisite = journey?.prerequisiteRecommendation;
+  const returnTopic = prerequisite?.originTopicCode || topic?.topicCode || map?.topicCode || 'WHOLE-NUMBERS';
+  const baselineRoute = map ? firstAssessmentRoute(journey, map.topicCode, 'topic_baseline') : undefined;
+  const endlineRoute = map ? firstAssessmentRoute(journey, map.topicCode, 'endline') : undefined;
+  const challengeRoute = map ? firstAssessmentRoute(journey, map.topicCode, 'mastery_challenge') : undefined;
+  const challengeAvailable = topic?.status === 'mastery_challenge_available';
+  const skillStatusByCode = new Map((map?.skills ?? []).map((skill) => [skill.skillCode, skill]));
+
+  return <section className="wn-map" aria-labelledby="wn-map-heading"><style>{pathwayStyles}</style>
+    <div className="learning-section-heading">
+      <div>
+        <h2 id="wn-map-heading">Explore Whole Numbers</h2>
+        <p className="learning-muted">19 learning sections across the five assessed skills.</p>
+      </div>
+      {map ? <span className="learning-muted">{map.skills.length} {map.skills.length === 1 ? 'skill' : 'skills'}</span> : null}
+    </div>
+    {map ? <>
+      <p className="learning-path-start">Start</p>
+      <AssessmentCheckpoint node={{ label: 'Baseline assessment', status: map.baseline.status, route: baselineRoute, explanation: map.baseline.status === 'available' ? 'Find your starting point.' : map.baseline.status === 'completed' ? 'Your starting evidence is saved.' : map.baseline.status === 'in_progress' ? 'Resume your saved assessment.' : 'Not available yet.' }} />
+      {prerequisite ? <Link to={`/dashboard/student/learning/bridge/${encodeURIComponent(prerequisite.skillCode)}?returnTopic=${encodeURIComponent(returnTopic)}`} className="learning-topic-foundation"><span className="learning-text-link">Helpful Grade 8 detour <ArrowRight size={16} aria-hidden="true" /></span><span className="learning-muted">Review this foundation, then return to {map.topicName}.</span></Link> : null}
+    </> : null}
     {groups.map((group, index) => {
       const sections = WHOLE_NUMBERS_SECTIONS.filter(section => section.group === group);
+      const groupSkill = sections[0] ? skillStatusByCode.get(sections[0].skillCode) : undefined;
+      const statusSuffix = groupSkill?.practiceStatus === 'completed'
+        ? 'Completed · '
+        : groupSkill?.practiceStatus === 'in_progress'
+          ? 'In progress · '
+          : groupSkill?.practiceAttempted
+            ? 'Attempted · '
+            : '';
       return <details key={group} open={index === 0 || undefined}>
         <summary><BookOpen size={18} aria-hidden="true" />{group}
-          <span className="learning-muted">{sections.length}</span><ChevronDown size={16} aria-hidden="true" />
+          <span className="learning-muted">{statusSuffix}{sections.length}</span><ChevronDown size={16} aria-hidden="true" />
         </summary>
         <ol>{sections.map(section => <li key={section.id}>
           {availableSkillCodes.includes(section.skillCode)
@@ -142,6 +184,11 @@ export function WholeNumbersPathwayMap({ topicRoute, availableSkillCodes }: { to
         </li>)}</ol>
       </details>;
     })}
+    {map ? <>
+      <AssessmentCheckpoint node={{ label: challengeAvailable ? 'Mastery challenge' : 'Mastery milestone', status: challengeAvailable ? 'available' : topic?.status === 'mastered' ? 'completed' : 'unavailable', route: challengeRoute, explanation: challengeAvailable ? 'Your independent challenge is ready.' : topic?.status === 'mastered' ? 'Formal evidence has recorded mastery.' : 'Available when your assessment evidence makes it eligible.' }} />
+      <AssessmentCheckpoint node={{ label: 'Endline assessment', status: map.endline.status, route: endlineRoute, explanation: map.endline.status === 'available' ? 'Your independent endline is ready.' : map.endline.status === 'completed' ? 'Your endline evidence is saved.' : map.endline.status === 'in_progress' ? 'Resume your saved endline.' : 'Available when you are eligible.' }} />
+      <p className="learning-muted learning-notice">Practice builds skills. Only formal assessments record topic mastery.</p>
+    </> : null}
   </section>;
 }
 
@@ -204,7 +251,7 @@ export function WholeNumbersPathwayLesson({ skillCode, sectionId, topicRoute, av
       <div className="wn-brief">
         <h2 id="wn-title" tabIndex={-1} ref={headingRef}>{section.title}</h2>
         <p className="wn-goal">{section.goal}</p>
-        <p className="wn-preview-notice">Content review preview. Self-checks are unscored.</p>
+        <p className="wn-preview-notice">Self-checks are unscored. Use recorded practice to log progress.</p>
       </div>
       <section className="wn-stage" aria-labelledby="wn-title">
       {stage.value !== 'discover' && <p className="learning-eyebrow">{stage.label}</p>}
