@@ -43,6 +43,7 @@ export type FormulaPathwaySection<TVisual extends string = string> = {
   subtopicId: string;
   group: string;
   skillCode: string;
+  aliasSkillCodes?: readonly string[];
   title: string;
   goal: string;
   hook: string;
@@ -78,16 +79,31 @@ export function formulaPathwayRoute(
   return `${topicRoute}?${params}`;
 }
 
-export function selectFormulaSection<TSection extends Pick<FormulaPathwaySection, 'id' | 'skillCode'>>(
+export function sectionMatchesSkill(
+  section: Pick<FormulaPathwaySection, 'skillCode' | 'aliasSkillCodes'>,
+  skillCode: string,
+): boolean {
+  return section.skillCode === skillCode || Boolean(section.aliasSkillCodes?.includes(skillCode));
+}
+
+export function resolveAvailableSectionSkill(
+  section: Pick<FormulaPathwaySection, 'skillCode' | 'aliasSkillCodes'>,
+  availableSkillCodes: readonly string[],
+): string | null {
+  if (availableSkillCodes.includes(section.skillCode)) return section.skillCode;
+  return section.aliasSkillCodes?.find((code) => availableSkillCodes.includes(code)) ?? null;
+}
+
+export function selectFormulaSection<TSection extends Pick<FormulaPathwaySection, 'id' | 'skillCode' | 'aliasSkillCodes'>>(
   sections: readonly TSection[],
   skillCode: string,
   sectionId: string | null,
 ): TSection | undefined {
   if (sectionId) {
-    const exact = sections.find((section) => section.id === sectionId && section.skillCode === skillCode);
+    const exact = sections.find((section) => section.id === sectionId && sectionMatchesSkill(section, skillCode));
     if (exact) return exact;
   }
-  return sections.find((section) => section.skillCode === skillCode);
+  return sections.find((section) => sectionMatchesSkill(section, skillCode));
 }
 
 export function FormulaCardView({ card }: { card: FormulaCard }) {
@@ -254,19 +270,22 @@ export function FormulaPathwayMap<TVisual extends string>({
               <ChevronDown size={16} aria-hidden="true" />
             </summary>
             <ol>
-              {groupSections.map((section) => (
-                <li key={section.id}>
-                  {availableSkillCodes.includes(section.skillCode) ? (
-                    <Link to={formulaPathwayRoute(topicRoute, section)}>
-                      <span className="int-index" aria-hidden="true">{sections.indexOf(section) + 1}</span>
-                      <span>{section.title}</span>
-                      <ArrowRight size={16} aria-hidden="true" />
-                    </Link>
-                  ) : (
-                    <span>{section.title} — awaiting publication</span>
-                  )}
-                </li>
-              ))}
+              {groupSections.map((section) => {
+                const resolvedSkill = resolveAvailableSectionSkill(section, availableSkillCodes);
+                return (
+                  <li key={section.id}>
+                    {resolvedSkill ? (
+                      <Link to={formulaPathwayRoute(topicRoute, { id: section.id, skillCode: resolvedSkill })}>
+                        <span className="int-index" aria-hidden="true">{sections.indexOf(section) + 1}</span>
+                        <span>{section.title}</span>
+                        <ArrowRight size={16} aria-hidden="true" />
+                      </Link>
+                    ) : (
+                      <span>{section.title} — awaiting publication</span>
+                    )}
+                  </li>
+                );
+              })}
             </ol>
           </details>
         );
@@ -327,11 +346,13 @@ export function FormulaPathwayLesson<TVisual extends string>({
         : rawStep;
   const stage = stages.find(({ value }) => value === normalizedStep) ?? stages[0];
   const index = sections.indexOf(section);
-  const previous = sections.slice(0, index).reverse().find((item) => availableSkillCodes.includes(item.skillCode));
-  const next = sections.slice(index + 1).find((item) => availableSkillCodes.includes(item.skillCode));
-  const route = (target: FormulaStage) => formulaPathwayRoute(topicRoute, section, target, context);
-  const nextSectionRoute = next
-    ? formulaPathwayRoute(topicRoute, next, 'discover', next.skillCode === section.skillCode ? context : undefined)
+  const previous = sections.slice(0, index).reverse().find((item) => resolveAvailableSectionSkill(item, availableSkillCodes) !== null);
+  const next = sections.slice(index + 1).find((item) => resolveAvailableSectionSkill(item, availableSkillCodes) !== null);
+  const route = (target: FormulaStage) => formulaPathwayRoute(topicRoute, { id: section.id, skillCode }, target, context);
+  const nextSkillCode = next ? resolveAvailableSectionSkill(next, availableSkillCodes) : null;
+  const previousSkillCode = previous ? resolveAvailableSectionSkill(previous, availableSkillCodes) : null;
+  const nextSectionRoute = next && nextSkillCode
+    ? formulaPathwayRoute(topicRoute, { id: next.id, skillCode: nextSkillCode }, 'discover', nextSkillCode === skillCode ? context : undefined)
     : topicRoute;
 
   const requestedExample = Number(search.get('example'));
@@ -452,8 +473,8 @@ export function FormulaPathwayLesson<TVisual extends string>({
             <Link className="learning-text-link" to={route(previousStage.value)}>
               <ArrowLeft size={16} aria-hidden="true" /> Back: {previousStage.label}
             </Link>
-          ) : previous ? (
-            <Link className="learning-text-link" to={formulaPathwayRoute(topicRoute, previous)}>
+          ) : previous && previousSkillCode ? (
+            <Link className="learning-text-link" to={formulaPathwayRoute(topicRoute, { id: previous.id, skillCode: previousSkillCode })}>
               <ArrowLeft size={16} aria-hidden="true" /> Previous: {previous.title}
             </Link>
           ) : (
