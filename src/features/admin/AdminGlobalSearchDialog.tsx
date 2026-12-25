@@ -30,6 +30,7 @@ const adminQuickDestinations = [
   { label: 'Tutoring Schedule', subtitle: 'Calendar, appointments & attendance', to: '/dashboard/admin/schedule', keywords: 'calendar sessions bookings recurring' },
   { label: 'Client Communications', subtitle: 'Email, WhatsApp, templates & outbox', to: '/dashboard/admin/communications', keywords: 'messages email whatsapp reminders' },
   { label: 'Academic Progress & PDF Reports', subtitle: 'Analytics, gaps, goals & report delivery', to: '/dashboard/admin/reports', keywords: 'progress report pdf analytics objectives gaps' },
+  { label: 'Classes & Moodle Sync', subtitle: 'Cohorts, enrolments & 1-click Moodle course sync', to: '/dashboard/admin/classes', keywords: 'classes cohorts moodle sync enrolments students' },
   { label: 'Assignments', subtitle: 'Create and manage learner assignments', to: '/dashboard/admin/assignments', keywords: 'assignments worksheets drafts homework' },
   { label: 'AI Marking', subtitle: 'Review marks and publish approved results', to: '/dashboard/admin/ai-grading', keywords: 'ai grading pending approval retry' },
   { label: 'Results', subtitle: 'Marks, feedback and result release', to: '/dashboard/admin/results', keywords: 'markbook marks grading submissions' },

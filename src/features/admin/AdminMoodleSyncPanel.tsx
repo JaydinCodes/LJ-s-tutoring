@@ -22,8 +22,11 @@ type SyncState = {
 
 type OverviewResponse = {
   configured: boolean;
+  connected?: boolean;
   moodleBaseUrl: string | null;
   missingSecret?: string;
+  connectionError?: string;
+  warning?: string;
   site: { sitename: string; release: string; siteurl: string } | null;
   moodleCourses: MoodleCourseOption[];
   state: SyncState;
@@ -54,7 +57,21 @@ async function invokeAdminMoodleSync<T>(body: Record<string, unknown>): Promise<
   const { data, error } = await requireSupabase().functions.invoke<T & { error?: string; detail?: string }>('admin-moodle-sync', {
     body,
   });
-  if (error) throw error;
+  if (error) {
+    let detailedMessage = error instanceof Error ? error.message : 'Moodle sync request failed.';
+    const ctx = (error as { context?: Response }).context;
+    if (ctx && typeof ctx.clone === 'function') {
+      try {
+        const payload = await ctx.clone().json() as { error?: string; detail?: string; message?: string };
+        if (payload?.detail) detailedMessage = `${payload.error ?? 'Error'}: ${payload.detail}`;
+        else if (payload?.error) detailedMessage = String(payload.error);
+        else if (payload?.message) detailedMessage = String(payload.message);
+      } catch {
+        // Fall back to default error message when response body is not JSON.
+      }
+    }
+    throw new Error(detailedMessage);
+  }
   if (data && typeof data === 'object' && 'error' in data && data.error) {
     throw new Error(data.detail ? `${data.error}: ${data.detail}` : String(data.error));
   }
@@ -130,10 +147,15 @@ export function AdminMoodleSyncPanel({ classes }: { classes: AdminClassRecord[] 
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-xl font-semibold text-slate-950 dark:text-white">Moodle 1-Click Sync</h2>
-            {overview?.configured ? (
+            {overview?.configured && overview.connected !== false ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
                 <CheckCircle2 size={14} aria-hidden="true" />
                 Connected{overview.site?.release ? ` · Moodle ${overview.site.release.split(' ')[0]}` : ''}
+              </span>
+            ) : overview?.configured && overview.connected === false ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-medium text-rose-800 dark:bg-rose-950/60 dark:text-rose-200">
+                <AlertCircle size={14} aria-hidden="true" />
+                Connection issue
               </span>
             ) : (
               <StatusBadge value="pending" />
@@ -189,6 +211,25 @@ export function AdminMoodleSyncPanel({ classes }: { classes: AdminClassRecord[] 
             Add <code>{overview.missingSecret}</code> in Supabase Project Settings → Edge Functions → Secrets to activate 1-click Moodle course, student, and content sync.
           </p>
         </div>
+      ) : null}
+
+      {overview?.connectionError ? (
+        <div role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-100">
+          <p className="flex items-center gap-2 font-semibold">
+            <AlertCircle size={16} aria-hidden="true" />
+            Could not authenticate with Moodle admin service
+          </p>
+          <p className="mt-1 font-mono text-xs opacity-90">{overview.connectionError}</p>
+          <p className="mt-2 text-xs text-rose-800/90 dark:text-rose-200/80">
+            Verify that <code>MOODLE_ADMIN_TOKEN</code> in Supabase Edge Function Secrets matches an active token for <strong>Admin User</strong> on the <strong>Odysseus Admin Sync</strong> service in Moodle.
+          </p>
+        </div>
+      ) : null}
+
+      {overview?.warning ? (
+        <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-100">
+          {overview.warning}
+        </p>
       ) : null}
 
       {overview?.configured ? (
@@ -252,7 +293,7 @@ export function AdminMoodleSyncPanel({ classes }: { classes: AdminClassRecord[] 
                           const res = await invokeAdminMoodleSync<{ result: { moodleCourseId: number } }>({ action: 'create_and_link_course', classId: cls.id });
                           return `Created & linked Moodle Course #${res.result.moodleCourseId} for ${cls.name}.`;
                         })}
-                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-brand-navy px-3 py-1.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-academy-gold px-3 py-1.5 text-sm font-semibold text-academy-navy hover:bg-academy-gold/90 disabled:opacity-50"
                       >
                         Create & Link in Moodle
                       </button>
@@ -269,7 +310,7 @@ export function AdminMoodleSyncPanel({ classes }: { classes: AdminClassRecord[] 
                         const res = await invokeAdminMoodleSync<{ syncedCount: number; total: number }>({ action: 'sync_class_students', classId: cls.id });
                         return `Synced ${res.syncedCount} of ${res.total} active students in ${cls.name} with Moodle Course #${classLink.moodleCourseId}.`;
                       })}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-brand-navy px-3.5 py-1.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-academy-gold px-3.5 py-1.5 text-sm font-semibold text-academy-navy hover:bg-academy-gold/90 disabled:opacity-50"
                     >
                       <Users size={15} aria-hidden="true" />
                       {busyKey === `students:${cls.id}` ? 'Syncing students…' : `Sync All Enrolled Students (${activeEnrolled.length})`}
@@ -411,7 +452,7 @@ export function AdminMoodleSyncPanel({ classes }: { classes: AdminClassRecord[] 
                                     });
                                     return `Approved & published Moodle Module #${label.moduleId} to ${chosenSubtopic?.label ?? draft.subtopicId}.`;
                                   })}
-                                  className="min-h-[36px] rounded bg-brand-navy px-3 py-1 font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                                  className="min-h-[36px] rounded bg-academy-gold px-3 py-1 font-semibold text-academy-navy hover:bg-academy-gold/90 disabled:opacity-50"
                                 >
                                   Approve &amp; Publish
                                 </button>
@@ -490,7 +531,7 @@ export function AdminMoodleSyncPanel({ classes }: { classes: AdminClassRecord[] 
                                     });
                                     return `Saved release gates for Moodle grade item #${item.itemId}.`;
                                   })}
-                                  className="min-h-[36px] rounded bg-brand-navy px-3 py-1 font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                                  className="min-h-[36px] rounded bg-academy-gold px-3 py-1 font-semibold text-academy-navy hover:bg-academy-gold/90 disabled:opacity-50"
                                 >
                                   Save Gate
                                 </button>
