@@ -211,8 +211,9 @@ async function callMoodleAdmin(
   const response = await send(`${moodleBaseUrl}/webservice/rest/server.php`, {
     method: 'POST',
     redirect: 'error',
-    signal: AbortSignal.timeout(12_000),
-    body: form,
+    signal: AbortSignal.timeout(20_000),
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: form.toString(),
   });
   if (!response.ok) {
     throw new Error(`Moodle HTTP ${response.status} on ${wsfunction}`);
@@ -292,7 +293,10 @@ export function createAdminMoodleSyncHandler(
       body: {},
     });
     if (!stateRes.ok || !isRecord(stateRes.data)) {
-      return respond(500, { error: 'moodle_sync_state_unavailable' });
+      const pgDetail = isRecord(stateRes.data) && typeof stateRes.data.message === 'string'
+        ? stateRes.data.message.slice(0, 180)
+        : `HTTP ${stateRes.status}`;
+      return respond(500, { error: 'moodle_sync_state_unavailable', detail: pgDetail });
     }
     const syncState = stateRes.data as {
       classLinks: Array<{ id: string; organizationId: string; classId: string; moodleCourseId: number; status: string }>;
@@ -305,6 +309,7 @@ export function createAdminMoodleSyncHandler(
       if (!configured || !moodleBaseUrl) {
         return respond(200, {
           configured: false,
+          connected: false,
           moodleBaseUrl: moodleBaseUrl ?? null,
           missingSecret: !moodleBaseUrl ? 'MOODLE_BASE_URL' : 'MOODLE_ADMIN_TOKEN',
           site: null,
@@ -313,10 +318,7 @@ export function createAdminMoodleSyncHandler(
         });
       }
       try {
-        const [siteInfo, rawCourses] = await Promise.all([
-          callMoodleAdmin(send, moodleBaseUrl, moodleAdminToken, 'core_webservice_get_site_info'),
-          callMoodleAdmin(send, moodleBaseUrl, moodleAdminToken, 'core_course_get_courses'),
-        ]);
+        const siteInfo = await callMoodleAdmin(send, moodleBaseUrl, moodleAdminToken, 'core_webservice_get_site_info');
         const site = isRecord(siteInfo)
           ? {
             sitename: typeof siteInfo.sitename === 'string' ? siteInfo.sitename : 'Moodle',
@@ -324,27 +326,40 @@ export function createAdminMoodleSyncHandler(
             siteurl: typeof siteInfo.siteurl === 'string' ? siteInfo.siteurl : moodleBaseUrl,
           }
           : null;
-        const moodleCourses = Array.isArray(rawCourses)
-          ? rawCourses
-            .filter((c): c is Record<string, unknown> => isRecord(c) && isPositiveInt(c.id) && c.id > 1)
-            .map((c) => ({
-              id: c.id as number,
-              fullname: typeof c.fullname === 'string' ? c.fullname.trim() : `Course ${c.id}`,
-              shortname: typeof c.shortname === 'string' ? c.shortname.trim() : '',
-              visible: c.visible === 1 || c.visible === true,
-            }))
-          : [];
+        let moodleCourses: Array<{ id: number; fullname: string; shortname: string; visible: boolean }> = [];
+        let warning: string | undefined;
+        try {
+          const rawCourses = await callMoodleAdmin(send, moodleBaseUrl, moodleAdminToken, 'core_course_get_courses');
+          moodleCourses = Array.isArray(rawCourses)
+            ? rawCourses
+              .filter((c): c is Record<string, unknown> => isRecord(c) && isPositiveInt(c.id) && c.id > 1)
+              .map((c) => ({
+                id: c.id as number,
+                fullname: typeof c.fullname === 'string' ? c.fullname.trim() : `Course ${c.id}`,
+                shortname: typeof c.shortname === 'string' ? c.shortname.trim() : '',
+                visible: c.visible === 1 || c.visible === true,
+              }))
+            : [];
+        } catch (courseErr) {
+          warning = courseErr instanceof Error ? courseErr.message : 'Could not list Moodle courses.';
+        }
         return respond(200, {
           configured: true,
+          connected: true,
           moodleBaseUrl,
           site,
           moodleCourses,
+          warning,
           state: syncState,
         });
       } catch (error) {
-        return respond(502, {
-          error: 'moodle_unreachable',
-          detail: error instanceof Error ? error.message : 'Could not reach Moodle admin service',
+        return respond(200, {
+          configured: true,
+          connected: false,
+          moodleBaseUrl,
+          connectionError: error instanceof Error ? error.message : 'Could not reach Moodle admin service',
+          site: null,
+          moodleCourses: [],
           state: syncState,
         });
       }

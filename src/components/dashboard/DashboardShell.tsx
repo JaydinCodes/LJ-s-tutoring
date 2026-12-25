@@ -121,6 +121,7 @@ const navigation = {
     {
       label: 'Teaching',
       items: [
+        { to: '/dashboard/admin/classes', label: 'Classes & Moodle', shortLabel: 'Classes', icon: BookOpen },
         { to: '/dashboard/admin/assignments', label: 'Assignments', icon: ClipboardList },
         { to: '/dashboard/admin/ai-grading', label: 'AI Marking', icon: Sparkles },
         { to: '/dashboard/admin/results', label: 'Results', icon: Trophy },
@@ -482,26 +483,55 @@ function DesktopSidebar({
   onToggle?: () => void;
 }) {
   const location = useLocation();
+  const [hoverExpanded, setHoverExpanded] = useState(false);
   const hidden = role === 'student' && collapsed;
+  const adminHoverRail = role === 'admin' && collapsed;
+  const visuallyCollapsed = collapsed && !(adminHoverRail && hoverExpanded);
+  const floatingExpanded = adminHoverRail && hoverExpanded;
+
+  useEffect(() => {
+    if (!collapsed) setHoverExpanded(false);
+  }, [collapsed]);
+
   return (
-    <aside aria-hidden={hidden || undefined} className={`${role === 'student' ? 'studio-rail' : ''} sticky top-0 hidden h-screen min-h-0 min-w-0 overflow-hidden bg-academy-navy text-white [color-scheme:dark] transition-opacity duration-200 motion-reduce:transition-none lg:flex lg:flex-col ${hidden ? 'pointer-events-none opacity-0' : 'opacity-100'}`} data-lenis-prevent data-testid={`${role}-desktop-sidebar`}>
-      <NavLink end={role === 'student'} aria-label={role === 'admin' && collapsed ? 'Odysseus admin home' : undefined} tabIndex={hidden ? -1 : undefined} className={`shrink-0 border-b border-white/10 ${role === 'student' ? 'studio-rail-brand flex items-center gap-2 px-4 py-5' : 'flex items-center gap-3 px-5 py-5'} ${role === 'admin' ? '!gap-2 !px-3 !py-3' : ''} ${collapsed ? 'justify-center' : ''}`} to={homeHref}>
+    <div className={`sticky top-0 hidden h-screen min-h-0 min-w-0 lg:block ${floatingExpanded ? 'z-30' : 'z-20'}`}>
+      <aside
+        aria-hidden={hidden || undefined}
+        onMouseEnter={adminHoverRail ? () => setHoverExpanded(true) : undefined}
+        onMouseLeave={adminHoverRail ? () => setHoverExpanded(false) : undefined}
+        onFocus={adminHoverRail ? () => setHoverExpanded(true) : undefined}
+        onBlur={adminHoverRail ? (event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+            setHoverExpanded(false);
+          }
+        } : undefined}
+        className={`${role === 'student' ? 'studio-rail' : ''} flex h-full min-h-0 flex-col overflow-hidden bg-academy-navy text-white [color-scheme:dark] transition-[width,opacity,box-shadow] duration-200 motion-reduce:transition-none ${hidden ? 'pointer-events-none opacity-0' : 'opacity-100'} ${floatingExpanded ? 'w-[14.5rem] border-r border-white/15 shadow-2xl shadow-black/50' : 'w-full'}`}
+        data-lenis-prevent
+        data-testid={`${role}-desktop-sidebar`}
+      >
+      <NavLink end={role === 'student'} aria-label={role === 'admin' && visuallyCollapsed ? 'Odysseus admin home' : undefined} tabIndex={hidden ? -1 : undefined} className={`shrink-0 border-b border-white/10 ${role === 'student' ? 'studio-rail-brand flex items-center gap-2 px-4 py-5' : 'flex items-center gap-3 px-5 py-5'} ${role === 'admin' ? '!gap-2 !px-3 !py-3' : ''} ${visuallyCollapsed ? 'justify-center' : ''}`} to={homeHref}>
         <img className={role === 'student' ? 'h-11 w-11 object-contain' : role === 'admin' ? 'h-10 w-10 object-contain' : 'h-12 w-12 object-contain'} loading={role === 'student' ? 'lazy' : undefined} src={role === 'student' ? '/assets/learning-studio/brand-mark.webp' : '/images/project-odysseus-logo-transparent.png'} alt="" />
-        <span className={collapsed ? 'sr-only' : 'min-w-0'}>
+        <span className={visuallyCollapsed ? 'sr-only' : 'min-w-0'}>
           <span className="block font-display text-xl font-semibold text-white">{role === 'student' ? 'Project Odysseus' : 'Odysseus'}</span>
           <span className={`block font-semibold uppercase text-academy-gold ${role === 'student' ? 'text-[0.65rem] tracking-[0.13em]' : 'text-[0.65rem] tracking-[0.16em]'}`}>{role} portal</span>
         </span>
       </NavLink>
       {onToggle ? (
-        <button aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} type="button" onClick={onToggle}
-          className={`mx-3 mt-2 flex min-h-10 shrink-0 items-center gap-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-white/10 hover:text-white ${collapsed ? 'justify-center' : 'px-2.5'}`}>
-          {collapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <><PanelLeftClose size={18} aria-hidden="true" /> Collapse sidebar</>}
+        <button aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} title={collapsed ? 'Pin sidebar open (hover auto-reveals)' : 'Switch to hover auto-hide sidebar'} type="button" onClick={onToggle}
+          className={`mx-3 mt-2 flex min-h-10 shrink-0 items-center gap-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-white/10 hover:text-white ${visuallyCollapsed ? 'justify-center' : 'px-2.5'}`}>
+          {collapsed ? (
+            visuallyCollapsed
+              ? <PanelLeftOpen size={18} aria-hidden="true" />
+              : <><PanelLeftOpen size={18} aria-hidden="true" /> Pin sidebar</>
+          ) : (
+            <><PanelLeftClose size={18} aria-hidden="true" /> Collapse sidebar</>
+          )}
         </button>
       ) : null}
       <nav aria-label={`${role} dashboard`} className={`sidebar-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 ${role === 'admin' ? 'py-2.5' : 'py-4'}`} data-lenis-prevent data-testid={`${role}-desktop-navigation`} id={`${role}-desktop-navigation`}>
         {groups.map((group) => (
           <div className={role === 'admin' ? 'mb-3 border-b border-white/[0.06] pb-2.5 last:mb-0 last:border-b-0 last:pb-0' : 'mb-5 last:mb-0'} key={group.label}>
-            <p className={collapsed ? 'sr-only' : 'mb-1 px-2.5 text-[0.62rem] font-bold uppercase tracking-[0.16em] text-slate-400/90'}>{group.label}</p>
+            <p className={visuallyCollapsed ? 'sr-only' : 'mb-1 px-2.5 text-[0.62rem] font-bold uppercase tracking-[0.16em] text-slate-400/90'}>{group.label}</p>
             <div className="space-y-0.5">
               {group.items.map((item) => {
                 const Icon = item.icon;
@@ -512,15 +542,15 @@ function DesktopSidebar({
                 return (
                   <NavLink
                     key={item.to}
-                    title={collapsed ? item.label : undefined}
-                    className={({ isActive }) => `flex items-center gap-2.5 rounded-lg font-medium transition-all ${role === 'admin' ? 'min-h-8 text-[0.8125rem]' : 'min-h-11 text-sm font-semibold'} ${collapsed ? 'justify-center' : 'px-2.5'} ${isActive ? 'bg-white/[0.14] font-semibold text-white shadow-sm ring-1 ring-white/15 border-l-2 border-academy-gold' : 'text-slate-300 hover:bg-white/[0.07] hover:text-white'}`}
+                    title={visuallyCollapsed ? item.label : undefined}
+                    className={({ isActive }) => `flex items-center gap-2.5 rounded-lg font-medium transition-all ${role === 'admin' ? 'min-h-8 text-[0.8125rem]' : 'min-h-11 text-sm font-semibold'} ${visuallyCollapsed ? 'justify-center' : 'px-2.5'} ${isActive ? 'bg-white/[0.14] font-semibold text-white shadow-sm ring-1 ring-white/15 border-l-2 border-academy-gold' : 'text-slate-300 hover:bg-white/[0.07] hover:text-white'}`}
                     end={item.to === homeHref}
                     tabIndex={hidden ? -1 : undefined}
                     to={item.to}
                   >
                     {({ isActive }) => <>
                       <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-academy-gold' : 'text-current opacity-85'}`} aria-hidden="true" />
-                      <span className={collapsed ? 'sr-only' : 'min-w-0 flex-1 truncate'}>{item.label}</span>
+                      <span className={visuallyCollapsed ? 'sr-only' : 'min-w-0 flex-1 truncate'}>{item.label}</span>
                       {role !== 'admin' ? <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-40" aria-hidden="true" /> : null}
                     </>}
                   </NavLink>
@@ -531,12 +561,13 @@ function DesktopSidebar({
         ))}
       </nav>
       <div className="shrink-0 border-t border-white/10 p-3">
-        <button title={collapsed ? 'Sign out' : undefined} className={`flex min-h-11 w-full items-center gap-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-white/[0.07] hover:text-white ${collapsed ? 'justify-center' : 'px-3'}`} disabled={signingOut} onClick={onSignOut} tabIndex={hidden ? -1 : undefined} type="button">
+        <button title={visuallyCollapsed ? 'Sign out' : undefined} className={`flex min-h-11 w-full items-center gap-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-white/[0.07] hover:text-white ${visuallyCollapsed ? 'justify-center' : 'px-3'}`} disabled={signingOut} onClick={onSignOut} tabIndex={hidden ? -1 : undefined} type="button">
           <LogOut className="h-[1.1rem] w-[1.1rem]" aria-hidden="true" />
-          <span className={collapsed ? 'sr-only' : undefined}>{signingOut ? 'Signing out...' : 'Sign out'}</span>
+          <span className={visuallyCollapsed ? 'sr-only' : undefined}>{signingOut ? 'Signing out...' : 'Sign out'}</span>
         </button>
       </div>
-    </aside>
+      </aside>
+    </div>
   );
 }
 
