@@ -1,0 +1,95 @@
+.int-map,.int-lesson,.int-stage,.int-visual,.int-formula-card,.int-example { display:grid; gap:16px; min-width:0; }
+.int-map { padding:20px; border:1px solid var(--learning-line); border-radius:16px; background:var(--learning-surface); }
+.int-map details { border-top:1px solid var(--learning-line); }
+.int-map summary { display:flex; align-items:center; min-height:48px; cursor:pointer; gap:10px; font-weight:600; }
+.int-map summary span { margin-left:auto; font-size:.85rem; }
+.int-map summary svg:last-child { margin-left:0; }
+.int-map details[open] summary svg:last-child { transform:rotate(180deg); }
+.int-map li a,.int-map li>span { display:flex; gap:12px; align-items:center; padding:12px; text-decoration:none; min-height:44px; border-radius:10px; }
+.int-map li a:hover { background:var(--learning-subtle); color:var(--learning-accent); }
+.int-map li a svg { margin-left:auto; flex-shrink:0; }
+.int-map li>span { color:var(--learning-muted); }
+.int-index { min-width:2rem; color:var(--studio-link); font-weight:700; text-align:center; }
+
+.int-top,.int-between { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+.int-lesson .learning-lesson-steps { grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; border-bottom:1px solid var(--studio-line); }
+.int-lesson .learning-lesson-steps li { border:none; }
+.int-lesson .learning-lesson-steps li a { min-height:44px; justify-content:center; font-size:clamp(.78rem,1.5vw,.92rem); padding:6px 2px; border-radius:0; font-weight:600; }
+.int-lesson .learning-lesson-steps [aria-current] a { background:transparent; color:var(--studio-ink); box-shadow:inset 0 -3px var(--studio-link); }
+
+.int-brief { display:grid; gap:6px; }
+.int-brief h2 { font-size:clamp(1.6rem,3vw,2.2rem); line-height:1.12; overflow-wrap:anywhere; }
+.int-goal { color:var(--learning-muted); font-size:15px; max-width:60ch; }
+.int-hook { padding:14px 16px; border-left:4px solid var(--studio-accent); border-radius:10px; background:var(--learning-subtle); font-size:16px; font-weight:500; line-height:1.5; }
+
+.int-visual-slot { margin:0; border:1px solid var(--learning-line); border-radius:14px; overflow:hidden; background:var(--learning-surface); }
+.int-visual-slot img { display:block; width:100%; height:auto; }
+.int-visual-slot figcaption { padding:10px 14px; font-size:13px; color:var(--learning-muted); }
+
+.int-visual { padding:18px; border:1px solid var(--learning-line); border-radius:14px; background:var(--learning-surface); }
+.int-toggle-row { display:flex; flex-wrap:wrap; gap:8px; }
+.int-toggle-row button { min-height:44px; padding:8px 14px; border-radius:10px; border:1px solid var(--learning-line); background:var(--learning-surface); color:var(--learning-text); font-weight:600; font-size:14px; cursor:pointer; }
+.int-toggle-row button[aria-pressed="true"] { border-color:var(--learning-accent); color:var(--learning-accent); outline:1px solid var(--learning-accent); background:var(--learning-subtle); }
+
+.int-slider-grid { display:grid; gap:8px; }
+.int-slider-label { display:flex; justify-content:space-between; gap:12px; font-size:14px; font-weight:600; }
+.int-slider-label strong { color:var(--learning-accent); font-variant-numeric:tabular-nums; }
+.int-slider { width:100%; min-height:32px; accent-color:var(--learning-accent); cursor:pointer; }
+
+.int-eq-banner { display:grid; gap:10px; justify-items:center; text-align:center; padding:14px; border-radius:12px; background:var(--learning-subtle); overflow-x:auto; }
+.int-step-focus { font-size:14px; font-weight:600; color:var(--learning-text); margin:0; }
+.int-badge { display:inline-block; justify-self:center; padding:5px 12px; border-radius:999px; font-size:13px; font-weight:600; background:var(--learning-surface); border:1px solid var(--learning-line); color:var(--learning-text); }
+.int-badge.is-accent { border-color:var(--learning-accent); color:var(--learning-accent); }
+
+.int-svg { width:100%; max-width:520px; height:auto; margin-inline:auto; display:block; }
+.int-axis { stroke:var(--learning-muted); stroke-width:2; }
+.int-tick { stroke:var(--learning-muted); stroke-width:1.5; }
+.int-zero-tick { stroke:var(--learning-accent); stroke-width:2.5; }
+.int-tick-label { font-size:10px; text-anchor:middle; fill:var(--learning-muted); }
+.int-arc { fill:none; stroke:var(--learning-accent); stroke-width:2.5; stroke-dasharray:5 3; }
+.int-dot-start { fill:var(--learning-surface); stroke:var(--learning-text); stroke-width:2.5; }
+.int-dot-end { fill:var(--learning-accent); stroke:var(--learning-surface); stroke-width:2; }
+.int-point-label { font-size:11px; font-weight:700; text-anchor:middle; fill:var(--learning-text); }
+.int-result-label { font-size:12px; font-weight:700; text-anchor:middle; fill:var(--learning-accent); }
+
+.int-matrix { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; max-width:300px; margin-inline:auto; width:100%; }
+.int-matrix-corner,.int-matrix-head { display:grid; place-items:center; min-height:44px; font-weight:700; color:var(--learning-muted); }
+.int-matrix-cell { min-height:52px; border-radius:12px; border:1.5px solid var(--learning-line); background:var(--learning-surface); color:var(--learning-text); font-size:22px; font-weight:800; cursor:pointer; }
+.int-matrix-cell[aria-pressed="true"] { border-color:var(--learning-accent); background:var(--learning-subtle); color:var(--learning-accent); outline:2px solid var(--learning-accent); }
+
+.int-compare-grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); }
+.int-compare-card { padding:14px; border-radius:12px; border:1px solid var(--learning-line); background:var(--learning-subtle); display:grid; gap:8px; overflow-x:auto; }
+
+.int-formula-card { padding:18px; border:1.5px solid var(--learning-accent); border-radius:14px; background:var(--learning-surface); }
+.int-formula-head { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.int-formula-head h3 { margin:0; font-size:18px; }
+.int-pill { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; padding:4px 10px; border-radius:999px; background:var(--learning-subtle); color:var(--learning-accent); border:1px solid var(--learning-accent); }
+.int-formula-primary { padding:14px; border-radius:12px; background:var(--learning-subtle); font-size:1.2rem; overflow-x:auto; text-align:center; }
+.int-formula-chips { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); }
+.int-formula-chip { padding:10px 12px; border-radius:10px; border:1px solid var(--learning-line); background:var(--learning-surface); display:grid; gap:4px; overflow-x:auto; }
+.int-chip-label { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--learning-muted); }
+.int-formula-aligned { padding:12px 14px; border-radius:10px; background:var(--learning-subtle); display:grid; gap:6px; overflow-x:auto; }
+.int-formula-trap { margin:0; padding:10px 12px; border-left:4px solid var(--learning-attention); border-radius:8px; background:var(--learning-subtle); font-size:14px; }
+
+.int-steps-list { display:grid; gap:10px; list-style:none; padding:0; margin:0; }
+.int-steps-list li { display:grid; grid-template-columns:auto minmax(0,1fr); gap:12px; padding:12px; border:1px solid var(--learning-line); border-radius:12px; background:var(--learning-surface); }
+.int-step-num { display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:var(--learning-subtle); color:var(--learning-accent); font-weight:700; font-size:13px; }
+.int-steps-list h4 { margin:0 0 4px; font-size:15px; font-weight:600; }
+.int-steps-list p { margin:0; font-size:14px; color:var(--learning-muted); }
+.int-math-box { margin-top:8px; padding:10px 12px; border-radius:8px; background:var(--learning-subtle); overflow-x:auto; }
+.int-answer { padding:12px 14px; border-left:4px solid var(--learning-accent); border-radius:8px; background:var(--learning-subtle); }
+
+.int-check { display:grid; gap:10px; padding-block:12px; border-top:1px solid var(--learning-line); }
+.int-check summary { min-height:44px; padding-block:10px; cursor:pointer; font-weight:600; color:var(--learning-accent); }
+.int-check details p { padding:10px 12px; border-radius:8px; background:var(--learning-subtle); margin:0; }
+.int-practice-list { display:grid; gap:10px; list-style:decimal; padding-inline-start:1.4rem; }
+.int-footer { display:grid; gap:12px; border-top:1px solid var(--learning-line); padding-top:12px; }
+.int-stage .int-primary { justify-self:start; margin:0; }
+
+@media (max-width: 480px) {
+  .int-stage .int-primary,.int-stage .learning-secondary { width:100%; }
+  .int-map,.int-visual,.int-formula-card { padding:14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .int-map details[open] summary svg:last-child { transition:none; }
+}
