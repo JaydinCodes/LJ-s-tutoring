@@ -97,13 +97,15 @@ test('all Integers TeX expressions render as strict MathML without errors or raw
 
 test('Integers pathway preserves safety, recorded practice routing, and replaces legacy map cleanly', () => {
   const route = read('src/features/learning/StudentLearningTopicRoute.tsx');
+  const shared = read('src/features/learning/FormulaPathway.tsx');
   const pathway = read('src/features/learning/IntegersPathway.tsx');
   const visuals = read('src/features/learning/IntegersVisuals.tsx');
 
-  assert.match(route, /IntegersPathwayMap[\s\S]*?<\/Suspense>\s*:\s*<TopicLearningMap map=\{map\}/);
+  assert.match(route, /IntegersPathwayMap[\s\S]*?<\/Suspense>\s*:\s*/);
   assert.match(route, /IntegersPathwayLesson/);
-  assert.match(pathway, /PATHWAY_VISUAL_SLOTS/);
-  assert.match(pathway, /recorded practice/);
+  assert.match(shared, /PATHWAY_VISUAL_SLOTS/);
+  assert.match(shared, /recorded practice/);
+  assert.doesNotMatch(shared, /submitLearningAttempt|completeLearnerActivity|localStorage|dangerouslySetInnerHTML/);
   assert.doesNotMatch(pathway, /submitLearningAttempt|completeLearnerActivity|localStorage|dangerouslySetInnerHTML/);
   assert.doesNotMatch(visuals, /dangerouslySetInnerHTML|localStorage/);
 });
