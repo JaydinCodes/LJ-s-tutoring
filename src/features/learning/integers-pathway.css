@@ -93,3 +93,14 @@
 @media (prefers-reduced-motion: reduce) {
   .int-map details[open] summary svg:last-child { transition:none; }
 }
+
+.pat-seq-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(56px,1fr)); gap:8px; }
+.pat-term { display:grid; gap:4px; place-items:center; padding:10px 6px; border-radius:10px; border:1px solid var(--learning-line); background:var(--learning-subtle); }
+.pat-term strong { font-size:18px; font-variant-numeric:tabular-nums; color:var(--learning-accent); }
+.pat-tile-anchor { fill:var(--studio-accent); stroke:#9a540a; stroke-width:1.5; }
+.pat-tile-grow { fill:var(--learning-accent); stroke:var(--learning-surface); stroke-width:1.5; }
+.pat-tile-text { font-size:11px; font-weight:800; text-anchor:middle; fill:#0f172a; }
+.pat-table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
+.pat-table th,.pat-table td { border:1px solid var(--learning-line); padding:6px 8px; text-align:center; }
+.pat-table th[scope="row"] { text-align:left; font-weight:600; color:var(--learning-muted); }
+.pat-table .is-active { background:var(--learning-subtle); color:var(--learning-accent); font-weight:700; }
