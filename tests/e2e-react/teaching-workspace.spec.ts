@@ -1,7 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mockMarkingReview } from './marking-review-fixture';
 
-const links = ['Assignments', 'AI Marking', 'Results'] as const;
+const linksByRole = {
+  admin: ['Classes & Moodle', 'Assignments', 'AI Marking', 'Results'],
+  tutor: ['Assignments', 'AI Marking', 'Results'],
+} as const;
 const hidden = ['Learning quality', 'Learning content', 'Classes', 'Assessments', 'Session approvals', 'Learning evidence', 'Insights'];
 
 async function expectPage(page: Page, title: string) {
@@ -32,7 +35,7 @@ for (const role of ['admin', 'tutor'] as const) {
     await expect(page.locator('html')).toHaveClass(/\bdark\b/);
     const desktop = page.getByTestId(`${role}-desktop-navigation`);
     const teaching = desktop.getByText('Teaching', { exact: true }).locator('..');
-    await expect(teaching.getByRole('link')).toHaveText([...links]);
+    await expect(teaching.getByRole('link')).toHaveText([...linksByRole[role]]);
     for (const name of hidden) {
       await expect(desktop.getByRole('link', { name, exact: true })).toHaveCount(0);
     }
