@@ -1,0 +1,769 @@
+import type { FormulaPathwaySection } from './FormulaPathway';
+
+export type AlgExprVisualKind =
+  | 'termAnatomy'
+  | 'likeTerms'
+  | 'substitutionBox'
+  | 'distributive'
+  | 'monomialQuotient'
+  | 'binomialBox'
+  | 'binomialSquareTrap'
+  | 'commonFactor'
+  | 'dotsVisual'
+  | 'trinomialPairs'
+  | 'fractionGuard';
+
+export type AlgExprSection = FormulaPathwaySection<AlgExprVisualKind>;
+export const ALG_EXPR_TOPIC = 'ALGEBRAIC-EXPRESSIONS' as const;
+
+export const ALG_EXPR_SECTIONS: readonly AlgExprSection[] = [
+  {
+    id: 'T2-AE-01',
+    subtopicId: 't1-expression-parts',
+    group: 'Language, simplification & substitution',
+    skillCode: 'G9.ALG.LANGUAGE',
+    title: 'Algebraic language & terms',
+    goal: 'Identify terms, coefficients, variables, exponents, and constants accurately.',
+    hook: 'In \\(-5x^2 + 3x - 7\\), what belongs to the coefficient of \\(x^2\\)?',
+    visualPrompt: 'Tap each highlighted part of the polynomial to inspect its exact role.',
+    visual: 'termAnatomy',
+    formulaCard: {
+      title: 'Anatomy of a term',
+      primaryFormula: '\\text{term} = (\\text{signed coefficient}) \\times (\\text{variable})^{\\text{exponent}}',
+      chips: [
+        { label: 'Monomial', tex: '1\\text{ term: } -5x^2' },
+        { label: 'Binomial', tex: '2\\text{ terms: } 3x - 7' },
+        { label: 'Trinomial', tex: '3\\text{ terms: } x^2 + 4x - 5' },
+      ],
+      alignedDerivation: '\\begin{aligned} -5x^2 + x - 7 &: \\quad \\text{coeff of } x^2 = -5 \\\\ &\\quad \\text{coeff of } x = +1 \\\\ &\\quad \\text{constant} = -7 \\end{aligned}',
+      trap: 'Every term owns the sign directly in front of it—never drop a leading minus.',
+    },
+    examples: [
+      {
+        levelTag: 'Level 1',
+        prompt: 'For \\(4x^3 - x + 9\\), state the number of terms, the coefficient of \\(x\\), and the constant.',
+        steps: [
+          { title: 'Split at + and −', note: 'Terms are \\(4x^3\\), \\(-x\\), and \\(+9\\).', math: '3\\text{ terms (trinomial)}' },
+          { title: 'Read coefficient of x', note: 'An invisible \\(1\\) sits before \\(x\\) with its minus.', math: '\\text{coeff of } x = -1' },
+          { title: 'Read constant', note: 'The term with no variable is \\(9\\).', math: '\\text{constant} = 9' },
+        ],
+        answer: '3 terms; coefficient of \\(x\\) is \\(-1\\); constant is \\(9\\).',
+      },
+      {
+        levelTag: 'Level 2',
+        prompt: 'Write \\(7 - 2x^4 + 5x^2\\) in descending powers of \\(x\\) and state its degree.',
+        steps: [
+          { title: 'Check exponents', note: 'Exponents of \\(x\\) are \\(4\\), \\(2\\), and \\(0\\).', math: '4 > 2 > 0' },
+          { title: 'Reorder with signs intact', note: 'Keep each term’s sign attached when moving it.', math: '-2x^4 + 5x^2 + 7' },
+          { title: 'Read highest exponent', note: 'The highest power of \\(x\\) is the degree.', math: '\\text{degree} = 4' },
+        ],
+        answer: '\\(-2x^4 + 5x^2 + 7\\); degree \\(4\\).',
+      },
+      {
+        levelTag: 'Level 3',
+        prompt: 'Translate “subtract twice the square of \\(p\\) from five times \\(p\\)” into algebra.',
+        steps: [
+          { title: 'Build both parts', note: '“Twice the square of \\(p\\)” is \\(2p^2\\); “five times \\(p\\)” is \\(5p\\).', math: '2p^2 \\quad \\text{and} \\quad 5p' },
+          { title: 'Watch “subtract A from B”', note: 'Start with B (\\(5p\\)), then subtract A (\\(2p^2\\)).', math: '5p - 2p^2' },
+          { title: 'Check order', note: 'Subtraction is not commutative.', math: '5p - 2p^2 \\neq 2p^2 - 5p' },
+        ],
+        answer: '\\(5p - 2p^2\\)',
+      },
+    ],
+    guided: {
+      prompt: 'State the coefficient of \\(y\\) and the constant term in \\(6y^2 - y - 11\\).',
+      hint: 'Keep the sign in front of each term, and remember \\(-y = -1y\\).',
+      solution: 'Coefficient of \\(y\\) is \\(-1\\); constant term is \\(-11\\).',
+    },
+    independent: [
+      { prompt: 'Classify \\(3a^2b - 4ab\\) by number of terms.', solution: 'Binomial (2 terms).' },
+      { prompt: 'State the degree of \\(8 - 3m^2 + 6m^5\\).', solution: 'Degree \\(5\\).' },
+      { prompt: 'Write “three less than four times \\(n\\)” as an expression.', solution: '\\(4n - 3\\).' },
+    ],
+    application: {
+      prompt: 'A taxi charges R25 base fare plus R12 per km, minus a R10 voucher if distance \\(d > 5\\). Write the expression and identify its constant term.',
+      solution: '\\(12d + 25 - 10 = 12d + 15\\); the constant term is \\(15\\).',
+    },
+  },
+  {
+    id: 'T2-AE-02',
+    subtopicId: 't2-substitution',
+    group: 'Language, simplification & substitution',
+    skillCode: 'G9.ALG.LIKE_TERMS',
+    title: 'Collecting like terms',
+    goal: 'Combine like terms by matching identical variable-exponent signatures.',
+    hook: 'Why can \\(3x^2 + 5x^2\\) combine to \\(8x^2\\), while \\(3x^2 + 5x\\) cannot?',
+    visualPrompt: 'Filter by term family to see which terms can legally merge.',
+    visual: 'likeTerms',
+    formulaCard: {
+      title: 'Like-term rule',
+      primaryFormula: 'ax^n + bx^n = (a + b)x^n',
+      chips: [
+        { label: 'Like terms', tex: '3xy \\text{ and } -7yx' },
+        { label: 'Unlike terms', tex: '4x^2 \\text{ and } 4x' },
+        { label: 'Exponent stays', tex: '2x + 3x = 5x \\;(\\neq 5x^2)' },
+      ],
+      alignedDerivation: '\\begin{aligned} 4x^2 - 3x + 5 - x^2 + 7x - 2 &= (4 - 1)x^2 + (-3 + 7)x + (5 - 2) \\\\ &= 3x^2 + 4x + 3 \\end{aligned}',
+      trap: 'Adding like terms changes ONLY the coefficient—never change the exponent.',
+    },
+    examples: [
+      {
+        levelTag: 'Level 1',
+        prompt: 'Simplify \\(5a - 2b + 3a + 6b\\).',
+        steps: [
+          { title: 'Group \\(a\\)-terms', note: 'Keep signs attached: \\(5a + 3a\\).', math: '5a + 3a = 8a' },
+          { title: 'Group \\(b\\)-terms', note: 'Combine \\(-2b + 6b\\).', math: '-2b + 6b = +4b' },
+          { title: 'Write simplified sum', note: '\\(a\\) and \\(b\\) stay separate.', math: '8a + 4b' },
+        ],
+        answer: '\\(8a + 4b\\)',
+      },
+      {
+        levelTag: 'Level 2',
+        prompt: 'Simplify \\(3x^2 - 4x + 2x^2 + x - 7\\).',
+        steps: [
+          { title: 'Combine \\(x^2\\)-terms', note: '\\(3 + 2 = 5\\), exponent stays 2.', math: '3x^2 + 2x^2 = 5x^2' },
+          { title: 'Combine \\(x\\)-terms', note: '\\(-4 + 1 = -3\\).', math: '-4x + x = -3x' },
+          { title: 'Keep constant', note: 'Write in descending powers.', math: '5x^2 - 3x - 7' },
+        ],
+        answer: '\\(5x^2 - 3x - 7\\)',
+      },
+      {
+        levelTag: 'Level 3',
+        prompt: 'Subtract \\(2x^2 - 5x + 1\\) from \\(6x^2 - 2x - 4\\).',
+        steps: [
+          { title: 'Write with brackets', note: 'Subtract the entire second trinomial.', math: '(6x^2 - 2x - 4) - (2x^2 - 5x + 1)' },
+          { title: 'Distribute the minus', note: 'Flip every sign inside the second bracket.', math: '6x^2 - 2x - 4 - 2x^2 + 5x - 1' },
+          { title: 'Collect like terms', note: 'Merge matching powers.', math: '4x^2 + 3x - 5' },
+        ],
+        answer: '\\(4x^2 + 3x - 5\\)',
+      },
+    ],
+    guided: {
+      prompt: 'Simplify \\(7m^2 - 3m - 2m^2 + 5m\\).',
+      hint: 'Pair \\(7m^2 - 2m^2\\) and \\(-3m + 5m\\) separately.',
+      solution: '\\(5m^2 + 2m\\).',
+    },
+    independent: [
+      { prompt: 'Simplify \\(4xy + 3x - 2yx + 5x\\).', solution: '\\(2xy + 8x\\).' },
+      { prompt: 'Simplify \\((3p - 4) - (5p - 9)\\).', solution: '\\(3p - 4 - 5p + 9 = -2p + 5\\).' },
+      { prompt: 'Find the perimeter of a triangle with sides \\(2x + 1\\), \\(3x - 2\\), and \\(x + 5\\).', solution: '\\(6x + 4\\).' },
+    ],
+    application: {
+      prompt: 'A learner simplified \\(3x^2 + 4x\\) to \\(7x^3\\). Test \\(x = 2\\) to prove why this fails.',
+      solution: 'At \\(x = 2\\): \\(3(4) + 4(2) = 20\\), whereas \\(7(8) = 56\\). Unlike terms cannot combine.',
+    },
+  },
+  {
+    id: 'T2-AE-03',
+    subtopicId: 't2-substitution',
+    group: 'Language, simplification & substitution',
+    skillCode: 'G9.ALG.SUBSTITUTION',
+    title: 'Substitution with signed values',
+    goal: 'Substitute negative integers and fractions safely using protective brackets.',
+    hook: 'Why do brackets make or break \\(2x^2 - 3x\\) when \\(x = -2\\)?',
+    visualPrompt: 'Slide x across negative and positive values to watch bracketed substitution live.',
+    visual: 'substitutionBox',
+    formulaCard: {
+      title: 'Bracket-first substitution',
+      primaryFormula: 'x \\mapsto (\\text{value}) \\quad \\text{before evaluating powers}',
+      chips: [
+        { label: 'Replace cleanly', tex: '2x^2 \\to 2(-3)^2' },
+        { label: 'Powers first', tex: '2(9) = 18' },
+        { label: 'Double minus', tex: '-3(-3) = +9' },
+      ],
+      alignedDerivation: '\\begin{aligned} 2x^2 - 3x + 1 &= 2(-2)^2 - 3(-2) + 1 \\\\ &= 2(4) + 6 + 1 \\\\ &= 15 \\end{aligned}',
+      trap: 'Always wrap substituted negative values in brackets so squaring and signs stay accurate.',
+    },
+    examples: [
+      {
+        levelTag: 'Level 1',
+        prompt: 'Evaluate \\(3x - 5\\) when \\(x = -4\\).',
+        steps: [
+          { title: 'Substitute with brackets', note: 'Replace \\(x\\) by \\((-4)\\).', math: '3(-4) - 5' },
+          { title: 'Multiply first', note: '\\(3 \\times (-4) = -12\\).', math: '-12 - 5' },
+          { title: 'Subtract', note: 'Move 5 further left.', math: '-17' },
+        ],
+        answer: '\\(-17\\)',
+      },
+      {
+        levelTag: 'Level 2',
+        prompt: 'Evaluate \\(-x^2 + 4x\\) when \\(x = -3\\).',
+        steps: [
+          { title: 'Keep outer minus outside', note: 'Replace only \\(x\\) with \\((-3)\\).', math: '-(-3)^2 + 4(-3)' },
+          { title: 'Square first', note: '\\((-3)^2 = 9\\), then outer minus gives \\(-9\\).', math: '-9 - 12' },
+          { title: 'Combine', note: 'Add both negative values.', math: '-21' },
+        ],
+        answer: '\\(-21\\)',
+      },
+      {
+        levelTag: 'Level 3',
+        prompt: 'Evaluate \\(\\dfrac{4a - 2b}{a + b}\\) when \\(a = \\dfrac{1}{2}\\) and \\(b = -1\\).',
+        steps: [
+          { title: 'Compute numerator', note: '\\(4(\\frac{1}{2}) - 2(-1) = 2 + 2 = 4\\).', math: '4\\left(\\dfrac{1}{2}\\right) - 2(-1) = 4' },
+          { title: 'Compute denominator', note: '\\(\\frac{1}{2} + (-1) = -\\frac{1}{2}\\).', math: '\\dfrac{1}{2} - 1 = -\\dfrac{1}{2}' },
+          { title: 'Divide by fraction', note: 'Multiply by the reciprocal \\(-2\\).', math: '4 \\div \\left(-\\dfrac{1}{2}\\right) = -8' },
+        ],
+        answer: '\\(-8\\)',
+      },
+    ],
+    guided: {
+      prompt: 'Evaluate \\(x^2 - 2x + 3\\) when \\(x = -2\\).',
+      hint: 'Write \\((-2)^2 - 2(-2) + 3\\) before simplifying.',
+      solution: '\\(4 + 4 + 3 = 11\\).',
+    },
+    independent: [
+      { prompt: 'Evaluate \\(5 - 2p\\) when \\(p = -3\\).', solution: '\\(5 - 2(-3) = 5 + 6 = 11\\).' },
+      { prompt: 'Evaluate \\(3a^2 - b^3\\) when \\(a = -2, b = -1\\).', solution: '\\(3(4) - (-1) = 12 + 1 = 13\\).' },
+      { prompt: 'Evaluate \\(4x^2 + 1\\) when \\(x = -\\dfrac{1}{2}\\).', solution: '\\(4\\left(\\dfrac{1}{4}\\right) + 1 = 2\\).' },
+    ],
+    application: {
+      prompt: 'The height of a kicked ball is \\(h = -5t^2 + 20t\\) metres after \\(t\\) seconds. Compare its height at \\(t = 1\\) and \\(t = 3\\).',
+      solution: 'At \\(t = 1\\): \\(-5 + 20 = 15\\text{ m}\\). At \\(t = 3\\): \\(-45 + 60 = 15\\text{ m}\\) (symmetric flight!).',
+    },
+  },
+  {
+    id: 'T2-AE-04',
+    subtopicId: 't2-expansion',
+    group: 'Expanding products',
+    skillCode: 'G9.ALG.DISTRIBUTIVE',
+    title: 'Distributive law with signs',
+    goal: 'Expand monomial-by-polynomial brackets cleanly, especially with negative multipliers.',
+    hook: 'What happens to every sign inside \\((2x - 5)\\) when you multiply by \\(-3\\)?',
+    visualPrompt: 'Toggle the multiplier sign to watch every term inside the bracket react.',
+    visual: 'distributive',
+    formulaCard: {
+      title: 'Distributive law',
+      primaryFormula: 'a(b + c) = ab + ac \\qquad -a(b - c) = -ab + ac',
+      chips: [
+        { label: 'Every term', tex: 'k(x + y - z) = kx + ky - kz' },
+        { label: 'Minus flips all', tex: '-(x - 4) = -x + 4' },
+        { label: 'Then collect', tex: '2(x+3) - (x-1) = x + 7' },
+      ],
+      alignedDerivation: '\\begin{aligned} 3(2x - 1) - 2(x - 4) &= 6x - 3 - 2x + 8 \\\\ &= 4x + 5 \\end{aligned}',
+      trap: 'Never forget to multiply the second term inside the bracket—especially with a minus sign!',
+    },
+    examples: [
+      {
+        levelTag: 'Level 1',
+        prompt: 'Expand \\(-4(3x - 5)\\).',
+        steps: [
+          { title: 'Multiply first term', note: '\\(-4 \\times 3x = -12x\\).', math: '-4(3x) = -12x' },
+          { title: 'Multiply second term', note: 'Negative × negative is positive.', math: '-4(-5) = +20' },
+          { title: 'Combine', note: 'Write final binomial.', math: '-12x + 20' },
+        ],
+        answer: '\\(-12x + 20\\)',
+      },
+      {
+        levelTag: 'Level 2',
+        prompt: 'Expand and simplify \\(5(x - 2) - 3(2x - 4)\\).',
+        steps: [
+          { title: 'Expand first bracket', note: 'Multiply by \\(5\\).', math: '5x - 10' },
+          { title: 'Expand second bracket', note: 'Multiply by \\(-3\\): \\(-3(-4) = +12\\).', math: '-6x + 12' },
+          { title: 'Collect like terms', note: '\\(5x - 6x = -x\\) and \\(-10 + 12 = +2\\).', math: '-x + 2' },
+        ],
+        answer: '\\(-x + 2\\)',
+      },
+      {
+        levelTag: 'Level 3',
+        prompt: 'Simplify \\(2x(x - 3) - x(2x - 5)\\).',
+        steps: [
+          { title: 'Expand first product', note: 'Multiply coefficients and add exponents.', math: '2x^2 - 6x' },
+          { title: 'Expand second product', note: '\\(-x(-5) = +5x\\).', math: '-2x^2 + 5x' },
+          { title: 'Simplify', note: '\\(2x^2 - 2x^2 = 0\\).', math: '-x' },
+        ],
+        answer: '\\(-x\\)',
+      },
+    ],
+    guided: {
+      prompt: 'Expand and simplify \\(4(2a - 1) - (3a - 5)\\).',
+      hint: 'Treat \\(-(3a - 5)\\) as \\(-1(3a - 5) = -3a + 5\\).',
+      solution: '\\(8a - 4 - 3a + 5 = 5a + 1\\).',
+    },
+    independent: [
+      { prompt: 'Expand \\(-2(5y + 3)\\).', solution: '\\(-10y - 6\\).' },
+      { prompt: 'Expand and simplify \\(3(x + 4) - 2(x + 1)\\).', solution: '\\(3x + 12 - 2x - 2 = x + 10\\).' },
+      { prompt: 'Expand and simplify \\(3p(p - 2) + 2p(4 - p)\\).', solution: '\\(3p^2 - 6p + 8p - 2p^2 = p^2 + 2p\\).' },
+    ],
+    application: {
+      prompt: 'A rectangular garden has width \\(x\\) and length \\(2x + 3\\). A path cuts \\(x(x - 1)\\) from its area. Express the remaining area.',
+      solution: '\\(x(2x + 3) - x(x - 1) = 2x^2 + 3x - x^2 + x = x^2 + 4x\\).',
+    },
+  },
+  {
+    id: 'T2-AE-05',
+    subtopicId: 't2-products',
+    group: 'Expanding products',
+    skillCode: 'G9.ALG.EXPAND.MONOMIAL',
+    title: 'Monomial products & quotients',
+    goal: 'Multiply or divide polynomials by a monomial using exponent laws term-by-term.',
+    hook: 'When dividing \\((6x^3 - 9x^2)\\) by \\(3x\\), why must BOTH terms get divided?',
+    visualPrompt: 'Step through splitting a polynomial fraction into separate monomial divisions.',
+    visual: 'monomialQuotient',
+    formulaCard: {
+      title: 'Term-by-term division',
+      primaryFormula: '\\dfrac{A + B}{C} = \\dfrac{A}{C} + \\dfrac{B}{C} \\quad (C \\neq 0)',
+      chips: [
+        { label: 'Multiply', tex: 'ax^m(bx^n) = (ab)x^{m+n}' },
+        { label: 'Divide', tex: '\\dfrac{ax^m}{bx^n} = \\dfrac{a}{b}x^{m-n}' },
+        { label: 'Watch 1', tex: '\\dfrac{3x}{3x} = 1\\;(\\neq 0)' },
+      ],
+      alignedDerivation: '\\begin{aligned} \\dfrac{6x^3 - 9x^2 + 3x}{3x} &= \\dfrac{6x^3}{3x} - \\dfrac{9x^2}{3x} + \\dfrac{3x}{3x} \\\\ &= 2x^2 - 3x + 1 \\end{aligned}',
+      trap: 'Dividing a term by itself equals \\(1\\), never \\(0\\)!',
+    },
+    examples: [
+      {
+        levelTag: 'Level 1',
+        prompt: 'Expand \\(-3x^2(2x^3 - 4x + 1)\\).',
+        steps: [
+          { title: 'Multiply 1st term', note: '\\(-3 \\times 2 = -6\\) and \\(x^2 \\cdot x^3 = x^5\\).', math: '-6x^5' },
+          { title: 'Multiply 2nd term', note: '\\(-3(-4) = +12\\) and \\(x^2 \\cdot x = x^3\\).', math: '+12x^3' },
+          { title: 'Multiply 3rd term', note: '\\(-3x^2 \\times 1 = -3x^2\\).', math: '-6x^5 + 12x^3 - 3x^2' },
+        ],
+        answer: '\\(-6x^5 + 12x^3 - 3x^2\\)',
+      },
+      {
+        levelTag: 'Level 2',
+        prompt: 'Simplify \\(\\dfrac{12a^4 - 8a^3 + 4a^2}{4a^2}\\) (\\(a \\neq 0\\)).',
+        steps: [
+          { title: 'Split every numerator term', note: 'Place \\(4a^2\\) under each term.', math: '\\dfrac{12a^4}{4a^2} - \\dfrac{8a^3}{4a^2} + \\dfrac{4a^2}{4a^2}' },
+          { title: 'Divide coefficients & subtract powers', note: '\\(12\\div4=3\\), \\(8\\div4=2\\), \\(4a^2\\div4a^2=1\\).', math: '3a^2 - 2a + 1' },
+          { title: 'Check by multiplying back', note: '\\(4a^2(3a^2 - 2a + 1)\\) matches numerator.', math: '3a^2 - 2a + 1' },
+        ],
+        answer: '\\(3a^2 - 2a + 1\\)',
+      },
+      {
+        levelTag: 'Level 3',
+        prompt: 'Simplify \\(\\dfrac{15x^3y^2 - 10x^2y^3}{-5x^2y}\\) (\\(x, y \\neq 0\\)).',
+        steps: [
+          { title: 'Split over −5x²y', note: 'Keep the negative denominator on both fractions.', math: '\\dfrac{15x^3y^2}{-5x^2y} - \\dfrac{10x^2y^3}{-5x^2y}' },
+          { title: 'Simplify first term', note: '\\(15 \\div (-5) = -3\\), \\(x^{3-2} = x\\), \\(y^{2-1} = y\\).', math: '-3xy' },
+          { title: 'Simplify second term', note: '\\(-10 \\div (-5) = +2\\), \\(x^2\\) cancels, \\(y^{3-1} = y^2\\).', math: '-3xy + 2y^2' },
+        ],
+        answer: '\\(-3xy + 2y^2\\)',
+      },
+    ],
+    guided: {
+      prompt: 'Simplify \\(\\dfrac{10x^3 - 5x^2}{5x}\\) (\\(x \\neq 0\\)).',
+      hint: 'Divide BOTH \\(10x^3\\) and \\(-5x^2\\) by \\(5x\\).',
+      solution: '\\(2x^2 - x\\).',
+    },
+    independent: [
+      { prompt: 'Expand \\(2ab(3a^2 - 5b)\\).', solution: '\\(6a^3b - 10ab^2\\).' },
+      { prompt: 'Simplify \\(\\dfrac{9m^3 - 3m^2 + 3m}{3m}\\) (\\(m \\neq 0\\)).', solution: '\\(3m^2 - m + 1\\).' },
+      { prompt: 'Simplify \\(\\dfrac{8x^2 - 4x}{-2x} + 3x\\) (\\(x \\neq 0\\)).', solution: '\\(-4x + 2 + 3x = -x + 2\\).' },
+    ],
+    application: {
+      prompt: 'A rectangular board has area \\(12x^3 - 18x^2\\) and width \\(6x^2\\) (\\(x > 2\\)). Find its length and perimeter.',
+      solution: 'Length \\(= \\dfrac{12x^3 - 18x^2}{6x^2} = 2x - 3\\). Perimeter \\(= 2(6x^2 + 2x - 3) = 12x^2 + 4x - 6\\).',
+    },
+  },
+  {
+    id: 'T2-AE-06',
+    subtopicId: 't2-expansion',
+    group: 'Expanding products',
+    skillCode: 'G9.ALG.EXPAND.BINOMIAL',
+    title: 'Multiplying two binomials',
+    goal: 'Multiply every term in the first bracket by every term in the second using an area box.',
+    hook: 'How do four small rectangle areas turn \\((x + 3)(x - 2)\\) into a trinomial?',
+    visualPrompt: 'Adjust a and b to see all four area-box products and how the middle term forms.',
+    visual: 'binomialBox',
+    formulaCard: {
+      title: 'Binomial product (FOIL / Area box)',
+      primaryFormula: '(x + a)(x + b) = x^2 + (a + b)x + ab',
+      chips: [
+        { label: 'Middle coeff', tex: '\\text{sum: } a + b' },
+        { label: 'Last term', tex: '\\text{product: } a \\times b' },
+        { label: 'General', tex: '(ax + b)(cx + d) = acx^2 + (ad + bc)x + bd' },
+      ],
+      alignedDerivation: '\\begin{aligned} (2x - 3)(x + 4) &= 2x^2 + 8x - 3x - 12 \\\\ &= 2x^2 + 5x - 12 \\end{aligned}',
+      trap: 'Every binomial × binomial starts with 4 products before collecting the middle two.',
+    },
+    examples: [
+      {
+        levelTag: 'Level 1',
+        prompt: 'Expand and simplify \\((x + 4)(x + 3)\\).',
+        steps: [
+          { title: 'Multiply all 4 pairs', note: 'First, Outer, Inner, Last.', math: 'x^2 + 3x + 4x + 12' },
+          { title: 'Combine middle terms', note: '\\(3x + 4x = 7x\\).', math: 'x^2 + 7x + 12' },
+          { title: 'Quick check', note: 'Sum \\(4+3=7\\); product \\(4\\times3=12\\).', math: 'x^2 + 7x + 12' },
+        ],
+        answer: '\\(x^2 + 7x + 12\\)',
+      },
+      {
+        levelTag: 'Level 2',
+        prompt: 'Expand and simplify \\((2x - 5)(3x + 1)\\).',
+        steps: [
+          { title: 'First & Outer', note: '\\(2x(3x) = 6x^2\\) and \\(2x(1) = +2x\\).', math: '6x^2 + 2x' },
+          { title: 'Inner & Last', note: '\\(-5(3x) = -15x\\) and \\(-5(1) = -5\\).', math: '-15x - 5' },
+          { title: 'Collect middle terms', note: '\\(2x - 15x = -13x\\).', math: '6x^2 - 13x - 5' },
+        ],
+        answer: '\\(6x^2 - 13x - 5\\)',
+      },
+      {
+        levelTag: 'Level 3',
+        prompt: 'Simplify \\((x - 4)(x + 4) - (x - 2)(x + 5)\\).',
+        steps: [
+          { title: 'Expand first product', note: 'Middle terms cancel: \\(x^2 - 16\\).', math: '(x^2 - 16)' },
+          { title: 'Expand second inside brackets', note: 'Keep brackets because of the minus sign!', math: '-(x^2 + 3x - 10)' },
+          { title: 'Distribute minus & collect', note: '\\(x^2 - 16 - x^2 - 3x + 10\\).', math: '-3x - 6' },
+        ],
+        answer: '\\(-3x - 6\\)',
+      },
+    ],
+    guided: {
+      prompt: 'Expand and simplify \\((x - 6)(x + 2)\\).',
+      hint: 'Sum of \\(-6\\) and \\(+2\\) is \\(-4\\); product is \\(-12\\).',
+      solution: '\\(x^2 + 2x - 6x - 12 = x^2 - 4x - 12\\).',
+    },
+    independent: [
+      { prompt: 'Expand \\((x - 5)(x - 3)\\).', solution: '\\(x^2 - 8x + 15\\).' },
+      { prompt: 'Expand \\((3a + 2)(2a - 1)\\).', solution: '\\(6a^2 + a - 2\\).' },
+      { prompt: 'Expand \\((x + 7)(x - 7)\\).', solution: '\\(x^2 - 49\\).' },
+    ],
+    application: {
+      prompt: 'A photo of size \\(x\\) by \\(x\\) gets a border adding \\(4\\text{ cm}\\) to its width and \\(6\\text{ cm}\\) to its height. Express the border area alone.',
+      solution: '\\((x + 4)(x + 6) - x^2 = (x^2 + 10x + 24) - x^2 = 10x + 24\\text{ cm}^2\\).',
+    },
+  },
+  {
+    id: 'T2-AE-07',
+    subtopicId: 't2-expansion',
+    group: 'Expanding products',
+    skillCode: 'G9.ALG.EXPAND.BINOMIAL_SQUARE',
+    aliasSkillCodes: ['G9.ALG.SQUARE.BINOMIAL'],
+    title: 'Squaring a binomial',
+    goal: 'Expand \\((a \\pm b)^2\\) accurately without ever dropping the middle \\(2ab\\) term.',
+    hook: 'Why is \\((x + 3)^2\\) ALWAYS larger than \\(x^2 + 9\\) for positive \\(x\\)?',
+    visualPrompt: 'Slide a to see the two missing middle rectangles that make up 2ax.',
+    visual: 'binomialSquareTrap',
+    formulaCard: {
+      title: 'Perfect-square trinomial',
+      primaryFormula: '(a + b)^2 = a^2 + 2ab + b^2 \\qquad (a - b)^2 = a^2 - 2ab + b^2',
+      chips: [
+        { label: 'Step 1', tex: '\\text{Square first: } a^2' },
+        { label: 'Step 2', tex: '\\text{Double product: } \\pm 2ab' },
+        { label: 'Step 3', tex: '\\text{Square last: } +b^2' },
+      ],
+      alignedDerivation: '\\begin{aligned} (2x - 3)^2 &= (2x - 3)(2x - 3) \\\\ &= 4x^2 - 6x - 6x + 9 \\\\ &= 4x^2 - 12x + 9 \\end{aligned}',
+      trap: 'Never write \\((x + 3)^2 = x^2 + 9\\)! Squaring a binomial ALWAYS creates 3 terms.',
+    },
+    examples: [
+      {
+        levelTag: 'Level 1',
+        prompt: 'Expand \\((x + 5)^2\\).',
+        steps: [
+          { title: 'Write as two brackets', note: 'Squaring means multiplying by itself.', math: '(x + 5)(x + 5)' },
+          { title: 'Use the pattern', note: 'First² \\(= x^2\\), double product \\(= 2(5x) = 10x\\), last² \\(= 25\\).', math: 'x^2 + 2(x)(5) + 5^2' },
+          { title: 'Simplify', note: 'All three terms present.', math: 'x^2 + 10x + 25' },
+        ],
+        answer: '\\(x^2 + 10x + 25\\)',
+      },
+      {
+        levelTag: 'Level 2',
+        prompt: 'Expand \\((3x - 2)^2\\).',
+        steps: [
+          { title: 'Square the first term', note: '\\((3x)^2 = 9x^2\\), not \\(3x^2\\).', math: '(3x)^2 = 9x^2' },
+          { title: 'Double the product', note: '\\(2(3x)(-2) = -12x\\).', math: '-12x' },
+          { title: 'Square the last term', note: '\\((-2)^2 = +4\\) (always positive!).', math: '9x^2 - 12x + 4' },
+        ],
+        answer: '\\(9x^2 - 12x + 4\\)',
+      },
+      {
+        levelTag: 'Level 3',
+        prompt: 'Simplify \\(2(x - 3)^2 - (x + 1)^2\\).',
+        steps: [
+          { title: 'Expand both squares first', note: 'Powers come before multiplying by 2 or −1.', math: '2(x^2 - 6x + 9) - (x^2 + 2x + 1)' },
+          { title: 'Distribute 2 and −1', note: 'Watch every sign in the second bracket.', math: '2x^2 - 12x + 18 - x^2 - 2x - 1' },
+          { title: 'Collect like terms', note: 'Combine matching powers.', math: 'x^2 - 14x + 17' },
+        ],
+        answer: '\\(x^2 - 14x + 17\\)',
+      },
+    ],
+    guided: {
+      prompt: 'Expand \\((x - 4)^2\\).',
+      hint: 'Double product is \\(2(x)(-4) = -8x\\), and \\((-4)^2 = +16\\).',
+      solution: '\\(x^2 - 8x + 16\\).',
+    },
+    independent: [
+      { prompt: 'Expand \\((a + 7)^2\\).', solution: '\\(a^2 + 14a + 49\\).' },
+      { prompt: 'Expand \\((2m - 5)^2\\).', solution: '\\(4m^2 - 20m + 25\\).' },
+      { prompt: 'Simplify \\((x + 2)^2 - (x - 2)^2\\).', solution: '\\((x^2 + 4x + 4) - (x^2 - 4x + 4) = 8x\\).' },
+    ],
+    application: {
+      prompt: 'Compute \\(49^2\\) mentally using \\((50 - 1)^2\\) and show the three terms.',
+      solution: '\\((50 - 1)^2 = 2500 - 100 + 1 = 2401\\).',
+    },
+  },
+  {
+    id: 'T2-AE-08',
+    subtopicId: 't2-common-factors',
+    group: 'Factorisation',
+    skillCode: 'G9.ALG.FACTOR.COMMON',
+    title: 'Common factor (HCF) factorisation',
+    goal: 'Pull out the highest common numeric and variable factor, then check by expanding.',
+    hook: 'Factorising is expansion in reverse—what is the FIRST check for every expression?',
+    visualPrompt: 'Inspect how the HCF divides cleanly out of every term.',
+    visual: 'commonFactor',
+    formulaCard: {
+      title: 'Step 1 of all factorising: HCF',
+      primaryFormula: 'ab + ac = a(b + c)',
+      chips: [
+        { label: 'Numbers', tex: '\\text{HCF of coefficients}' },
+        { label: 'Variables', tex: '\\text{lowest common power}' },
+        { label: 'Sign switch', tex: '(b - a) = -(a - b)' },
+      ],
+      alignedDerivation: '\\begin{aligned} 6x^3 - 9x^2 + 3x &= 3x(2x^2 - 3x + 1) \\\\ \\text{Check: } 3x(2x^2 - 3x + 1) &= 6x^3 - 9x^2 + 3x \\;\\checkmark \\end{aligned}',
+      trap: 'If an entire term IS the HCF, leave a \\(1\\) inside the bracket—never vanish the term.',
+    },
+    examples: [
+      {
+        levelTag: 'Level 1',
+        prompt: 'Factorise \\(8x + 12\\).',
+        steps: [
+          { title: 'Find HCF of 8 and 12', note: 'Largest shared factor is \\(4\\).', math: '\\text{HCF} = 4' },
+          { title: 'Divide each term by 4', note: '\\(8x\\div4 = 2x\\) and \\(12\\div4 = 3\\).', math: '4(2x + 3)' },
+          { title: 'Check by expanding', note: '\\(4(2x) + 4(3) = 8x + 12\\).', math: '4(2x + 3)' },
+        ],
+        answer: '\\(4(2x + 3)\\)',
+      },
+      {
+        levelTag: 'Level 2',
+        prompt: 'Factorise \\(6a^3b - 9a^2b^2 + 3a^2b\\).',
+        steps: [
+          { title: 'Find full HCF', note: 'HCF of 6, 9, 3 is \\(3\\); lowest powers are \\(a^2\\) and \\(b\\).', math: '\\text{HCF} = 3a^2b' },
+          { title: 'Divide each term', note: 'Last term \\(3a^2b \\div 3a^2b = 1\\).', math: '3a^2b(2a - 3b + 1)' },
+          { title: 'Check term count', note: '3 original terms → 3 terms inside bracket.', math: '3a^2b(2a - 3b + 1)' },
+        ],
+        answer: '\\(3a^2b(2a - 3b + 1)\\)',
+      },
+      {
+        levelTag: 'Level 3',
+        prompt: 'Factorise \\(x(a - 3) + 2(3 - a)\\).',
+        steps: [
+          { title: 'Spot reversed bracket', note: '\\((3 - a) = -(a - 3)\\).', math: 'x(a - 3) - 2(a - 3)' },
+          { title: 'Pull out common bracket', note: 'The entire bracket \\((a - 3)\\) is the HCF.', math: '(a - 3)(x - 2)' },
+          { title: 'Verify signs', note: '\\(-2(a - 3) = -2a + 6 = 2(3 - a)\\).', math: '(a - 3)(x - 2)' },
+        ],
+        answer: '\\((a - 3)(x - 2)\\)',
+      },
+    ],
+    guided: {
+      prompt: 'Factorise \\(10x^2 - 5x\\).',
+      hint: 'HCF is \\(5x\\). Remember \\(-5x \\div 5x = -1\\).',
+      solution: '\\(5x(2x - 1)\\).',
+    },
+    independent: [
+      { prompt: 'Factorise \\(14p - 21q\\).', solution: '\\(7(2p - 3q)\\).' },
+      { prompt: 'Factorise \\(4x^3 + 8x^2 - 4x\\).', solution: '\\(4x(x^2 + 2x - 1)\\).' },
+      { prompt: 'Factorise \\(m(x - 1) - 3(1 - x)\\).', solution: '\\(m(x - 1) + 3(x - 1) = (x - 1)(m + 3)\\).' },
+    ],
+    application: {
+      prompt: 'Show why \\(6n + 15\\) is ALWAYS divisible by \\(3\\) for every integer \\(n\\).',
+      solution: 'Factorise: \\(6n + 15 = 3(2n + 5)\\). Since \\(2n + 5\\) is an integer, the expression is always a multiple of \\(3\\).',
+    },
+  },
+  {
+    id: 'T2-AE-09',
+    subtopicId: 't2-trinomials',
+    group: 'Factorisation',
+    skillCode: 'G9.ALG.FACTOR.DOTS',
+    title: 'Difference of two squares (DOTS)',
+    goal: 'Recognise and factorise \\(a^2 - b^2\\), always removing any HCF first.',
+    hook: 'Why does \\(x^2 - 16\\) factorise cleanly, while \\(x^2 + 16\\) does NOT?',
+    visualPrompt: 'Choose an expression to test whether it is a valid Difference of Two Squares.',
+    visual: 'dotsVisual',
+    formulaCard: {
+      title: 'Difference of two squares',
+      primaryFormula: 'a^2 - b^2 = (a - b)(a + b)',
+      chips: [
+        { label: 'Two terms', tex: '\\text{both perfect squares}' },
+        { label: 'Minus between', tex: 'a^2 + b^2 \\text{ cannot factorise}' },
+        { label: 'HCF first!', tex: '2x^2 - 18 = 2(x - 3)(x + 3)' },
+      ],
+      alignedDerivation: '\\begin{aligned} 3x^2 - 27 &= 3(x^2 - 9) \\\\ &= 3(x - 3)(x + 3) \\end{aligned}',
+      trap: 'Always check for a common factor first—e.g. \\(2x^2 - 8\\) hides \\(2(x^2 - 4)\\)!',
+    },
+    examples: [
+      {
+        levelTag: 'Level 1',
+        prompt: 'Factorise \\(x^2 - 49\\).',
+        steps: [
+          { title: 'Identify squares', note: '\\(x^2 = (x)^2\\) and \\(49 = 7^2\\).', math: 'x^2 - 7^2' },
+          { title: 'Write conjugate pair', note: 'One minus bracket, one plus bracket.', math: '(x - 7)(x + 7)' },
+          { title: 'Check middle term', note: '\\(+7x - 7x = 0\\).', math: '(x - 7)(x + 7)' },
+        ],
+        answer: '\\((x - 7)(x + 7)\\)',
+      },
+      {
+        levelTag: 'Level 2',
+        prompt: 'Factorise \\(9a^2 - 16b^2\\).',
+        steps: [
+          { title: 'Take square roots', note: '\\(\\sqrt{9a^2} = 3a\\) and \\(\\sqrt{16b^2} = 4b\\).', math: '(3a)^2 - (4b)^2' },
+          { title: 'Apply DOTS', note: 'Write \\((3a - 4b)(3a + 4b)\\).', math: '(3a - 4b)(3a + 4b)' },
+          { title: 'Verify', note: '\\(9a^2 + 12ab - 12ab - 16b^2\\).', math: '(3a - 4b)(3a + 4b)' },
+        ],
+        answer: '\\((3a - 4b)(3a + 4b)\\)',
+      },
+      {
+        levelTag: 'Level 3',
+        prompt: 'Factorise completely: \\(2x^4 - 32\\).',
+        steps: [
+          { title: 'Pull out HCF 2', note: 'Reveals \\(x^4 - 16\\).', math: '2(x^4 - 16)' },
+          { title: 'Apply DOTS once', note: '\\((x^2)^2 - 4^2\\).', math: '2(x^2 - 4)(x^2 + 4)' },
+          { title: 'Factorise \\(x^2 - 4\\) again!', note: '\\(x^2 + 4\\) stops, but \\(x^2 - 4\\) splits further.', math: '2(x - 2)(x + 2)(x^2 + 4)' },
+        ],
+        answer: '\\(2(x - 2)(x + 2)(x^2 + 4)\\)',
+      },
+    ],
+    guided: {
+      prompt: 'Factorise \\(5x^2 - 20\\) completely.',
+      hint: 'Take out the HCF \\(5\\) first to reveal \\(x^2 - 4\\).',
+      solution: '\\(5(x^2 - 4) = 5(x - 2)(x + 2)\\).',
+    },
+    independent: [
+      { prompt: 'Factorise \\(25 - y^2\\).', solution: '\\((5 - y)(5 + y)\\).' },
+      { prompt: 'Factorise \\(4m^2 - 1\\).', solution: '\\((2m - 1)(2m + 1)\\).' },
+      { prompt: 'Factorise \\(3p^2 - 75q^2\\).', solution: '\\(3(p - 5q)(p + 5q)\\).' },
+    ],
+    application: {
+      prompt: 'Compute \\(103^2 - 97^2\\) without a calculator using DOTS.',
+      solution: '\\((103 - 97)(103 + 97) = 6 \\times 200 = 1200\\).',
+    },
+  },
+  {
+    id: 'T2-AE-10',
+    subtopicId: 't2-trinomials',
+    group: 'Factorisation',
+    skillCode: 'G9.ALG.FACTOR.TRINOMIAL',
+    title: 'Factorising quadratic trinomials',
+    goal: 'Factorise \\(x^2 + bx + c\\) by finding two integers with sum \\(b\\) and product \\(c\\).',
+    hook: 'Which two numbers multiply to \\(-12\\) and add to \\(-1\\)?',
+    visualPrompt: 'Pick a trinomial and test factor pairs to match both product c and sum b.',
+    visual: 'trinomialPairs',
+    formulaCard: {
+      title: 'Sum-product factorisation',
+      primaryFormula: 'x^2 + (p + q)x + pq = (x + p)(x + q)',
+      chips: [
+        { label: 'If c > 0', tex: 'p, q \\text{ have same sign as } b' },
+        { label: 'If c < 0', tex: 'p, q \\text{ have opposite signs}' },
+        { label: 'HCF first!', tex: '2x^2 - 2x - 12 = 2(x - 3)(x + 2)' },
+      ],
+      alignedDerivation: '\\begin{aligned} x^2 - x - 12 &: \\quad p \\times q = -12,\\; p + q = -1 \\\\ &\\quad p = -4,\\; q = +3 \\\\ &= (x - 4)(x + 3) \\end{aligned}',
+      trap: 'Check the sign of \\(c\\) first: positive \\(c\\) means SAME signs; negative \\(c\\) means OPPOSITE signs.',
+    },
+    examples: [
+      {
+        levelTag: 'Level 1',
+        prompt: 'Factorise \\(x^2 + 7x + 10\\).',
+        steps: [
+          { title: 'Set target', note: 'Need product \\(+10\\) and sum \\(+7\\).', math: 'pq = 10,\\quad p + q = 7' },
+          { title: 'Test factor pairs of 10', note: '\\(2 \\times 5 = 10\\) and \\(2 + 5 = 7\\).', math: 'p = 2,\\; q = 5' },
+          { title: 'Write factors', note: 'Check by FOIL.', math: '(x + 2)(x + 5)' },
+        ],
+        answer: '\\((x + 2)(x + 5)\\)',
+      },
+      {
+        levelTag: 'Level 2',
+        prompt: 'Factorise \\(x^2 - 5x - 14\\).',
+        steps: [
+          { title: 'Check signs', note: '\\(c = -14 < 0\\): opposite signs, larger magnitude negative.', math: 'pq = -14,\\quad p + q = -5' },
+          { title: 'Find pair', note: '\\(-7 \\times 2 = -14\\) and \\(-7 + 2 = -5\\).', math: 'p = -7,\\; q = +2' },
+          { title: 'Write factors', note: 'Verify middle term \\(2x - 7x = -5x\\).', math: '(x - 7)(x + 2)' },
+        ],
+        answer: '\\((x - 7)(x + 2)\\)',
+      },
+      {
+        levelTag: 'Level 3',
+        prompt: 'Factorise completely: \\(3x^2 - 18x + 24\\).',
+        steps: [
+          { title: 'Pull out HCF 3', note: 'Makes leading coefficient 1.', math: '3(x^2 - 6x + 8)' },
+          { title: 'Find pair for −6 and +8', note: 'Same negative sign: \\(-2\\) and \\(-4\\).', math: '(-2)(-4) = 8,\\; -2 - 4 = -6' },
+          { title: 'Write full factorisation', note: 'Keep the factor 3 in front!', math: '3(x - 2)(x - 4)' },
+        ],
+        answer: '\\(3(x - 2)(x - 4)\\)',
+      },
+    ],
+    guided: {
+      prompt: 'Factorise \\(x^2 + 2x - 15\\).',
+      hint: 'Find two factors of \\(-15\\) that add to \\(+2\\).',
+      solution: '\\((x + 5)(x - 3)\\).',
+    },
+    independent: [
+      { prompt: 'Factorise \\(x^2 - 9x + 20\\).', solution: '\\((x - 4)(x - 5)\\).' },
+      { prompt: 'Factorise \\(x^2 - 3x - 18\\).', solution: '\\((x - 6)(x + 3)\\).' },
+      { prompt: 'Factorise \\(2a^2 + 10a + 12\\).', solution: '\\(2(a^2 + 5a + 6) = 2(a + 2)(a + 3)\\).' },
+    ],
+    application: {
+      prompt: 'A rectangular mural has area \\(x^2 + 5x - 24\\text{ m}^2\\). Find expressions for its length and width.',
+      solution: '\\(x^2 + 5x - 24 = (x + 8)(x - 3)\\), so dimensions are \\((x + 8)\\text{ m}\\) by \\((x - 3)\\text{ m}\\) (for \\(x > 3\\)).',
+    },
+  },
+  {
+    id: 'T2-AE-11',
+    subtopicId: 't2-fractions',
+    group: 'Algebraic fractions',
+    skillCode: 'G9.ALG.FRACTIONS.SIMPLIFY',
+    title: 'Simplifying algebraic fractions',
+    goal: 'Factorise numerator and denominator completely before cancelling shared factors, and state domain restrictions.',
+    hook: 'Why can you cancel factors in \\(\\dfrac{(x-3)(x+3)}{x-3}\\), yet never cancel \\(x\\) in \\(\\dfrac{x+3}{x}\\)?',
+    visualPrompt: 'Toggle valid vs illegal cancellation to see why numbers expose bad cancelling instantly.',
+    visual: 'fractionGuard',
+    formulaCard: {
+      title: 'Factor before you cancel',
+      primaryFormula: '\\dfrac{A \\cdot C}{B \\cdot C} = \\dfrac{A}{B} \\qquad (B \\neq 0,\\; C \\neq 0)',
+      chips: [
+        { label: 'Legal', tex: '\\text{Cancel multiplied factors}' },
+        { label: 'Illegal', tex: '\\dfrac{x + 3}{x} \\neq 3' },
+        { label: 'Restriction', tex: '\\text{Denominator} \\neq 0' },
+      ],
+      alignedDerivation: '\\begin{aligned} \\dfrac{x^2 - 9}{x^2 + x - 6} &= \\dfrac{(x - 3)(x + 3)}{(x + 3)(x - 2)} \\\\ &= \\dfrac{x - 3}{x - 2} \\quad (x \\neq -3,\\; x \\neq 2) \\end{aligned}',
+      trap: 'Never cancel across a \\(+\\) or \\(-\\) sign! Factorise both top and bottom first.',
+    },
+    examples: [
+      {
+        levelTag: 'Level 1',
+        prompt: 'Simplify \\(\\dfrac{3x + 6}{3}\\) and state any restriction.',
+        steps: [
+          { title: 'Factorise numerator', note: 'Pull out HCF \\(3\\).', math: '\\dfrac{3(x + 2)}{3}' },
+          { title: 'Cancel shared factor 3', note: 'Both top and bottom are multiplied by 3.', math: 'x + 2' },
+          { title: 'Check denominator', note: 'Denominator is constant 3 (never zero).', math: 'x + 2' },
+        ],
+        answer: '\\(x + 2\\)',
+      },
+      {
+        levelTag: 'Level 2',
+        prompt: 'Simplify \\(\\dfrac{x^2 - 16}{2x - 8}\\) (\\(x \\neq 4\\)).',
+        steps: [
+          { title: 'Factorise numerator (DOTS)', note: '\\(x^2 - 16 = (x - 4)(x + 4)\\).', math: '\\dfrac{(x - 4)(x + 4)}{2x - 8}' },
+          { title: 'Factorise denominator (HCF)', note: '\\(2x - 8 = 2(x - 4)\\).', math: '\\dfrac{(x - 4)(x + 4)}{2(x - 4)}' },
+          { title: 'Cancel (x − 4)', note: 'Valid for \\(x \\neq 4\\).', math: '\\dfrac{x + 4}{2}' },
+        ],
+        answer: '\\(\\dfrac{x + 4}{2}\\) (\\(x \\neq 4\\))',
+      },
+      {
+        levelTag: 'Level 3',
+        prompt: 'Simplify \\(\\dfrac{x^2 - 5x + 6}{9 - x^2}\\) and state excluded values.',
+        steps: [
+          { title: 'Factorise both', note: 'Numerator trinomial; denominator DOTS.', math: '\\dfrac{(x - 3)(x - 2)}{(3 - x)(3 + x)}' },
+          { title: 'Use sign switch', note: '\\((3 - x) = -(x - 3)\\).', math: '\\dfrac{(x - 3)(x - 2)}{-(x - 3)(3 + x)}' },
+          { title: 'Cancel & state restrictions', note: 'Denominator zero at \\(x = \\pm 3\\).', math: '-\\dfrac{x - 2}{x + 3} \\; (x \\neq \\pm 3)' },
+        ],
+        answer: '\\(-\\dfrac{x - 2}{x + 3}\\) (\\(x \\neq 3, x \\neq -3\\))',
+      },
+    ],
+    guided: {
+      prompt: 'Simplify \\(\\dfrac{x^2 - 4}{x + 2}\\) (\\(x \\neq -2\\)).',
+      hint: 'Factorise \\(x^2 - 4\\) using DOTS first.',
+      solution: '\\(\\dfrac{(x - 2)(x + 2)}{x + 2} = x - 2\\) (\\(x \\neq -2\\)).',
+    },
+    independent: [
+      { prompt: 'Simplify \\(\\dfrac{4x - 12}{6x - 18}\\) (\\(x \\neq 3\\)).', solution: '\\(\\dfrac{4(x - 3)}{6(x - 3)} = \\dfrac{2}{3}\\).' },
+      { prompt: 'Simplify \\(\\dfrac{x^2 + 5x + 6}{x^2 - 9}\\) (\\(x \\neq \\pm 3\\)).', solution: '\\(\\dfrac{(x + 2)(x + 3)}{(x - 3)(x + 3)} = \\dfrac{x + 2}{x - 3}\\).' },
+      { prompt: 'State the excluded value(s) of \\(x\\) in \\(\\dfrac{x + 1}{x^2 - 25}\\).', solution: '\\(x \\neq 5\\) and \\(x \\neq -5\\).' },
+    ],
+    application: {
+      prompt: 'A student writes \\(\\dfrac{x^2 + 5}{x + 5} = x\\). Substitute \\(x = 1\\) to disprove this and explain the rule broken.',
+      solution: 'At \\(x = 1\\): \\(\\dfrac{1 + 5}{1 + 5} = 1\\) happens to match! Try \\(x = 2\\): \\(\\dfrac{9}{7} \\neq 2\\). Terms added with \\(+\\) cannot be cancelled—only multiplied factors.',
+    },
+  },
+];

@@ -8,6 +8,36 @@ import { fileURLToPath } from 'node:url';
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const resolvePackage = createRequire(import.meta.url).resolve;
 
+const deferredMinifiedChunks = new Set([
+  'RenderedEquation',
+  'supabase-auth-js',
+  'supabase-postgrest-js',
+  'supabase-storage-js',
+  'CognitiveLevelGuide',
+  'WholeNumbersPathway',
+  'IntegersPathway',
+  'ExponentsPathway',
+  'PatternsPathway',
+  'FormulaPathway',
+  'Term2AlgebraPathway',
+  'Term2GraphsGeometryPathway',
+  'AdminMoodleSyncPanel',
+  'AdminClassesRoute',
+  'AdminStudentsRoute',
+  'StudentAssignmentDetailRoute',
+  'AdminInvoicesRoute',
+  'AdminReportsRoute',
+  'AdminTutorsRoute',
+  'StudentCareersRoute',
+  'PublicRoutes',
+  'AdminDashboardRoute',
+  'StudentDashboardRoute',
+  'StudentLearningTopicRoute',
+  'AdminLearningContentRoute',
+  'AdminPayrollRoute',
+  'OdieMarkdown',
+]);
+
 // Library mode preserves whitespace in ES chunks. Fully minify the deferred
 // auth SDK and equation renderer while preserving their separate lazy imports.
 const minifyDeferredLibraries: Plugin = {
@@ -27,14 +57,7 @@ const minifyDeferredLibraries: Plugin = {
   renderChunk: {
     order: 'post',
     async handler(code, chunk) {
-      if (chunk.name !== 'RenderedEquation' && chunk.name !== 'supabase-auth-js'
-        && chunk.name !== 'supabase-postgrest-js' && chunk.name !== 'supabase-storage-js'
-        && chunk.name !== 'CognitiveLevelGuide' && chunk.name !== 'WholeNumbersPathway'
-        && chunk.name !== 'IntegersPathway' && chunk.name !== 'ExponentsPathway'
-        && chunk.name !== 'PatternsPathway' && chunk.name !== 'FormulaPathway'
-        && chunk.name !== 'AdminMoodleSyncPanel' && chunk.name !== 'AdminClassesRoute'
-        && chunk.name !== 'AdminStudentsRoute' && chunk.name !== 'StudentAssignmentDetailRoute'
-        && chunk.name !== 'AdminInvoicesRoute') {
+      if (!deferredMinifiedChunks.has(chunk.name)) {
         return null;
       }
       const result = await transformWithEsbuild(code, chunk.fileName, { loader: 'js', format: 'esm', charset: 'utf8', minify: true, legalComments: 'eof' });
