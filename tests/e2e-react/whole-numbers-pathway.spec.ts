@@ -11,6 +11,7 @@ test('Whole Numbers review pathway uses real topic route and preserves practice 
   await page.getByRole('link', { name: 'Explore Whole Numbers', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/learning/topic/${topicCode}$`));
   await expect(page.getByRole('heading', { name: 'Explore Whole Numbers' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your learning path', exact: true })).toHaveCount(0);
   await expect(page.getByText('Baseline assessment', { exact: true })).toBeVisible();
   await expect(page.getByText('Endline assessment', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Number families', exact: true }).click();

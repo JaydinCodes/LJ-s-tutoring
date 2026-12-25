@@ -256,9 +256,8 @@ export function StudentLearningTopicRoute() {
         : nextSkill && nextPresentation ? <section className="learning-topic-next" aria-label="Next lesson"><p className="learning-eyebrow">{completedSkills === map.skills.length ? 'Revisit a lesson' : 'Up next'}</p><h2>{nextPresentation.title}</h2><p className="learning-muted">{nextPresentation.description}</p><Link className="learning-primary" to={`${topicRoute}?${new URLSearchParams({ lesson: nextSkill.skillCode })}`}>{completedSkills === map.skills.length ? 'Review lesson' : 'Continue lesson'}<ArrowRight size={16} aria-hidden="true" /></Link></section> : null}
       </div>
       {pathwayEnabled && WholeNumbersPathwayMap && pathwaySkills.length > 0 ? <Suspense fallback={<div role="status">Loading roadmap…</div>}>
-        <WholeNumbersPathwayMap topicRoute={topicRoute} availableSkillCodes={pathwaySkills} />
-      </Suspense> : null}
-      <TopicLearningMap map={map} journey={journey} topic={journeyTopic} />
+        <WholeNumbersPathwayMap topicRoute={topicRoute} availableSkillCodes={pathwaySkills} map={map} journey={journey} topic={journeyTopic} />
+      </Suspense> : <TopicLearningMap map={map} journey={journey} topic={journeyTopic} />}
       {grade9YearPlan.some((item) => item.topicCode === topicCode) ? (
         <section className="learning-lesson-resources" aria-label="Level 1 to 4 thinking guide">
           <button

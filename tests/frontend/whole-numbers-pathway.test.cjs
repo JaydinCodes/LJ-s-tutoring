@@ -56,6 +56,7 @@ test('the draft route is opt-in and preserves server content, assessment and leg
   assert.match(route, /pathwayEnabled && lesson\.content && pathwaySkills\.includes/);
   assert.match(route, /searchParams\.get\('legacy'\) !== '1'/);
   assert.match(route, /<TopicLearningMap map=\{map\}/);
+  assert.match(route, /WholeNumbersPathwayMap[\s\S]*?<\/Suspense>\s*:\s*<TopicLearningMap map=\{map\}/);
   assert.match(route, /practiceRoute=\{practiceRoute\}/);
   assert.match(component, /recorded practice/);
   assert.doesNotMatch(component, /submitLearningAttempt|completeLearnerActivity|localStorage|dangerouslySetInnerHTML/);
