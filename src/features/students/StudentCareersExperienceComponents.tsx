@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Bookmark, Check, ChevronRight, Compass, GraduationCap, MessageCircle, Search } from 'lucide-react';
 import { EmptyState } from '../../components/dashboard/DashboardDesignSystem';
 import { TextInput } from '../../components/ui/FormField';
+import { CareerArtwork, careerArtworkId } from './CareerArtwork';
 import { availableCareerWorlds, careersInWorld, matchCareers, type CareerWorld } from './careerDiscovery';
 import { programmeRequirements } from './careerPathway';
 import type { CareerProgramme, CareerSummary, StudentCareerProfile } from './studentCareersRepository';
@@ -45,9 +46,12 @@ export function CareersHome({ careers, profile, grade, onNavigate, onToggleSave,
           <button type="button" onClick={() => onNavigate('worlds', { focus: 'search' })}>
             <Search aria-hidden="true" /> Browse careers
           </button>
+          <button type="button" onClick={() => onNavigate('study')}>
+            <GraduationCap aria-hidden="true" /> Explore study options
+          </button>
         </div>
       </div>
-      <img alt="" src="/assets/learning-studio/exploration.svg" width="440" height="234" />
+      <CareerArtwork className="discovery-cover" id="careers-horizon" sizes="(max-width: 760px) 100vw, 42vw" eager />
     </section>
     <div className="discovery-layout">
       <div>
@@ -94,10 +98,9 @@ function WorldList({ worlds, careers, onSelect }: {
 }) {
   if (!worlds.length) return <p>No career worlds are available yet.</p>;
   return <div className="discovery-worlds">{worlds.map(world => {
-    const Icon = world.icon;
     const matches = careersInWorld(careers, world);
     return <button className="discovery-row" key={world.id} type="button" onClick={() => onSelect(world.id)}>
-      <Icon aria-hidden="true" />
+      {matches[0] && <CareerArtwork id={careerArtworkId(matches[0].id)} sizes="88px" className="discovery-thumb" />}
       <span><strong>{world.title}</strong><small>{matches.slice(0, 2).map(career => career.title).join(' · ')}</small></span>
       <span className="discovery-count">{matches.length} {matches.length === 1 ? 'career' : 'careers'}</span>
       <ChevronRight aria-hidden="true" />
@@ -210,7 +213,9 @@ export function CareerWorlds({ careers, selectedWorldId, savedIds, focusSearch =
 
 function CareerRow({ career, saved, onOpen, onToggleSave }: { career: CareerSummary; saved: boolean; onOpen: () => void; onToggleSave: () => void }) {
   return <article className="discovery-entry">
-    <button type="button" onClick={onOpen}><span><strong>{career.title}</strong>
+    <button type="button" onClick={onOpen}>
+      <CareerArtwork id={careerArtworkId(career.id)} sizes="88px" className="discovery-thumb" />
+      <span><strong>{career.title}</strong>
       <small>{career.description ?? 'Explore this career'}</small></span><ChevronRight aria-hidden="true" />
     </button>
     <button aria-label={`${saved ? 'Remove' : 'Save'} ${career.title}`} aria-pressed={saved} type="button" onClick={onToggleSave}>
@@ -241,6 +246,7 @@ export function CareerDetail({ career, careers, programmes, saved, onNavigate, o
         </button>
       </div>
     </div>
+    <CareerArtwork id={careerArtworkId(career.id)} className="discovery-career-banner" sizes="(max-width: 760px) 100vw, 960px" eager />
     <div className="discovery-layout">
       <div>
         <section><h3>What does this career involve?</h3>
@@ -260,6 +266,9 @@ export function CareerDetail({ career, careers, programmes, saved, onNavigate, o
           {career.educationRoutes?.length ? <ul>{career.educationRoutes.map(route =>
             <li key={route}><GraduationCap aria-hidden="true" />{route}</li>)}</ul>
             : <p>No study routes are recorded yet. Check with an institution or careers adviser.</p>}
+          <button type="button" onClick={() => onNavigate('study')}>
+            Explore universities and other study options <ArrowRight aria-hidden="true" />
+          </button>
         </section>
       </div>
       <aside>

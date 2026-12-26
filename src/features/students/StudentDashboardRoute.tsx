@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ErrorState, PageShell, SkeletonCard } from '../../components/dashboard/DashboardDesignSystem';
+import { CareerArtwork } from './CareerArtwork';
 import { LearningTimeline, SubjectProgressBands, TodayOdyssey } from './StudentDashboardComponents';
 import { normalizeStudentData, selectDueTasks, type StudentTask } from './studentData';
 import { selectTodayBattlePlan, type BattlePlanItem } from './studentBattlePlan';
@@ -108,6 +109,17 @@ export function StudentDashboardRoute() {
             </p>
           )}
           <StudentBentoGrid dueTasks={dueTasks} loading={masteryQuery.isPending} failed={masteryQuery.isError} data={data} battlePlan={battlePlan} mastery={masteryQuery.data ?? []} />
+
+          <section aria-labelledby="dashboard-careers-heading" className="student-bento-card flex min-w-0 items-center gap-3 p-3 sm:gap-5 sm:p-4">
+            <CareerArtwork className="aspect-[3/2] h-auto w-24 shrink-0 rounded-lg object-cover sm:w-40" id="careers-horizon" sizes="(max-width: 639px) 96px, 160px" />
+            <div className="min-w-0">
+              <h2 className="font-display text-xl font-semibold" id="dashboard-careers-heading">Careers and study options</h2>
+              <p className="mt-1 text-sm text-academy-muted">Explore jobs, universities and short courses.</p>
+              <Link className="inline-flex min-h-11 items-center gap-2 font-semibold text-academy-aegean dark:text-academy-gold" to="/dashboard/student/careers?view=study">
+                Open Careers and Study <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
 
           <details className="studio-detail"><summary>Study plan and progress by subject</summary>
           <section aria-label="Extended learning detail" className="grid min-w-0 gap-5 border-t border-academy-gold/20 pt-7 xl:grid-cols-[minmax(0,1.2fr)_minmax(19rem,0.8fr)]">

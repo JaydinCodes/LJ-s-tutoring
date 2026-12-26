@@ -25,6 +25,41 @@ async function captureViewport(page: Page, name: string) {
   await page.screenshot({ path: test.info().outputPath(`${name}.png`) });
 }
 
+test('student dashboard opens the illustrated study guide on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await loginAsStudent(page);
+  await page.getByRole('link', { name: 'Open Careers and Study' }).click();
+  await expect(page).toHaveURL(/view=study/);
+  await expect(page.getByRole('heading', { name: 'Study options', exact: true })).toBeVisible();
+  const banner = page.locator('img[src$="/study-hero-400.webp"]');
+  await expect.poll(() => banner.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(banner).toHaveAttribute('srcset', /400w.*960w/);
+  await page.getByLabel('Search public universities').fill('UCT');
+  await expect(page.getByText('1 of 26 public universities')).toBeVisible();
+  const universityLink = page.getByRole('link', { name: 'University of Cape Town', exact: true });
+  await expect(universityLink).toHaveAttribute('href', 'https://www.uct.ac.za/');
+  await universityLink.scrollIntoViewIfNeeded();
+  await expect.poll(() => page.locator('img[src$="/universities/uct.webp"]').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expectNoHorizontalOverflow(page);
+
+  await page.getByRole('button', { name: 'Routes into study', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Routes into university study' })).toBeVisible();
+  await page.getByLabel('Starting point').selectOption('Vocational study');
+  await expect(page.getByText('2 of 12 routes')).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+
+  await page.getByRole('button', { name: 'Short courses', exact: true }).click();
+  await page.getByLabel('Skill area').selectOption('Data and technology');
+  await expect(page.getByText('2 of 7 short courses')).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+
+  await page.goto('/dashboard/student/careers?view=career&career=registered-nurse');
+  await expect(page.getByRole('heading', { name: 'Registered Nurse' })).toBeVisible();
+  await expect.poll(() => page.locator('img[src$="/registered-nurse-400.webp"]').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expectNoHorizontalOverflow(page);
+  await captureViewport(page, 'mobile-career-artwork');
+});
+
 test('desktop Careers journey supports discovery, detail, pathway and saved careers', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await loginAsStudent(page);
