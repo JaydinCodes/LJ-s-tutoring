@@ -1,0 +1,478 @@
+{
+  "reviewed": "26 December 2026",
+  "directories": {
+    "universities": "https://usaf.ac.za/prospective-students/",
+    "dhet": "https://www.dhet.gov.za/SitePages/InstUniversities.aspx",
+    "qualifications": "https://regqs.saqa.org.za/search.php?cat=qua",
+    "privateProviders": "https://www.dhet.gov.za/Registers_DocLib/Register%20Private%20Higher%20Education%20Institutions%2002122026.pdf"
+  },
+  "providerLinks": {
+    "boston": "https://www.boston.ac.za/",
+    "uct": "https://undergrad.uct.ac.za/students/applications-apply-undergraduate-qualifications/application-procedure",
+    "stellenbosch": "https://www.su.ac.za/en/apply/undergrad/admissions",
+    "false-bay": "https://falsebaycollege.co.za/study-here/modes-of-study/full-time/",
+    "northlink": "https://www.northlink.co.za/"
+  },
+  "universities": [
+    {
+      "name": "Cape Peninsula University of Technology",
+      "region": "Western Cape",
+      "url": "https://www.cput.ac.za/",
+      "code": "CPUT"
+    },
+    {
+      "name": "Central University of Technology, Free State",
+      "region": "Free State",
+      "url": "https://www.cut.ac.za/",
+      "code": "CUT"
+    },
+    {
+      "name": "Durban University of Technology",
+      "region": "KwaZulu-Natal",
+      "url": "https://www.dut.ac.za/",
+      "code": "DUT"
+    },
+    {
+      "name": "Mangosuthu University of Technology",
+      "region": "KwaZulu-Natal",
+      "url": "https://www.mut.ac.za/",
+      "code": "MUT"
+    },
+    {
+      "name": "Nelson Mandela University",
+      "region": "Eastern Cape",
+      "url": "https://www.mandela.ac.za/",
+      "code": "NMU"
+    },
+    {
+      "name": "North-West University",
+      "region": "North West",
+      "url": "https://www.nwu.ac.za/",
+      "code": "NWU"
+    },
+    {
+      "name": "Rhodes University",
+      "region": "Eastern Cape",
+      "url": "https://www.ru.ac.za/",
+      "code": "RU"
+    },
+    {
+      "name": "Sefako Makgatho Health Sciences University",
+      "region": "Gauteng",
+      "url": "https://www.smu.ac.za/",
+      "code": "SMU"
+    },
+    {
+      "name": "Sol Plaatje University",
+      "region": "Northern Cape",
+      "url": "https://www.spu.ac.za/",
+      "code": "SPU"
+    },
+    {
+      "name": "Stellenbosch University",
+      "region": "Western Cape",
+      "url": "https://www.su.ac.za/",
+      "code": "SU"
+    },
+    {
+      "name": "Tshwane University of Technology",
+      "region": "Gauteng",
+      "url": "https://www.tut.ac.za/",
+      "code": "TUT"
+    },
+    {
+      "name": "University of Cape Town",
+      "region": "Western Cape",
+      "url": "https://www.uct.ac.za/",
+      "code": "UCT"
+    },
+    {
+      "name": "University of Fort Hare",
+      "region": "Eastern Cape",
+      "url": "https://www.ufh.ac.za/",
+      "code": "UFH"
+    },
+    {
+      "name": "University of Johannesburg",
+      "region": "Gauteng",
+      "url": "https://www.uj.ac.za/",
+      "code": "UJ"
+    },
+    {
+      "name": "University of KwaZulu-Natal",
+      "region": "KwaZulu-Natal",
+      "url": "https://www.ukzn.ac.za/",
+      "code": "UKZN"
+    },
+    {
+      "name": "University of Limpopo",
+      "region": "Limpopo",
+      "url": "https://www.ul.ac.za/",
+      "code": "UL"
+    },
+    {
+      "name": "University of Mpumalanga",
+      "region": "Mpumalanga",
+      "url": "https://www.ump.ac.za/",
+      "code": "UMP"
+    },
+    {
+      "name": "University of Pretoria",
+      "region": "Gauteng",
+      "url": "https://www.up.ac.za/",
+      "code": "UP"
+    },
+    {
+      "name": "University of South Africa",
+      "region": "Nationwide and distance",
+      "url": "https://www.unisa.ac.za/",
+      "code": "Unisa"
+    },
+    {
+      "name": "University of the Free State",
+      "region": "Free State",
+      "url": "https://www.ufs.ac.za/",
+      "code": "UFS"
+    },
+    {
+      "name": "University of the Western Cape",
+      "region": "Western Cape",
+      "url": "https://www.uwc.ac.za/",
+      "code": "UWC"
+    },
+    {
+      "name": "University of the Witwatersrand",
+      "region": "Gauteng",
+      "url": "https://www.wits.ac.za/",
+      "code": "Wits"
+    },
+    {
+      "name": "University of Venda",
+      "region": "Limpopo",
+      "url": "https://www.univen.ac.za/",
+      "code": "Univen"
+    },
+    {
+      "name": "University of Zululand",
+      "region": "KwaZulu-Natal",
+      "url": "https://www.unizulu.ac.za/",
+      "code": "Unizulu"
+    },
+    {
+      "name": "Vaal University of Technology",
+      "region": "Gauteng",
+      "url": "https://www.vut.ac.za/",
+      "code": "VUT"
+    },
+    {
+      "name": "Walter Sisulu University",
+      "region": "Eastern Cape",
+      "url": "https://www.wsu.ac.za/",
+      "code": "WSU"
+    }
+  ],
+  "routes": [
+    {
+      "title": "Apply with your National Senior Certificate",
+      "image": "route-school",
+      "group": "School results",
+      "summary": "Check the required NSC admission category and then the programme’s subjects, marks, and Admission Point Score (APS). Universities can calculate points differently. Meeting the minimum allows an application to be considered.",
+      "action": "Open the programme prospectus for your intake and check the exact subject and selection rules before choosing Grade 10 subjects or applying.",
+      "links": [
+        [
+          "Wits entry requirements and selection",
+          "https://www.wits.ac.za/undergraduate/entry-requirements/"
+        ],
+        [
+          "UCT application procedure",
+          "https://undergrad.uct.ac.za/students/applications-apply-undergraduate-qualifications/application-procedure"
+        ]
+      ]
+    },
+    {
+      "title": "Extended Curriculum Programme",
+      "image": "route-supported",
+      "group": "Academic support",
+      "summary": "Some universities offer an extended version of an approved programme, with academic support and more time for part of the curriculum. Eligibility and how students are selected vary.",
+      "action": "Check whether the faculty has an extended option for your qualification and whether you apply directly or are considered through the standard application.",
+      "links": [
+        [
+          "UWC extended curriculum overview",
+          "https://www.uwc.ac.za/study/all-areas-of-study/departments/extended-curriculum-programme-2/overview"
+        ]
+      ]
+    },
+    {
+      "title": "University access or foundation programme",
+      "image": "route-supported",
+      "group": "Academic support",
+      "summary": "A university may offer a separate access programme for a particular study direction. Progression depends on its rules, the results you achieve, and the destination faculty.",
+      "action": "Ask the provider which qualifications the route can lead to and what marks or modules are required to progress.",
+      "links": [
+        [
+          "UFS South Campus access programmes",
+          "https://www.ufs.ac.za/southcampus/south-campus-home/contact-us/contact-us"
+        ]
+      ]
+    },
+    {
+      "title": "Start with a relevant Higher Certificate",
+      "image": "route-certificate",
+      "group": "Prior study",
+      "summary": "A formal Higher Certificate can be a useful first qualification. A related diploma or degree may accept it as part of entry, subject to the receiving programme’s rules and selection.",
+      "action": "Ask the receiving institution which exact certificates it accepts and whether any credits can be considered. Plan to submit a new application if required.",
+      "links": [
+        [
+          "Unisa undergraduate admissions FAQs",
+          "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/FAQs"
+        ],
+        [
+          "SAQA qualification search",
+          "https://regqs.saqa.org.za/search.php?cat=qua"
+        ]
+      ]
+    },
+    {
+      "title": "Progress from a diploma",
+      "image": "route-certificate",
+      "group": "Prior study",
+      "summary": "A relevant diploma can support a new application to a related qualification where the institution lists that route. Some formal progression options lead to an Advanced Diploma.",
+      "action": "Ask which diploma, results, and subject combination are accepted and whether you enter a new programme at its first year.",
+      "links": [
+        [
+          "Unisa formal programme requirements",
+          "https://unisa.ac.za/sites/corporate/default/Apply-for-admission/Undergraduate-qualifications/Qualifications/All-qualifications"
+        ],
+        [
+          "CPUT application FAQ",
+          "https://cput.ac.za/enquiries/application-faq"
+        ]
+      ]
+    },
+    {
+      "title": "Use an NC(V) Level 4 qualification",
+      "image": "route-vocational",
+      "group": "Vocational study",
+      "summary": "Some university programmes consider National Certificate (Vocational) Level 4 results. Applicable vocational subjects, marks, faculty requirements and placement conditions matter.",
+      "action": "Before enrolling at a TVET college, ask which Level 4 stream is accepted for the exact university programme you want.",
+      "links": [
+        [
+          "CUT college-entry articulation",
+          "https://www.cut.ac.za/college-entry-articulation"
+        ],
+        [
+          "University of Limpopo undergraduate entry",
+          "https://www.ul.ac.za/admissions/undergraduate-studies/"
+        ]
+      ]
+    },
+    {
+      "title": "Ask about N qualifications from TVET",
+      "image": "route-vocational",
+      "group": "Vocational study",
+      "summary": "A university may list a route for particular N qualifications in related fields. The accepted level, subject results, intake options, and any credit decision depend on the institution.",
+      "action": "Send the admissions office the exact qualification title and modules, and ask what it accepts for the intended programme.",
+      "links": [
+        [
+          "CUT admission for NC(V) and N qualifications",
+          "https://www.cut.ac.za/college-entry-articulation"
+        ]
+      ]
+    },
+    {
+      "title": "Improve or rewrite matric subjects",
+      "image": "route-rewrite",
+      "group": "School results",
+      "summary": "The DBE Second Chance programme supports eligible candidates completing or improving school-leaving results. The relevant registration windows depend on your certificate and exam route.",
+      "action": "Confirm eligibility, choose the subjects your target programme needs, then check exam registration and university application timing separately.",
+      "links": [
+        [
+          "DBE Second Chance Matric Support",
+          "https://www.education.gov.za/programmes/secondchanceprogramme.aspx"
+        ],
+        [
+          "Government rewrite registration guide",
+          "https://www.gov.za/services/services-residents/education-and-training/basic-education/register-rewrite-matric-subjects"
+        ]
+      ]
+    },
+    {
+      "title": "Recognition of Prior Learning",
+      "image": "route-experience",
+      "group": "Prior experience",
+      "summary": "An institution may assess relevant learning from previous study, work, or other experience. It can ask for a portfolio, interview, or assessment to determine access or recognition under its rules.",
+      "action": "Ask the institution about the minimum experience, required evidence, assessment method, and available qualifications.",
+      "links": [
+        [
+          "CPUT Recognition of Prior Learning",
+          "https://www.cput.ac.za/study-at-cput/undergraduate/rpl"
+        ],
+        [
+          "UWC Recognition of Prior Learning policy",
+          "https://www.uwc.ac.za/admission-and-financial-aid/recognition-of-prior-learning/admissions-policy"
+        ]
+      ]
+    },
+    {
+      "title": "Transfer after formal study",
+      "image": "route-transfer",
+      "group": "Prior study",
+      "summary": "If you already studied at a higher education institution, apply to the receiving programme and ask about Credit Accumulation and Transfer (CAT). The receiving institution evaluates the subjects and credits.",
+      "action": "Keep an official transcript and module outlines. Ask which modules can count and which modules you still need to take.",
+      "links": [
+        [
+          "UWC admission and credit recognition policy",
+          "https://www.uwc.ac.za/admission-and-financial-aid/recognition-of-prior-learning/admissions-policy"
+        ],
+        [
+          "CPUT undergraduate RPL and transfer guidance",
+          "https://www.cput.ac.za/study-at-cput/undergraduate/rpl"
+        ]
+      ]
+    },
+    {
+      "title": "Apply with a foreign school qualification",
+      "image": "route-exemption",
+      "group": "Exemption",
+      "summary": "For some international school-leaving qualifications, first-degree study requires a Matriculation Board exemption. The university still applies its own programme selection criteria.",
+      "action": "Check your qualification with USAf’s Matriculation Board, then confirm the application sequence with the university’s international or admissions office.",
+      "links": [
+        [
+          "USAf qualification by country",
+          "https://mb.usaf.ac.za/qualification-by-country/"
+        ],
+        [
+          "Wits matriculation exemption guide",
+          "https://www.wits.ac.za/internationalstudents/matriculation-exemption/"
+        ]
+      ]
+    },
+    {
+      "title": "Ask about mature-age exemption",
+      "image": "route-exemption",
+      "group": "Exemption",
+      "summary": "Some adult applicants can be considered for exemption under the Matriculation Board’s specific criteria. This is separate from the institution’s Recognition of Prior Learning process.",
+      "action": "Check the Matriculation Board’s rules and ask the receiving admissions office how it handles your circumstances.",
+      "links": [
+        [
+          "USAf Matriculation Board FAQs",
+          "https://mb.usaf.ac.za/faqs/"
+        ]
+      ]
+    }
+  ],
+  "selection": {
+    "title": "Check extra selection requirements",
+    "image": "route-special",
+    "summary": "A faculty may ask for a portfolio, audition, interview, placement test, or National Benchmark Tests (NBT). Check the exact programme and intake before preparing a submission or booking a test.",
+    "links": [
+      [
+        "UCT Architecture application FAQ",
+        "https://ebe.uct.ac.za/apply-ebe-faqs/frequently-asked-questions-architecture"
+      ],
+      [
+        "National Benchmark Test project",
+        "https://www.nbt.ac.za/node/27"
+      ]
+    ]
+  },
+  "shortCourses": [
+    {
+      "title": "Data Analysis",
+      "provider": "University of Cape Town",
+      "topic": "Data and technology",
+      "image": "short-data",
+      "skill": "Practise turning data into summaries you can explain.",
+      "link": "https://learningstore.uct.ac.za/product?catalog=Data-Analysis",
+      "careerIds": [
+        "data-analyst"
+      ]
+    },
+    {
+      "title": "Python Programming for Everybody",
+      "provider": "Unisa",
+      "topic": "Data and technology",
+      "image": "short-programming",
+      "skill": "Explore foundational programming through small Python exercises.",
+      "link": "https://www.unisa.ac.za/sites/corporate/default/Apply-for-admission/Short-Learning-Programmes/Programmes/All-Programmes/Short-Course-in-Python-Programming-for-Everybody-%2877100%29",
+      "careerIds": [
+        "software-developer",
+        "data-analyst"
+      ]
+    },
+    {
+      "title": "Digital Marketing",
+      "provider": "University of Cape Town",
+      "topic": "Creative and marketing",
+      "image": "short-marketing",
+      "skill": "Explore how a campaign uses web content and digital channels.",
+      "link": "https://learningstore.uct.ac.za/product?catalog=Digital-Marketing",
+      "careerIds": [
+        "digital-marketer"
+      ]
+    },
+    {
+      "title": "Bookkeeping",
+      "provider": "University of Cape Town",
+      "topic": "Business and people",
+      "image": "short-accounting",
+      "skill": "Practise recording transactions and understanding reconciliation.",
+      "link": "https://learningstore.uct.ac.za/product?catalog=Bookkeeping-Online",
+      "careerIds": [
+        "accountant"
+      ]
+    },
+    {
+      "title": "Project Management Foundations",
+      "provider": "University of Cape Town",
+      "topic": "Business and people",
+      "image": "short-project",
+      "skill": "Explore planning work, organising tasks, and coordinating delivery.",
+      "link": "https://learningstore.uct.ac.za/product?catalog=Project-Management-Foundations",
+      "careerIds": [
+        "civil-engineering-technician",
+        "quantity-surveyor",
+        "human-resources-administrator"
+      ]
+    },
+    {
+      "title": "Human Resource (HR) Management",
+      "provider": "University of Cape Town",
+      "topic": "Business and people",
+      "image": "short-people",
+      "skill": "Explore how HR supports people and organisations.",
+      "link": "https://learningstore.uct.ac.za/product?catalog=Human-Resource-Management",
+      "careerIds": [
+        "human-resources-administrator"
+      ]
+    },
+    {
+      "title": "User Experience Design",
+      "provider": "University of Cape Town",
+      "topic": "Creative and marketing",
+      "image": "short-design",
+      "skill": "Explore research, prototyping, and testing a design with users.",
+      "link": "https://learningstore.uct.ac.za/product?catalog=User-Experience-Design",
+      "careerIds": [
+        "ux-designer"
+      ]
+    }
+  ],
+  "openPractice": [
+    {
+      "title": "Python fundamentals",
+      "provider": "Microsoft Learn",
+      "url": "https://learn.microsoft.com/en-us/training/paths/get-started-with-python-fundamentals/"
+    },
+    {
+      "title": "UCT short-course categories",
+      "provider": "UCT Faculty of Commerce",
+      "url": "https://commerce.uct.ac.za/applying-commerce/getsmarter-online-short-courses"
+    },
+    {
+      "title": "Browse all Unisa short learning fields",
+      "provider": "Unisa Centre for Lifelong Learning",
+      "url": "https://unisa.ac.za/sites/corporate/default/Apply-for-admission/Short-Learning-Programmes"
+    }
+  ]
+}
