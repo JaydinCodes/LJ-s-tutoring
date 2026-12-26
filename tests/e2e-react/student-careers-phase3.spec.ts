@@ -25,6 +25,37 @@ async function captureViewport(page: Page, name: string) {
   await page.screenshot({ path: test.info().outputPath(`${name}.png`) });
 }
 
+test('expanded catalogue supports sector, field, vocational pathway and subject search on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await loginAsStudent(page);
+  await page.goto('/dashboard/student/careers?view=worlds');
+  await expect(page.getByText(/Explore 1\d{2} careers/)).toBeVisible();
+  await page.getByRole('button', { name: /Beauty and Personal Care/ }).click();
+  await expect(page.getByRole('heading', { name: 'Fields in Beauty and Personal Care' })).toBeVisible();
+  await page.getByRole('button', { name: /Nails, beauty and skincare/ }).click();
+  await expect(page).toHaveURL(/field=nailsAndBeauty/);
+  await page.getByRole('button', { name: /^Nail Technician/ }).click();
+  await expect(page.getByRole('heading', { name: 'Nail Technician' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'School subjects to consider' })).toContainText('Business Studies');
+  await expect(page.getByRole('link', { name: 'Shiloh Training' })).toHaveAttribute('href', /shilohtraining\.co\.za/);
+  await expect(page.getByRole('link', { name: 'College of Cape Town' })).toBeVisible();
+  await expect.poll(() => page.locator('img[src$="/nail-technician-400.webp"]').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expectNoHorizontalOverflow(page);
+  await captureViewport(page, 'mobile-nail-technician');
+
+  await page.getByRole('button', { name: 'Open My Future Plan' }).click();
+  await page.getByRole('tab', { name: /Study routes/ }).click();
+  await expect(page.getByRole('tabpanel').getByRole('link', { name: 'Shiloh Training' })).toBeVisible();
+
+  await page.goto('/dashboard/student/careers?view=worlds');
+  await page.getByLabel('Search careers').fill('call centre');
+  await page.getByLabel('Explore by subject').selectOption('Computer Applications Technology');
+  await page.getByRole('button', { name: /^Contact Centre Agent/ }).click();
+  await expect(page.getByRole('heading', { name: 'Contact Centre Agent' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Edge Training' })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
+
 test('student dashboard opens the illustrated study guide on a narrow phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await loginAsStudent(page);

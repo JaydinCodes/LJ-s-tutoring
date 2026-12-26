@@ -5,8 +5,8 @@ const careerArtworkIds = new Set([
   'social-worker', 'software-developer', 'teacher', 'ux-designer',
 ]);
 
-export function careerArtworkId(id: string) {
-  return careerArtworkIds.has(id) ? id : 'careers-horizon';
+export function careerArtworkId(id: string, suggested?: string) {
+  return careerArtworkIds.has(id) ? id : suggested ?? 'careers-horizon';
 }
 
 export function CareerArtwork({ id, sizes, className, eager = false }: {
