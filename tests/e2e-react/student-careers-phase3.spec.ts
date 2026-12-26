@@ -75,11 +75,15 @@ test('student dashboard opens the illustrated study guide on a narrow phone', as
 
   await page.getByRole('button', { name: 'Routes into study', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Routes into university study' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Study route pages' }).getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByText('Showing 7–12 of 12 routes')).toBeFocused();
   await page.getByLabel('Starting point').selectOption('Vocational study');
   await expect(page.getByText('2 of 12 routes')).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
   await page.getByRole('button', { name: 'Short courses', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Short course pages' }).getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByText('Showing 7 of 7 short courses')).toBeFocused();
   await page.getByLabel('Skill area').selectOption('Data and technology');
   await expect(page.getByText('2 of 7 short courses')).toBeVisible();
   await expectNoHorizontalOverflow(page);
@@ -89,6 +93,70 @@ test('student dashboard opens the illustrated study guide on a narrow phone', as
   await expect.poll(() => page.locator('img[src$="/registered-nurse-400.webp"]').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await expectNoHorizontalOverflow(page);
   await captureViewport(page, 'mobile-career-artwork');
+});
+
+test('wide Careers hero and illustrated directories stay bounded as learners browse', async ({ page }) => {
+  await page.setViewportSize({ width: 1900, height: 1050 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await loginAsStudent(page);
+  await page.goto('/dashboard/student/careers');
+  const hero = page.locator('.discovery-home-hero');
+  await expect(hero.getByRole('heading', { name: 'Let’s explore your future together.' })).toBeVisible();
+  const heroArt = hero.locator('img');
+  await expect.poll(() => heroArt.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  expect((await heroArt.boundingBox())?.width).toBeCloseTo((await hero.boundingBox())?.width ?? 0, 0);
+  expect((await heroArt.boundingBox())?.width).toBeGreaterThan(1000);
+  await captureViewport(page, 'wide-careers-hero');
+
+  await hero.getByRole('button', { name: 'Browse careers' }).click();
+  await page.getByRole('button', { name: 'Browse all careers' }).click();
+  const careerResults = page.locator('.discovery-career-results');
+  const careersPager = page.getByRole('navigation', { name: 'Career results pages' });
+  await expect(careerResults.getByRole('article')).toHaveCount(6);
+  expect((await careerResults.locator('img').first().boundingBox())?.width).toBeGreaterThanOrEqual(140);
+  await captureViewport(page, 'wide-career-results');
+  await careersPager.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByText(/Showing 7–12 of .* careers/)).toBeFocused();
+  await expect(careerResults.getByRole('article')).toHaveCount(6);
+  await page.getByLabel('Search careers').fill('call centre');
+  await expect(careerResults.getByRole('button', { name: /^Contact Centre Agent/ })).toBeVisible();
+
+  await page.goto('/dashboard/student/careers?view=study');
+  const universities = page.getByRole('list', { name: 'Public university results' });
+  const universityPager = page.getByRole('navigation', { name: 'University results pages' });
+  const firstUniversity = universities.getByRole('link').first();
+  await expect(firstUniversity).toHaveAccessibleName('Cape Peninsula University of Technology');
+  await expect(universities.getByRole('listitem')).toHaveCount(6);
+  expect((await firstUniversity.locator('img').boundingBox())?.width).toBeGreaterThan(260);
+  await capture(page, 'wide-university-cards');
+  await universityPager.getByRole('button', { name: 'Next' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Showing 7–12 of 26 public universities')).toBeFocused();
+  await expect(firstUniversity).toHaveAccessibleName('Rhodes University');
+  await universityPager.getByRole('button', { name: 'Previous' }).click();
+  await expect(firstUniversity).toHaveAccessibleName('Cape Peninsula University of Technology');
+  await universityPager.getByRole('button', { name: 'Next' }).click();
+  await page.getByLabel('Main location').selectOption('Western Cape');
+  await expect(universities.getByRole('link', { name: 'University of the Western Cape' })).toBeVisible();
+  await expect(universityPager).toHaveCount(0);
+  await page.getByLabel('Search public universities').fill('no matching university');
+  await expect(page.getByText('No universities match those filters.')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear university filters' }).click();
+  await expect(firstUniversity).toHaveAccessibleName('Cape Peninsula University of Technology');
+  await expect(page.getByLabel('Search public universities')).toBeFocused();
+
+  for (const [width, height, name] of [[768, 1024, 'tablet'], [320, 740, 'narrow-phone']] as const) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    expect((await firstUniversity.boundingBox())?.y).toBeLessThan(height);
+    await capture(page, `${name}-university-cards`);
+  }
+  await page.getByRole('heading', { name: 'Public university directory' }).evaluate(heading => heading.scrollIntoView());
+  await captureViewport(page, 'phone-university-directory');
+  await page.getByRole('button', { name: 'Colleges and providers' }).click();
+  await expect(page).toHaveURL(/section=providers/);
+  await expect(page.getByRole('heading', { name: 'Providers in your Careers catalogue' })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
 });
 
 test('desktop Careers journey supports discovery, detail, pathway and saved careers', async ({ page }) => {

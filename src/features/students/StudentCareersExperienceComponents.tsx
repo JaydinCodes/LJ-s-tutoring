@@ -5,6 +5,7 @@ import { TextInput } from '../../components/ui/FormField';
 import { careerFields } from '../../data/odie-careers/careerFields';
 import { careerSubjectOptions } from '../../data/odie-careers/careerCatalogue';
 import { CareerArtwork, careerArtworkId } from './CareerArtwork';
+import { CareerPagination, resultRange } from './CareerPagination';
 import { CareerSchoolSubjects, CareerTrainingOptions } from './CareerTrainingPathway';
 import { availableCareerWorlds, careersInWorld, matchCareers, matchesCareerSearch, type CareerWorld } from './careerDiscovery';
 import { programmeRequirements } from './careerPathway';
@@ -38,8 +39,9 @@ export function CareersHome({ careers, profile, grade, onNavigate, onToggleSave,
   const saved = profile.savedCareers.map((id) => careers.find((career) => career.id === id)).filter((career): career is CareerSummary => Boolean(career));
   const targets = careers.filter(career => profile.targetCareers.includes(career.id));
   return <>
-    <section className="discovery-intro">
-      <div>
+    <section className="discovery-intro discovery-home-hero">
+      <CareerArtwork className="discovery-hero-art" id="careers-horizon" sizes="100vw" eager />
+      <div className="discovery-hero-copy">
         <h2>Let’s explore your future together.</h2>
         <p>{gradeMessage(grade)}</p>
         <div className="discovery-actions">
@@ -54,7 +56,6 @@ export function CareersHome({ careers, profile, grade, onNavigate, onToggleSave,
           </button>
         </div>
       </div>
-      <CareerArtwork className="discovery-cover" id="careers-horizon" sizes="(max-width: 760px) 100vw, 42vw" eager />
     </section>
     <div className="discovery-layout">
       <div>
@@ -62,7 +63,7 @@ export function CareersHome({ careers, profile, grade, onNavigate, onToggleSave,
           <h2>Explore career worlds</h2>
           <button type="button" onClick={() => onNavigate('worlds')}>See all <ArrowRight aria-hidden="true" /></button>
         </div>
-        <WorldList worlds={worlds} careers={careers} onSelect={world => onNavigate('worlds', { world })} />
+        <WorldList worlds={worlds.slice(0, 4)} careers={careers} onSelect={world => onNavigate('worlds', { world })} />
       </div>
       <aside>
         <section>
@@ -103,7 +104,7 @@ function WorldList({ worlds, careers, onSelect }: {
   return <div className="discovery-worlds">{worlds.map(world => {
     const matches = careersInWorld(careers, world);
     return <button className="discovery-row" key={world.id} type="button" onClick={() => onSelect(world.id)}>
-      {matches[0] && <CareerArtwork id={careerArtworkId(matches[0].id, matches[0].artworkId)} sizes="88px" className="discovery-thumb" />}
+      {matches[0] && <CareerArtwork id={careerArtworkId(matches[0].id, matches[0].artworkId)} sizes="(min-width: 1024px) 144px, 70px" className="discovery-thumb" />}
       <span><strong>{world.title}</strong><small>{matches.slice(0, 2).map(career => career.title).join(' · ')}</small></span>
       <span className="discovery-count">{matches.length} {matches.length === 1 ? 'career' : 'careers'}</span>
       <ChevronRight aria-hidden="true" />
@@ -178,7 +179,7 @@ export function CareerCompass({ careers, profile, subjects, onSaveAnswers, onNav
   </section>;
 }
 
-const careerResultsPageSize = 12;
+const careerResultsPageSize = 6;
 
 export function CareerWorlds({ careers, selectedWorldId, selectedFieldId, savedIds, focusSearch = false, onNavigate, onToggleSave }: {
   careers: CareerSummary[];
@@ -193,7 +194,7 @@ export function CareerWorlds({ careers, selectedWorldId, selectedFieldId, savedI
   const selectedWorld = worlds.find((world) => world.id === selectedWorldId);
   const [query, setQuery] = useState('');
   const [subject, setSubject] = useState('');
-  const [visible, setVisible] = useState(careerResultsPageSize);
+  const [page, setPage] = useState(1);
   const [showAll, setShowAll] = useState(false);
   const candidates = selectedWorld ? careersInWorld(careers, selectedWorld) : careers;
   const fields = Object.entries(careerFields).filter(([id, field]) =>
@@ -206,12 +207,15 @@ export function CareerWorlds({ careers, selectedWorldId, selectedFieldId, savedI
     (!subject || career.suggestedSubjects?.includes(subject)) &&
     matchesCareerSearch(career, query),
   );
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(matches.length / careerResultsPageSize)));
+  const firstResult = (currentPage - 1) * careerResultsPageSize;
+  const lastResult = Math.min(firstResult + careerResultsPageSize, matches.length);
   useEffect(() => {
     if (focusSearch) document.getElementById('career-world-search')?.focus();
   }, [focusSearch]);
 
   function openDirectory(values?: Record<string, string>) {
-    setVisible(careerResultsPageSize);
+    setPage(1);
     setShowAll(false);
     onNavigate('worlds', values);
   }
@@ -226,11 +230,11 @@ export function CareerWorlds({ careers, selectedWorldId, selectedFieldId, savedI
         <p>{selectedField?.[1].why ?? selectedWorld?.description ?? `Explore ${careers.length} careers by sector, subject or job title.`}</p>
       </div>
       <label htmlFor="career-world-search"><span>Search careers</span>
-        <TextInput id="career-world-search" value={query} onChange={event => { setQuery(event.target.value); setVisible(careerResultsPageSize); }}
+        <TextInput id="career-world-search" value={query} onChange={event => { setQuery(event.target.value); setPage(1); }}
           placeholder="e.g. nail technician or call centre" />
       </label>
       <label htmlFor="career-subject-filter">Explore by subject
-        <select id="career-subject-filter" value={subject} onChange={event => { setSubject(event.target.value); setVisible(careerResultsPageSize); }}>
+        <select id="career-subject-filter" value={subject} onChange={event => { setSubject(event.target.value); setPage(1); }}>
           <option value="">All subjects</option>
           {careerSubjectOptions.map(option => <option key={option}>{option}</option>)}
         </select>
@@ -240,22 +244,29 @@ export function CareerWorlds({ careers, selectedWorldId, selectedFieldId, savedI
       <WorldList worlds={worlds} careers={careers} onSelect={world => openDirectory({ world })} />
       <button type="button" onClick={() => setShowAll(true)}>Browse all careers <ArrowRight aria-hidden="true" /></button>
     </> :
-      selectedWorld && !selectedField && fields.length > 0 && !hasFilters ? <div className="discovery-worlds">
+      selectedWorld && !selectedField && fields.length > 0 && !hasFilters ? <>
         <h3>Fields in {selectedWorld.title}</h3>
-        {fields.map(([id, field]) => <button className="discovery-row" key={id} type="button" onClick={() => openDirectory({ world: selectedWorld.id, field: id })}>
-          <CareerArtwork id={field.artwork} sizes="88px" className="discovery-thumb" />
-          <span><strong>{field.title}</strong><small>{candidates.filter(career => career.fieldId === id).length} careers</small></span>
-          <ChevronRight aria-hidden="true" />
-        </button>)}
-      </div> :
+        <div className="discovery-worlds">
+          {fields.map(([id, field]) => <button className="discovery-row" key={id} type="button" onClick={() => openDirectory({ world: selectedWorld.id, field: id })}>
+            <CareerArtwork id={field.artwork} sizes="(min-width: 1024px) 144px, 70px" className="discovery-thumb" />
+            <span><strong>{field.title}</strong><small>{candidates.filter(career => career.fieldId === id).length} careers</small></span>
+            <ChevronRight aria-hidden="true" />
+          </button>)}
+        </div>
+      </> :
       <div>
-        <p role="status">{matches.length} {matches.length === 1 ? 'result' : 'results'}</p>
+        <p className="discovery-result-count" id="career-results" role="status" tabIndex={-1}>
+          {matches.length > careerResultsPageSize ? `Showing ${resultRange(firstResult + 1, lastResult)} of ${matches.length} careers` : `${matches.length} ${matches.length === 1 ? 'result' : 'results'}`}
+        </p>
         {subject && <p>These careers can use {subject}. Check each programme for its entry requirements.</p>}
-        {matches.slice(0, visible).map(career => <CareerRow career={career} key={career.id} onOpen={() => onNavigate('career', { career: career.id })}
-          onToggleSave={() => onToggleSave(career.id)} saved={savedIds.includes(career.id)} />)}
-        {matches.length > visible && <button type="button" onClick={() => setVisible(visible + careerResultsPageSize)}>Show more careers</button>}
+        <div className="discovery-career-results">
+          {matches.slice(firstResult, lastResult).map(career => <CareerRow career={career} key={career.id} onOpen={() => onNavigate('career', { career: career.id })}
+            onToggleSave={() => onToggleSave(career.id)} saved={savedIds.includes(career.id)} />)}
+        </div>
+        <CareerPagination page={currentPage} pageSize={careerResultsPageSize} total={matches.length} label="Career results pages"
+          resultsId="career-results" onPageChange={setPage} />
         {!matches.length && <div><h3>No careers match those filters</h3>
-          <button type="button" onClick={() => { setQuery(''); setSubject(''); openDirectory(); }}>Clear filters <ArrowRight aria-hidden="true" /></button>
+          <button type="button" onClick={() => { setQuery(''); setSubject(''); setPage(1); }}>Clear filters <ArrowRight aria-hidden="true" /></button>
         </div>}
       </div>}
   </section>;
@@ -264,7 +275,7 @@ export function CareerWorlds({ careers, selectedWorldId, selectedFieldId, savedI
 function CareerRow({ career, saved, onOpen, onToggleSave }: { career: CareerSummary; saved: boolean; onOpen: () => void; onToggleSave: () => void }) {
   return <article className="discovery-entry">
     <button type="button" onClick={onOpen}>
-      <CareerArtwork id={careerArtworkId(career.id, career.artworkId)} sizes="88px" className="discovery-thumb" />
+      <CareerArtwork id={careerArtworkId(career.id, career.artworkId)} sizes="(min-width: 1024px) 168px, 70px" className="discovery-thumb" />
       <span><strong>{career.title}</strong>
       <small>{career.description ?? 'Explore this career'}</small></span><ChevronRight aria-hidden="true" />
     </button>

@@ -260,7 +260,7 @@ export function StudentCareersRoute() {
   }
 
   return (
-    <PageShell title="Careers" subtitle={view === 'home' ? '' : 'Explore subjects, study options and careers.'} section="student" identity={dashboardQuery.data ? { name: dashboardQuery.data.profile.name, meta: dashboardQuery.data.profile.grade || 'Student' } : undefined}>
+    <PageShell title="Careers" subtitle={view === 'home' || view === 'study' ? '' : 'Explore subjects, study options and careers.'} section="student" identity={dashboardQuery.data ? { name: dashboardQuery.data.profile.name, meta: dashboardQuery.data.profile.grade || 'Student' } : undefined}>
       <section className="discovery">
         <style>{discoveryStyles}</style>
         <p
