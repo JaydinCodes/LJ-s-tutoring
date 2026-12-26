@@ -55,6 +55,22 @@ const StraightLinesPathwayMap = wholeNumbersPreviewEnabled
   ? lazy(() => import('./Term2GraphsGeometryPathway').then((module) => ({ default: module.StraightLinesPathwayMap }))) : null;
 const StraightLinesPathwayLesson = wholeNumbersPreviewEnabled
   ? lazy(() => import('./Term2GraphsGeometryPathway').then((module) => ({ default: module.StraightLinesPathwayLesson }))) : null;
+const Shapes2DPathwayMap = wholeNumbersPreviewEnabled
+  ? lazy(() => import('./Term3GeometryPathway').then((module) => ({ default: module.Shapes2DPathwayMap }))) : null;
+const Shapes2DPathwayLesson = wholeNumbersPreviewEnabled
+  ? lazy(() => import('./Term3GeometryPathway').then((module) => ({ default: module.Shapes2DPathwayLesson }))) : null;
+const AreaPerimeterPathwayMap = wholeNumbersPreviewEnabled
+  ? lazy(() => import('./Term3GeometryPathway').then((module) => ({ default: module.AreaPerimeterPathwayMap }))) : null;
+const AreaPerimeterPathwayLesson = wholeNumbersPreviewEnabled
+  ? lazy(() => import('./Term3GeometryPathway').then((module) => ({ default: module.AreaPerimeterPathwayLesson }))) : null;
+const DataHandlingPathwayMap = wholeNumbersPreviewEnabled
+  ? lazy(() => import('./Term3DataProbPathway').then((module) => ({ default: module.DataHandlingPathwayMap }))) : null;
+const DataHandlingPathwayLesson = wholeNumbersPreviewEnabled
+  ? lazy(() => import('./Term3DataProbPathway').then((module) => ({ default: module.DataHandlingPathwayLesson }))) : null;
+const ProbabilityPathwayMap = wholeNumbersPreviewEnabled
+  ? lazy(() => import('./Term3DataProbPathway').then((module) => ({ default: module.ProbabilityPathwayMap }))) : null;
+const ProbabilityPathwayLesson = wholeNumbersPreviewEnabled
+  ? lazy(() => import('./Term3DataProbPathway').then((module) => ({ default: module.ProbabilityPathwayLesson }))) : null;
 const studioSkillCodes = new Set([
   'G9-NUM-REAL-IRRATIONAL',
   'G9-NUM-WHOLE-HCF-LCM',
@@ -149,7 +165,44 @@ const term2PathwayRegistry = {
       'G9-GEOM-LINES-REASONS',
     ]),
   },
+  'GEOMETRY-OF-2D-SHAPES': {
+    Map: Shapes2DPathwayMap,
+    Lesson: Shapes2DPathwayLesson,
+    skillCodes: new Set([
+      'G9-GEOM-TRIANGLE-EXTERIOR',
+    ]),
+  },
+  'AREA-AND-PERIMETER': {
+    Map: AreaPerimeterPathwayMap,
+    Lesson: AreaPerimeterPathwayLesson,
+    skillCodes: new Set([
+      'G9-MEAS-POLYGON-CIRCLE-SCALE',
+    ]),
+  },
+  'DATA-HANDLING': {
+    Map: DataHandlingPathwayMap,
+    Lesson: DataHandlingPathwayLesson,
+    skillCodes: new Set([
+      'G9-DATA-DISPERSION-OUTLIERS',
+    ]),
+  },
+  PROBABILITY: {
+    Map: ProbabilityPathwayMap,
+    Lesson: ProbabilityPathwayLesson,
+    skillCodes: new Set([
+      'G9-PROB-TWO-WAY-TABLE',
+      'G9-PROB-TREE-RELATIVE-FREQ',
+    ]),
+  },
 } as const;
+const term3TopicCodes = new Set([
+  'LINEAR-GRAPHS',
+  'GEOMETRY-OF-STRAIGHT-LINES',
+  'GEOMETRY-OF-2D-SHAPES',
+  'AREA-AND-PERIMETER',
+  'DATA-HANDLING',
+  'PROBABILITY',
+]);
 const isWholeNumbersStudioLesson = (skillCode: string) => studioSkillCodes.has(skillCode);
 
 function WorkedExamples({ examples, skillCode, activeIndex, exampleRoute }: { examples: WorkedExample[]; skillCode: string; activeIndex: number; exampleRoute: string }) {
@@ -207,7 +260,7 @@ export function StudentLearningTopicRoute() {
   const videosQuery = useApprovedLearningVideos();
   const moodleGuides = useGrade9MoodleLevelGuides();
   const [thinkingGuideOpen, setThinkingGuideOpen] = useState(false);
-  const topicTerm = mapQuery.data?.term ?? topicQuery.data?.term ?? (isGrade9Term1TopicCode(topicCode) ? 1 : 2);
+  const topicTerm = mapQuery.data?.term ?? topicQuery.data?.term ?? (isGrade9Term1TopicCode(topicCode) ? 1 : term3TopicCodes.has(topicCode) ? 3 : 2);
   const journeyQuery = useGrade9Term1LearningJourney(topicTerm);
   const setContext = useSetGrade9Term1LearningContextMutation();
   const lessonHeading = useRef<HTMLHeadingElement>(null);
