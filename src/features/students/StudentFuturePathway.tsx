@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, CircleHelp, ExternalLink, GraduationCap, Lightbulb, MessageCircle, Route, Search, Target, TrendingUp } from 'lucide-react';
 import { buildSubjectRequirementOverview, type ApsSummary, type ImprovementAction, type ProgrammeEligibility, type SubjectEvidence } from './careerPathway';
 import { EligibilityBadge, ImprovementActionRow } from './StudentPathwayBuilderComponents';
+import { CareerSchoolSubjects, CareerTrainingOptions } from './CareerTrainingPathway';
 import type { CareerSummary } from './studentCareersRepository';
 
 
@@ -33,7 +34,7 @@ export function StudentFuturePathway(props: FuturePathwayProps) {
   const { career } = props;
   const activeStageIndex = stages.findIndex((stage) => stage.id === activeStage);
   const gradeNumber = Number(props.grade?.match(/\d{1,2}/)?.[0] ?? Number.NaN);
-  const recommendedStage = gradeNumber === 12 ? 'requirements' : 'subjects';
+  const recommendedStage = gradeNumber !== 12 ? 'subjects' : props.eligibility.length ? 'requirements' : 'routes';
 
   function selectStage(index: number, reveal = false) {
     const stage = stages[index];
@@ -71,7 +72,7 @@ export function StudentFuturePathway(props: FuturePathwayProps) {
   return <>
     <div className="discovery-line discovery-head">
       <div><small>My Future Plan</small><h2>{career.title}</h2></div>
-      <button className="discovery-primary" data-testid="pathway-primary-action" onClick={() => selectStage(stages.findIndex((stage) => stage.id === recommendedStage), true)} type="button">{gradeNumber === 12 ? 'Review entry requirements' : 'Start with subjects'} <ArrowRight aria-hidden="true" /></button>
+      <button className="discovery-primary" data-testid="pathway-primary-action" onClick={() => selectStage(stages.findIndex((stage) => stage.id === recommendedStage), true)} type="button">{recommendedStage === 'requirements' ? 'Review entry requirements' : recommendedStage === 'routes' ? 'Explore study routes' : 'Start with subjects'} <ArrowRight aria-hidden="true" /></button>
     </div>
     <nav aria-label="Your career pathway">
       <ol role="tablist" aria-label="Future pathway sections">
@@ -89,7 +90,7 @@ export function StudentFuturePathway(props: FuturePathwayProps) {
     </nav>
     <div className="discovery-panels">
       <PathwaySection active={activeStage === 'overview'} id="overview" title="Career overview" icon={Search}><CareerOverview career={career} onAskOdie={props.onAskOdie} /></PathwaySection>
-      <PathwaySection active={activeStage === 'subjects'} id="subjects" title="Subjects that matter" icon={BookOpen}><SubjectsSection eligibility={props.eligibility} evidence={props.relevantSubjects} /></PathwaySection>
+      <PathwaySection active={activeStage === 'subjects'} id="subjects" title="Subjects that matter" icon={BookOpen}><SubjectsSection career={career} eligibility={props.eligibility} evidence={props.relevantSubjects} /></PathwaySection>
       <PathwaySection active={activeStage === 'routes'} id="routes" title="Study routes" icon={Route}><StudyRoutes career={career} eligibility={props.eligibility} /></PathwaySection>
       <PathwaySection active={activeStage === 'requirements'} id="requirements" title="Entry requirements" icon={GraduationCap}><EntryRequirements {...props} /></PathwaySection>
       <PathwaySection active={activeStage === 'next'} id="next" title="Next steps" icon={Target}><NextSteps actions={props.improvementActions} career={career} onAskOdie={props.onAskOdie} /></PathwaySection>
@@ -125,9 +126,10 @@ function CareerOverview({ career, onAskOdie }: { career: CareerSummary; onAskOdi
   </div>;
 }
 
-function SubjectsSection({ eligibility, evidence }: { eligibility: ProgrammeEligibility[]; evidence: SubjectEvidence[] }) {
+function SubjectsSection({ career, eligibility, evidence }: { career: CareerSummary; eligibility: ProgrammeEligibility[]; evidence: SubjectEvidence[] }) {
   const overviews = buildSubjectRequirementOverview(eligibility, evidence);
   return <>
+    <CareerSchoolSubjects careerId={career.id} />
     <p>Each programme sets its own subject requirements. Check Entry requirements for the exact marks.</p>
     {overviews.length ? overviews.map(item => {
     const institutionCount = new Set(item.programmeRequirements.map((requirement) => requirement.institutionName)).size;
@@ -150,6 +152,7 @@ function StudyRoutes({ career, eligibility }: { career: CareerSummary; eligibili
     <div>
       <p>These are some of the ways into the field. Check the full list with your chosen institution.</p>
       <ul>{career.educationRoutes?.map(route => <li key={route}><BookOpen aria-hidden="true" />{route}</li>)}</ul>
+      <CareerTrainingOptions careerId={career.id} />
     </div>
     {eligibility.length > 0 && <aside><h3>Where could I study?</h3>
       {eligibility.map(({ programme }) => <article key={programme.id} className="discovery-block">

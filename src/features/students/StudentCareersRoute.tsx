@@ -203,7 +203,7 @@ export function StudentCareersRoute() {
   function navigate(viewName: string, values: Record<string, string> = {}) {
     const next = new URLSearchParams(searchParams);
     next.set('view', viewName);
-    for (const key of ['career', 'world', 'focus', 'section']) {
+    for (const key of ['career', 'world', 'field', 'focus', 'section']) {
       const value = values[key];
       if (value) next.set(key, value); else next.delete(key);
     }
@@ -260,7 +260,7 @@ export function StudentCareersRoute() {
   }
 
   return (
-    <PageShell title="Careers" subtitle={view === 'home' ? '' : 'Explore subjects, study options and careers.'} section="student" identity={dashboardQuery.data ? { name: dashboardQuery.data.profile.name, meta: dashboardQuery.data.profile.grade || 'Student' } : undefined}>
+    <PageShell title="Careers" subtitle={view === 'home' || view === 'study' ? '' : 'Explore subjects, study options and careers.'} section="student" identity={dashboardQuery.data ? { name: dashboardQuery.data.profile.name, meta: dashboardQuery.data.profile.grade || 'Student' } : undefined}>
       <section className="discovery">
         <style>{discoveryStyles}</style>
         <p
@@ -285,7 +285,7 @@ export function StudentCareersRoute() {
           <>
             {view === 'home' ? <CareersHome careers={careers} profile={profile} grade={dashboardQuery.data?.profile.grade} onNavigate={navigate} onToggleSave={(careerId) => updateProfile({ savedCareers: toggleValue(optimisticProfileRef.current.savedCareers, careerId) })} onAskOdie={openOdie} /> : null}
             {view === 'compass' ? <CareerCompass careers={careers} profile={profile} subjects={careersQuery.data.supportedSubjects ?? []} onSaveAnswers={(interests, preferredSubjects) => updateProfile({ interests, preferredSubjects })} onNavigate={navigate} onAskOdie={openOdie} /> : null}
-            {view === 'worlds' ? <CareerWorlds careers={careers} selectedWorldId={searchParams.get('world') ?? ''} focusSearch={searchParams.get('focus') === 'search'} savedIds={profile.savedCareers} onNavigate={navigate} onToggleSave={(careerId) => updateProfile({ savedCareers: toggleValue(optimisticProfileRef.current.savedCareers, careerId) })} /> : null}
+            {view === 'worlds' ? <CareerWorlds careers={careers} selectedWorldId={searchParams.get('world') ?? ''} selectedFieldId={searchParams.get('field') ?? ''} focusSearch={searchParams.get('focus') === 'search'} savedIds={profile.savedCareers} onNavigate={navigate} onToggleSave={(careerId) => updateProfile({ savedCareers: toggleValue(optimisticProfileRef.current.savedCareers, careerId) })} /> : null}
             {view === 'career' && selectedCareer ? <CareerDetail career={selectedCareer} careers={careers} programmes={programmes} saved={profile.savedCareers.includes(selectedCareer.id)} onNavigate={navigate} onToggleSave={() => updateProfile({ savedCareers: toggleValue(optimisticProfileRef.current.savedCareers, selectedCareer.id) })} onAskOdie={openOdie} /> : null}
             {view === 'study' && <Suspense fallback={<SkeletonCard />}>
               <CareerStudyGuide
