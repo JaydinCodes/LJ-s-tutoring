@@ -52,6 +52,7 @@ from public.curriculum_versions version
 join public.curriculum_areas area on area.curriculum_version_id = version.id
 join public.curriculum_topics topic on topic.curriculum_area_id = area.id
 join (values
+  ('LINEAR-GRAPHS', 'G9.GRAPH.CARTESIAN_PLANE', 1),
   ('GEOMETRY-OF-STRAIGHT-LINES', 'G9-GEOM-LINES-REASONS', 1),
   ('GEOMETRY-OF-2D-SHAPES', 'G9-GEOM-TRIANGLE-EXTERIOR', 1),
   ('AREA-AND-PERIMETER', 'G9-MEAS-POLYGON-CIRCLE-SCALE', 1),
@@ -113,7 +114,7 @@ on conflict (topic_mastery_policy_id, skill_id) do update set
 --    and Linear Graphs skills so learners can open each topic immediately.
 with authored(skill_code, title, learning_objective, explanation, worked_example, common_misconception) as (
 values
-  ('G9.GRAPH.CARTESIAN', 'Cartesian plane and ordered pairs', 'Plot and read ordered pairs (x; y) accurately across all four quadrants and on both axes.', 'Every point on the Cartesian plane is located by an ordered pair (x; y): move horizontally along the x-axis first, then vertically along the y-axis. Points with y = 0 lie on the x-axis and points with x = 0 lie on the y-axis.', 'Locate A(−3; 4) and check if it lies on y = −2x − 2.
+  ('G9.GRAPH.CARTESIAN_PLANE', 'Cartesian plane and ordered pairs', 'Plot and read ordered pairs (x; y) accurately across all four quadrants and on both axes.', 'Every point on the Cartesian plane is located by an ordered pair (x; y): move horizontally along the x-axis first, then vertically along the y-axis. Points with y = 0 lie on the x-axis and points with x = 0 lie on the y-axis.', 'Locate A(−3; 4) and check if it lies on y = −2x − 2.
 1. Move 3 units left and 4 units up to Quadrant II.
 2. Substitute x = −3 into y = −2x − 2: −2(−3) − 2 = 4.
 3. Since calculated y equals 4, A lies on the line.', 'Never swap x and y coordinates: (−3; 4) and (4; −3) lie in different quadrants.'),

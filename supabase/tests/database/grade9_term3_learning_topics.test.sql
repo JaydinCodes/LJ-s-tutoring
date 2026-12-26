@@ -38,7 +38,7 @@ begin
     from public.learning_skill_content content
     join public.curriculum_skills skill on skill.id = content.curriculum_skill_id
     where skill.skill_code in (
-      'G9.GRAPH.CARTESIAN',
+      'G9.GRAPH.CARTESIAN_PLANE',
       'G9.GRAPH.GRADIENT',
       'G9.GRAPH.X_INTERCEPT',
       'G9.GRAPH.EQUATION_FROM_GRAPH',
