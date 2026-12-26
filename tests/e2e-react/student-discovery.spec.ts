@@ -94,10 +94,13 @@ test('career save rollback, reconnect, search and target persistence', async ({ 
   const search = page.getByLabel('Search careers');
   await expect(search).toBeVisible({ timeout: 45_000 });
   await expect(search).toBeFocused();
+  const subject = page.getByLabel('Explore by subject');
+  await subject.selectOption('Computer Applications Technology');
   await search.fill('no matches here');
   await expect(page.getByText('No careers match those filters')).toBeVisible();
-  await page.getByRole('button', { name: 'View all careers' }).click();
+  await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(search).toHaveValue('');
+  await expect(subject).toHaveValue('');
   await search.fill('software developer');
   const bookmark = page.getByRole('button', { name: 'Save Software Developer' });
   const remove = page.getByRole('button', { name: 'Remove Software Developer' });
