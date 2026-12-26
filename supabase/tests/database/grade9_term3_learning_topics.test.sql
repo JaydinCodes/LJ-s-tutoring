@@ -19,6 +19,46 @@ select is(
   'all six Grade 9 Term 3 interactive pathway topics are registered under CAPS-MATH-G9-2026'
 );
 
+-- Admin fixture approves any draft Term 3 learning explanations via the real review RPC.
+insert into auth.users(id, aud, role, email, created_at, updated_at)
+  values('fa360000-0000-4000-8000-000000000011', 'authenticated', 'authenticated', 'term3-admin@example.test', now(), now());
+insert into public.profiles(id, auth_user_id, full_name, email, role)
+  values('fa360000-0000-4000-8000-000000000012', 'fa360000-0000-4000-8000-000000000011', 'Term 3 admin fixture', 'term3-admin@example.test', 'admin');
+
+select set_config('request.jwt.claim.sub', 'fa360000-0000-4000-8000-000000000011', true);
+select set_config('request.jwt.claims', '{"sub":"fa360000-0000-4000-8000-000000000011","role":"authenticated","aal":"aal2"}', true);
+set local role authenticated;
+
+do $$
+declare
+  v_id uuid;
+begin
+  for v_id in
+    select content.id
+    from public.learning_skill_content content
+    join public.curriculum_skills skill on skill.id = content.curriculum_skill_id
+    where skill.skill_code in (
+      'G9.GRAPH.CARTESIAN',
+      'G9.GRAPH.GRADIENT',
+      'G9.GRAPH.X_INTERCEPT',
+      'G9.GRAPH.EQUATION_FROM_GRAPH',
+      'G9-GEOM-LINES-REASONS',
+      'G9-GEOM-TRIANGLE-EXTERIOR',
+      'G9-MEAS-POLYGON-CIRCLE-SCALE',
+      'G9-DATA-DISPERSION-OUTLIERS',
+      'G9-PROB-TWO-WAY-TABLE',
+      'G9-PROB-TREE-RELATIVE-FREQ'
+    )
+      and content.review_status = 'draft'
+  loop
+    perform public.review_learning_skill_content_action(v_id, 'submit_for_review', 'Disposable Term 3 pgTAP check');
+    perform public.review_learning_skill_content_action(v_id, 'approve', 'Disposable Term 3 pgTAP check');
+  end loop;
+end;
+$$;
+
+reset role;
+
 insert into auth.users(id, aud, role, email, created_at, updated_at)
   values('fa360000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'term3-student@example.test', now(), now());
 insert into public.profiles(id, auth_user_id, full_name, email, role)
@@ -44,7 +84,7 @@ select is(
 select is(
   (public.get_my_grade9_learning_journey(3::smallint)->>'contentAvailable')::boolean,
   true,
-  'Term 3 journey marks interactive content available'
+  'Term 3 journey marks interactive content available after approval'
 );
 
 select is(

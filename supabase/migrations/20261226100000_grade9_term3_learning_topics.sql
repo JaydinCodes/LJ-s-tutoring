@@ -153,15 +153,21 @@ values
 1. Sample space: HH, HT, TH, TT (4 equally likely paths, each 1/4).
 2. Favourable paths: HH, HT, TH (3 paths).
 3. P(at least one head) = 3/4 = 0.75.', 'Multiply along a single branch path and add across different paths—never add branch probabilities along one path.')
+), reviewer as (
+  select id from public.profiles where role = 'admin' order by created_at asc limit 1
 )
 insert into public.learning_skill_content (
   curriculum_skill_id, title, learning_objective, explanation, worked_example, common_misconception,
-  source_tier, review_status, reviewed_at, review_notes
+  source_tier, review_status, reviewed_by, reviewed_at, review_notes
 )
 select skill.id, authored.title, authored.learning_objective, authored.explanation,
   authored.worked_example, authored.common_misconception,
-  'Odysseus_authored', 'approved', now(),
+  'Odysseus_authored',
+  case when reviewer.id is not null then 'approved'::public.question_review_status else 'draft'::public.question_review_status end,
+  reviewer.id,
+  case when reviewer.id is not null then now() else null end,
   'Owner-approved Grade 9 Term 3 interactive learning pathway content.'
 from authored
 join public.curriculum_skills skill on skill.skill_code = authored.skill_code
+left join reviewer on true
 on conflict (curriculum_skill_id) do nothing;
