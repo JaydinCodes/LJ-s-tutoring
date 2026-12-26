@@ -162,7 +162,7 @@ test('Functions, Linear Graphs, and Straight Lines Term 2 pathways pass SVG inte
   ]);
   await page.goto('/dashboard/student/learning/topic/LINEAR-GRAPHS?lesson=G9.GRAPH.GRADIENT&section=T2-GR-02', { waitUntil: 'domcontentloaded' });
   await expect(page.getByText('Section 2 of 4')).toBeVisible();
-  await expect(page.locator('svg[role="img"]')).toBeVisible();
+  await expect(page.locator('.od-math-board .MafsView')).toBeVisible();
   await assertWcagAndMobileClean(page, 'Linear Graphs');
 
   await mockTerm2Topic(page, 'GEOMETRY-OF-STRAIGHT-LINES', 'Geometry of straight lines', [

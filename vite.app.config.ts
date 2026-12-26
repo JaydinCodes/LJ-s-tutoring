@@ -21,6 +21,21 @@ const deferredMinifiedChunks = new Set([
   'FormulaPathway',
   'Term2AlgebraPathway',
   'Term2GraphsGeometryPathway',
+  'Term3GeometryPathway',
+  'Term3DataProbPathway',
+  'MathGraphCanvas',
+  'StatChartCanvas',
+  'math-graph-engine',
+  'stat-chart-core',
+  'stat-chart-helpers',
+  'PortalApp',
+  'monitoring',
+  'motion-dom',
+  'motion-react',
+  'query',
+  'ScrollTrigger',
+  'lucide-icons',
+  'index',
   'AdminMoodleSyncPanel',
   'AdminClassesRoute',
   'AdminStudentsRoute',
@@ -36,6 +51,15 @@ const deferredMinifiedChunks = new Set([
   'AdminLearningContentRoute',
   'AdminPayrollRoute',
   'OdieMarkdown',
+  'career-data',
+  'AdminOperationsRoutes',
+  'SchedulingRoutes',
+  'AdminAssessmentManagementRoute',
+  'StudentActivityRoute',
+  'markdown-renderer',
+  'markdown-syntax',
+  'supabase-realtime-js',
+  'supabase-phoenix',
 ]);
 
 // Library mode preserves whitespace in ES chunks. Fully minify the deferred
@@ -45,9 +69,16 @@ const minifyDeferredLibraries: Plugin = {
   apply: 'build',
   enforce: 'pre',
   resolveId(id: string) {
-    return id === 'temml' ? '\0odysseus-temml' : null;
+    if (id === 'temml') return '\0odysseus-temml';
+    // Mafs re-exports an optional <LaTeX> helper backed by KaTeX; Project
+    // Odysseus renders all equations with strict Temml MathML instead.
+    if (id === 'katex') return '\0odysseus-no-katex';
+    return null;
   },
   load(id: string) {
+    if (id === '\0odysseus-no-katex') {
+      return 'export default {};';
+    }
     if (id !== '\0odysseus-temml') {
       return null;
     }
@@ -145,6 +176,15 @@ export default defineConfig(({ command, mode }) => {
           }
           if (normalizedId.includes('/node_modules/lucide-react/')) {
             return 'lucide-icons';
+          }
+          if (/\/node_modules\/(?:mafs|@use-gesture|vec-la|use-resize-observer|d3-interpolate|d3-color|d3-ease)(?:\/|$)/.test(normalizedId)) {
+            return 'math-graph-engine';
+          }
+          if (/\/node_modules\/(?:@kurkle|chart\.js\/dist\/chunks)(?:\/|$)/.test(normalizedId)) {
+            return 'stat-chart-helpers';
+          }
+          if (normalizedId.includes('/node_modules/chart.js/')) {
+            return 'stat-chart-core';
           }
           if (/\/node_modules\/(?:micromark|micromark-|mdast-util-|character-entities|decode-named-character-reference|ccount|escape-string-regexp|markdown-table)(?:\/|$)/.test(normalizedId)) {
             return 'markdown-syntax';

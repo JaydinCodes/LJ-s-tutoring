@@ -259,3 +259,163 @@ a {
     scroll-margin-block: 6rem;
   }
 }
+
+/* Interactive Mafs math boards & Chart.js HiDPI stages (light + dark Odyssey theme) */
+.od-math-board {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+}
+
+.dark .od-math-board {
+  border-color: rgba(148, 163, 184, 0.22);
+  background: #0d1729;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+
+.od-math-board .MafsView {
+  display: block;
+  width: 100%;
+  background: var(--mafs-bg);
+  overflow: hidden;
+  user-select: none;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  touch-action: none;
+  outline: 0;
+  --mafs-bg: #ffffff;
+  --mafs-fg: #0f172a;
+  --mafs-origin-color: #334155;
+  --mafs-line-color: #cbd5e1;
+  --mafs-line-stroke-dash-style: 4, 3;
+  --mafs-axis-stroke-width: 1.5px;
+  --grid-line-subdivision-color: #f1f5f9;
+  --mafs-blue: #1d4ed8;
+  --mafs-red: #dc2626;
+  --mafs-green: #0f766e;
+  --mafs-orange: #c2410c;
+  --mafs-yellow: #b45309;
+  --mafs-indigo: #4f46e5;
+  --mafs-violet: #7c3aed;
+  --mafs-pink: #be185d;
+}
+
+.dark .od-math-board .MafsView {
+  --mafs-bg: #0d1729;
+  --mafs-fg: #f1f5f9;
+  --mafs-origin-color: #94a3b8;
+  --mafs-line-color: #1e293b;
+  --grid-line-subdivision-color: #152238;
+  --mafs-blue: #60a5fa;
+  --mafs-red: #f87171;
+  --mafs-green: #2dd4bf;
+  --mafs-orange: #fb923c;
+  --mafs-yellow: #facc15;
+  --mafs-indigo: #818cf8;
+  --mafs-violet: #a78bfa;
+  --mafs-pink: #f472b6;
+}
+
+.MafsView text {
+  fill: var(--mafs-fg);
+  cursor: default;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.MafsView path {
+  stroke: var(--mafs-fg);
+}
+
+.mafs-shadow {
+  paint-order: stroke;
+  stroke-width: 3.5px;
+  stroke: var(--mafs-bg);
+  stroke-opacity: 0.9;
+  stroke-linejoin: round;
+}
+
+.mafs-movable-point {
+  cursor: grab;
+  touch-action: none;
+}
+
+.mafs-movable-point-dragging {
+  cursor: grabbing;
+}
+
+.mafs-movable-point:focus {
+  outline: 0;
+}
+
+.mafs-movable-point * {
+  fill: none;
+  stroke: none;
+}
+
+.mafs-movable-point-hitbox {
+  fill: transparent;
+}
+
+.mafs-movable-point-focus {
+  stroke: var(--movable-point-color);
+  stroke-width: 2;
+  stroke-opacity: 0;
+  fill: none;
+}
+
+.mafs-movable-point-ring {
+  fill: var(--movable-point-color);
+  fill-opacity: 0.28;
+}
+
+.mafs-movable-point-point {
+  fill: var(--movable-point-color);
+}
+
+.mafs-movable-point:focus-visible .mafs-movable-point-focus {
+  stroke-opacity: 1;
+}
+
+.od-math-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #475569;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  background: rgba(248, 250, 252, 0.8);
+}
+
+.dark .od-math-caption {
+  color: #cbd5e1;
+  border-top-color: rgba(148, 163, 184, 0.16);
+  background: rgba(15, 23, 42, 0.7);
+}
+
+.od-chart-stage {
+  position: relative;
+  width: 100%;
+  max-width: 580px;
+  height: 270px;
+  margin: 0 auto;
+  padding: 0.75rem;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+}
+
+.dark .od-chart-stage {
+  border-color: rgba(148, 163, 184, 0.22);
+  background: #0d1729;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
