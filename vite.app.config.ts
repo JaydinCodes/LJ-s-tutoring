@@ -8,77 +8,8 @@ import { fileURLToPath } from 'node:url';
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const resolvePackage = createRequire(import.meta.url).resolve;
 
-const deferredMinifiedChunks = new Set([
-  'RenderedEquation',
-  'supabase-auth-js',
-  'supabase-postgrest-js',
-  'supabase-storage-js',
-  'CognitiveLevelGuide',
-  'WholeNumbersPathway',
-  'IntegersPathway',
-  'ExponentsPathway',
-  'PatternsPathway',
-  'FormulaPathway',
-  'Term2AlgebraPathway',
-  'Term2GraphsGeometryPathway',
-  'Term3GeometryPathway',
-  'Term3DataProbPathway',
-  'Term4SolidsPathway',
-  'Term4TransformPathway',
-  'Canvas3DViewer',
-  'MathGraphCanvas',
-  'StatChartCanvas',
-  'math-graph-engine',
-  'stat-chart-core',
-  'stat-chart-helpers',
-  'StudentResultsRoute',
-  'AdminCommunicationsRoute',
-  'assignment-mutations',
-  'StudentLearningRoute',
-  'StudentAssessmentRoutes',
-  'StudentDiagnosticRoute',
-  'WholeNumbersStudio',
-  'TutorDashboardRoute',
-  'ParentDashboardRoute',
-  'TutorPortalRoutes',
-  'StudentAssignmentsRoute',
-  'StudentProgressRoute',
-  'PortalApp',
-  'monitoring',
-  'motion-dom',
-  'motion-react',
-  'query',
-  'ScrollTrigger',
-  'lucide-icons',
-  'index',
-  'AdminMoodleSyncPanel',
-  'AdminClassesRoute',
-  'AdminStudentsRoute',
-  'StudentAssignmentDetailRoute',
-  'AdminInvoicesRoute',
-  'AdminReportsRoute',
-  'AdminTutorsRoute',
-  'StudentCareersRoute',
-  'PublicRoutes',
-  'AdminDashboardRoute',
-  'StudentDashboardRoute',
-  'StudentLearningTopicRoute',
-  'AdminLearningContentRoute',
-  'AdminPayrollRoute',
-  'OdieMarkdown',
-  'career-data',
-  'AdminOperationsRoutes',
-  'SchedulingRoutes',
-  'AdminAssessmentManagementRoute',
-  'StudentActivityRoute',
-  'markdown-renderer',
-  'markdown-syntax',
-  'supabase-realtime-js',
-  'supabase-phoenix',
-]);
-
-// Library mode preserves whitespace in ES chunks. Fully minify the deferred
-// auth SDK and equation renderer while preserving their separate lazy imports.
+// Library mode preserves whitespace in ES chunks. Fully minify all deferred
+// code-split chunks while preserving their separate lazy imports.
 const minifyDeferredLibraries: Plugin = {
   name: 'project-odysseus-minify-deferred-libraries',
   apply: 'build',
@@ -103,7 +34,7 @@ const minifyDeferredLibraries: Plugin = {
   renderChunk: {
     order: 'post',
     async handler(code, chunk) {
-      if (!deferredMinifiedChunks.has(chunk.name)) {
+      if (!chunk.fileName.startsWith('chunks/')) {
         return null;
       }
       const result = await transformWithEsbuild(code, chunk.fileName, { loader: 'js', format: 'esm', charset: 'utf8', minify: true, legalComments: 'eof' });
