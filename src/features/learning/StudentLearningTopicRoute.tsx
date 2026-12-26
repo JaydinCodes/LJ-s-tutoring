@@ -71,6 +71,18 @@ const ProbabilityPathwayMap = wholeNumbersPreviewEnabled
   ? lazy(() => import('./Term3DataProbPathway').then((module) => ({ default: module.ProbabilityPathwayMap }))) : null;
 const ProbabilityPathwayLesson = wholeNumbersPreviewEnabled
   ? lazy(() => import('./Term3DataProbPathway').then((module) => ({ default: module.ProbabilityPathwayLesson }))) : null;
+const Solids3DPathwayMap = wholeNumbersPreviewEnabled
+  ? lazy(() => import('./Term4SolidsPathway').then((module) => ({ default: module.Solids3DPathwayMap }))) : null;
+const Solids3DPathwayLesson = wholeNumbersPreviewEnabled
+  ? lazy(() => import('./Term4SolidsPathway').then((module) => ({ default: module.Solids3DPathwayLesson }))) : null;
+const SurfaceVolumePathwayMap = wholeNumbersPreviewEnabled
+  ? lazy(() => import('./Term4SolidsPathway').then((module) => ({ default: module.SurfaceVolumePathwayMap }))) : null;
+const SurfaceVolumePathwayLesson = wholeNumbersPreviewEnabled
+  ? lazy(() => import('./Term4SolidsPathway').then((module) => ({ default: module.SurfaceVolumePathwayLesson }))) : null;
+const TransformationsPathwayMap = wholeNumbersPreviewEnabled
+  ? lazy(() => import('./Term4TransformPathway').then((module) => ({ default: module.TransformationsPathwayMap }))) : null;
+const TransformationsPathwayLesson = wholeNumbersPreviewEnabled
+  ? lazy(() => import('./Term4TransformPathway').then((module) => ({ default: module.TransformationsPathwayLesson }))) : null;
 const studioSkillCodes = new Set([
   'G9-NUM-REAL-IRRATIONAL',
   'G9-NUM-WHOLE-HCF-LCM',
@@ -194,6 +206,30 @@ const term2PathwayRegistry = {
       'G9-PROB-TREE-RELATIVE-FREQ',
     ]),
   },
+  'GEOMETRY-OF-3D-OBJECTS': {
+    Map: Solids3DPathwayMap,
+    Lesson: Solids3DPathwayLesson,
+    skillCodes: new Set([
+      'G9.3D.PLATONIC_NETS',
+    ]),
+  },
+  'SURFACE-AREA-AND-VOLUME': {
+    Map: SurfaceVolumePathwayMap,
+    Lesson: SurfaceVolumePathwayLesson,
+    skillCodes: new Set([
+      'G9.VOL.UNITS_SURFACE_AREA',
+      'G9.VOL.VOLUME_SCALING',
+    ]),
+  },
+  'TRANSFORMATION-GEOMETRY': {
+    Map: TransformationsPathwayMap,
+    Lesson: TransformationsPathwayLesson,
+    skillCodes: new Set([
+      'G9.TRANS.RIGID_MOTIONS',
+      'G9.TRANS.IDENTIFY_RULE',
+      'G9.TRANS.ENLARGEMENT_SCALE',
+    ]),
+  },
 } as const;
 const term3TopicCodes = new Set([
   'LINEAR-GRAPHS',
@@ -202,6 +238,11 @@ const term3TopicCodes = new Set([
   'AREA-AND-PERIMETER',
   'DATA-HANDLING',
   'PROBABILITY',
+]);
+const term4TopicCodes = new Set([
+  'GEOMETRY-OF-3D-OBJECTS',
+  'SURFACE-AREA-AND-VOLUME',
+  'TRANSFORMATION-GEOMETRY',
 ]);
 const isWholeNumbersStudioLesson = (skillCode: string) => studioSkillCodes.has(skillCode);
 
@@ -260,7 +301,7 @@ export function StudentLearningTopicRoute() {
   const videosQuery = useApprovedLearningVideos();
   const moodleGuides = useGrade9MoodleLevelGuides();
   const [thinkingGuideOpen, setThinkingGuideOpen] = useState(false);
-  const topicTerm = mapQuery.data?.term ?? topicQuery.data?.term ?? (isGrade9Term1TopicCode(topicCode) ? 1 : term3TopicCodes.has(topicCode) ? 3 : 2);
+  const topicTerm = mapQuery.data?.term ?? topicQuery.data?.term ?? (isGrade9Term1TopicCode(topicCode) ? 1 : term4TopicCodes.has(topicCode) ? 4 : term3TopicCodes.has(topicCode) ? 3 : 2);
   const journeyQuery = useGrade9Term1LearningJourney(topicTerm);
   const setContext = useSetGrade9Term1LearningContextMutation();
   const lessonHeading = useRef<HTMLHeadingElement>(null);
