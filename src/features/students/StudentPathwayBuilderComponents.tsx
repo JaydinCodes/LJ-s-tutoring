@@ -17,6 +17,8 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { AnimatedProgressBar, EmptyState } from '../../components/dashboard/DashboardDesignSystem';
+import { careerFields } from '../../data/odie-careers/careerFields';
+import { matchesCareerSearch } from './careerDiscovery';
 import { FormField, TextInput, inputClassName } from '../../components/ui/FormField';
 import type { ApsSummary, ImprovementAction, ProgrammeEligibility, SubjectEvidence } from './careerPathway';
 import type { CareerSummary } from './studentCareersRepository';
@@ -308,24 +310,28 @@ export function CareerSelectionState({
 }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
-  const categories = useMemo(() => [...new Set(careers.map((career) => career.category).filter(Boolean) as string[])].sort(), [careers]);
-  const matches = careers.filter((career) => (!category || career.category === category) && (!query.trim() || `${career.title} ${career.description ?? ''}`.toLowerCase().includes(query.trim().toLowerCase()))).sort((left, right) => Number(savedIds.includes(right.id)) - Number(savedIds.includes(left.id)) || left.title.localeCompare(right.title));
+  const [visible, setVisible] = useState(12);
+  const categories = useMemo(() => Object.entries(careerFields)
+    .filter(([id]) => careers.some(career => career.fieldId === id))
+    .sort(([, left], [, right]) => left.title.localeCompare(right.title)), [careers]);
+  const matches = careers.filter((career) => (!category || career.fieldId === category) && matchesCareerSearch(career, query)).sort((left, right) => Number(savedIds.includes(right.id)) - Number(savedIds.includes(left.id)) || left.title.localeCompare(right.title));
   return (
     <section className="space-y-5" aria-labelledby="career-selection-title">
       <div>
         <h2 id="career-selection-title">Choose a career to plan for</h2>
         <p>Compare the subjects and entry requirements for a career that interests you.</p>
         <div className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
-          <div className="relative"><label className="sr-only" htmlFor="career-search">Search careers</label><TextInput id="career-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search careers" /></div>
-          <div><label className="sr-only" htmlFor="career-category">Filter by career category</label><select className={inputClassName} id="career-category" value={category} onChange={(event) => setCategory(event.target.value)}><option value="">All categories</option>{categories.map((item) => <option value={item} key={item}>{item}</option>)}</select></div>
+          <div className="relative"><label className="sr-only" htmlFor="career-search">Search careers</label><TextInput id="career-search" value={query} onChange={(event) => { setQuery(event.target.value); setVisible(12); }} placeholder="Search careers" /></div>
+          <div><label className="sr-only" htmlFor="career-category">Filter by career field</label><select className={inputClassName} id="career-category" value={category} onChange={(event) => { setCategory(event.target.value); setVisible(12); }}><option value="">All fields</option>{categories.map(([id, field]) => <option value={id} key={id}>{field.title}</option>)}</select></div>
         </div>
       </div>
       <div>
-        {matches.map((career) => {
+        {matches.slice(0, visible).map((career) => {
           const saved = savedIds.includes(career.id);
           return <article className="discovery-block" key={career.id}><p className="text-xs font-bold uppercase tracking-[0.14em] text-academy-aegean dark:text-academy-gold">{career.category || 'Career'}</p><h3 className="mt-2 font-display text-xl font-semibold text-academy-navy dark:text-white">{career.title}</h3><p className="mt-2 line-clamp-3 text-sm leading-6 text-academy-muted">{career.description || 'Explore the subjects, APS evidence and study routes linked to this career.'}</p><div className="discovery-actions"><button aria-label={`${saved ? 'Remove' : 'Save'} ${career.title}`} aria-pressed={saved}  onClick={() => onToggleSave(career.id)} type="button">{saved ? 'Saved' : 'Save'}</button><button  onClick={() => onBuild(career.id)} type="button">Build pathway <ArrowRight className="h-4 w-4" aria-hidden="true" /></button></div></article>;
         })}
       </div>
+      {matches.length > visible && <button onClick={() => setVisible(visible + 12)} type="button">Show more careers</button>}
       {!matches.length ? <EmptyState title="No careers match those filters" description="Clear the search or choose another category to keep exploring." actionLabel="View all careers" actionHref="/dashboard/student/careers" icon={Route} /> : null}
     </section>
   );

@@ -3,12 +3,18 @@ import { isE2EAuthMockEnabled } from '../../lib/e2e/mockAuth';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase/client';
 import careersDataset from '../../data/odie-careers/careers.v1.json';
 import coursesDataset from '../../data/odie-careers/courses.v1.json';
+import { careerSubjectOptions, expandCareerCatalogue } from '../../data/odie-careers/careerCatalogue';
 
 export interface CareerSummary {
   id: string;
   title: string;
   description?: string;
   category?: string;
+  sectorId?: string;
+  fieldId?: string;
+  suggestedSubjects?: string[];
+  artworkId?: string;
+  searchTerms?: string[];
   salaryRange?: {
     low: number;
     median: number;
@@ -157,10 +163,10 @@ function saveE2ECareerProfile(profile: StudentCareerProfile) {
 // replacing the legacy /odie-careers/overview API.
 export async function loadCareersOverview() {
   const base = {
-    careers: careersDataset.careers,
+    careers: expandCareerCatalogue(careersDataset.careers),
     institutions: coursesDataset.institutions,
     programmes: coursesDataset.courses,
-    supportedSubjects: coursesDataset.supportedSubjects,
+    supportedSubjects: [...new Set([...coursesDataset.supportedSubjects, ...careerSubjectOptions])],
     profile: emptyProfile,
   };
   if (isE2EAuthMockEnabled()) {
