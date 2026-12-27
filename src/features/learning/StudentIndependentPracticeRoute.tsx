@@ -7,7 +7,8 @@ import { useStudentScope } from '../students/studentQueries';
 import { PracticeConceptArt, PracticeQuestionFigure } from './IndependentPracticeVisuals';
 import { MathText } from './LearnerMath';
 import { QuestionResponseInput } from './QuestionResponseInput';
-import { independentPracticeLink } from './independentPracticeLinks';
+import { independentPracticeLink, practiceLessonReturn } from './independentPracticeLinks';
+import { getMisconceptionExplanation } from './misconceptionExplanations';
 import { WorksheetQuestionLibrary } from './WorksheetQuestionLibrary';
 import {
   advanceIndependentPractice, checkIndependentPracticeAnswer, loadIndependentPractice, loadIndependentPracticeCatalogue, openIndependentPracticeHint,
@@ -23,8 +24,8 @@ const levels = ['Build confidence', 'Core practice', 'Apply the skill', 'Extend 
 const learningPath = '/dashboard/student/learning';
 const selectStyle = 'min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-white/20 dark:bg-slate-900';
 
-function PracticeSetup({ topicCode, skillCode, requestedTerm, onStart }: {
-  topicCode: string; skillCode: string; requestedTerm: number; onStart: (id: string) => void;
+function PracticeSetup({ topicCode, skillCode, requestedTerm, fromLesson, onStart }: {
+  topicCode: string; skillCode: string; requestedTerm: number; fromLesson: boolean; onStart: (id: string) => void;
 }) {
   const studentScope = useStudentScope();
   const catalogue = useQuery({ queryKey: ['independent-practice-catalogue', studentScope], queryFn: loadIndependentPracticeCatalogue });
@@ -50,6 +51,12 @@ function PracticeSetup({ topicCode, skillCode, requestedTerm, onStart }: {
   if (catalogue.isPending) return <p role="status">Loading practice topics…</p>;
   if (catalogue.isError) return <ErrorState title="Practice topics could not be loaded"
     description="Check your connection and try again." onRetry={() => { void catalogue.refetch(); }} />;
+  if (fromLesson && !allTopics.some((entry) => entry.topicCode === topicCode
+    && entry.skills.some((item) => item.skillCode === skillCode))) {
+    return <EmptyState title="No reviewed questions for this skill yet"
+      description="You can return to the lesson or choose another skill to practise."
+      actionLabel="Choose another skill" actionHref={independentPracticeLink(topicCode)} />;
+  }
   if (!topic) return <EmptyState title="Practice topics are unavailable"
     description="Reviewed topics will appear here when they are ready." />;
 
@@ -116,8 +123,11 @@ function PracticeSetup({ topicCode, skillCode, requestedTerm, onStart }: {
   </section>;
 }
 
-function CurrentPracticeQuestion({ state, busy, onAnswer, onAdvance, onHint }: {
+type PracticeFeedbackCue = Awaited<ReturnType<typeof checkIndependentPracticeAnswer>>;
+
+function CurrentPracticeQuestion({ state, cue, busy, onAnswer, onAdvance, onHint }: {
   state: PracticeSession;
+  cue?: PracticeFeedbackCue;
   busy: boolean;
   onAnswer: (answer: string, seconds: number) => void;
   onAdvance: () => void;
@@ -127,6 +137,8 @@ function CurrentPracticeQuestion({ state, busy, onAnswer, onAdvance, onHint }: {
   const [startedAt] = useState(Date.now);
   const heading = useRef<HTMLHeadingElement>(null);
   const feedback = state.feedback;
+  const matchedCue = feedback?.status === 'incorrect' && cue?.attemptId === feedback.attemptId ? cue : undefined;
+  const misconception = matchedCue?.misconceptionCode ? getMisconceptionExplanation(matchedCue.misconceptionCode) : null;
   useEffect(() => { heading.current?.focus(); }, [feedback?.status]);
   const question = state.question;
   if (!question) {
@@ -147,13 +159,23 @@ function CurrentPracticeQuestion({ state, busy, onAnswer, onAdvance, onHint }: {
     <h2 id="practice-heading" ref={!feedback ? heading : undefined} tabIndex={-1}><MathText value={question.prompt} /></h2>
     <p className="learning-muted text-sm">{cognitiveLabels[question.cognitive]} · {levels[question.difficulty - 1]}</p>
     <PracticeQuestionFigure figure={question.figure} />
-    {question.hints.map((hint) => <aside key={hint.id} className="learning-hint"><h3>Hint {hint.level}</h3><p><MathText value={hint.prompt} /></p></aside>)}
+    <div className="contents" aria-live="polite">
+      {question.hints.map((hint) => <aside key={hint.id} className="learning-hint"><h3>Hint {hint.level}</h3><p><MathText value={hint.prompt} /></p></aside>)}
+    </div>
     {feedback ? <div className="learning-feedback" data-result={feedback.status}>
       <h3 ref={heading} tabIndex={-1}>{{
         correct: 'Answer correct', incorrect: 'Not quite yet', needs_review: 'Saved for tutor review', checking: 'Answer saved',
       }[feedback.status]}</h3>
       <p>Your answer <strong><MathText value={feedback.answer} /></strong></p>
-      {feedback.solution && <div className="learning-feedback-reason"><h4>Worked explanation</h4><p className="whitespace-pre-wrap"><MathText value={feedback.solution} /></p></div>}
+      {feedback.status === 'incorrect' && <div className="learning-feedback-reason">
+        <h4>What to check</h4>
+        <p><MathText value={matchedCue?.distractor || misconception?.guidance
+          || 'Revisit the rule you chose. Check that it applies to this question, then review each step of your working.'} /></p>
+      </div>}
+      {feedback.solution && <details className="learning-feedback-reason">
+        <summary className="min-h-11 cursor-pointer py-2 font-semibold">Show worked explanation</summary>
+        <p className="whitespace-pre-wrap"><MathText value={feedback.solution} /></p>
+      </details>}
       {feedback.status === 'needs_review' && <p>This answer is awaiting review. You can keep practising.</p>}
       {feedback.status === 'checking'
         ? <button disabled={busy} className="learning-primary" type="button" onClick={() => check(feedback.answer)}>Retry answer check</button>
@@ -178,7 +200,7 @@ function CurrentPracticeQuestion({ state, busy, onAnswer, onAdvance, onHint }: {
   </section>;
 }
 
-function PracticeRunner({ session }: { session: string }) {
+function PracticeRunner({ session, lessonReturn }: { session: string; lessonReturn?: string }) {
   const scope = useStudentScope();
   const client = useQueryClient();
   const key = [...studentLearningQueryKeys.all, scope, 'independent-practice', session];
@@ -187,11 +209,14 @@ function PracticeRunner({ session }: { session: string }) {
     mutationFn: async (request: { action: 'advance' } | { action: 'hint' } | { action: 'answer'; answer: string; seconds: number }) => {
       const current = state.data;
       if (!current?.position) throw new Error('This question is unavailable.');
-      if (request.action === 'advance') return advanceIndependentPractice(session, current.position);
+      if (request.action === 'advance') return { session: await advanceIndependentPractice(session, current.position) };
       if (!current.question) throw new Error('This question is unavailable.');
-      if (request.action === 'hint') return openIndependentPracticeHint(session, current.position, current.question.hints.length);
+      if (request.action === 'hint') {
+        return { session: await openIndependentPracticeHint(session, current.position, current.question.hints.length) };
+      }
+      let cue: PracticeFeedbackCue;
       try {
-        await checkIndependentPracticeAnswer({
+        cue = await checkIndependentPracticeAnswer({
           session, position: current.position, version: current.question.id,
           answer: request.answer, seconds: request.seconds, requestId: crypto.randomUUID(),
         });
@@ -199,12 +224,12 @@ function PracticeRunner({ session }: { session: string }) {
         // The response may have been saved before the evaluator was interrupted.
         const refreshed = await loadIndependentPractice(session);
         if (!refreshed.feedback) throw error;
-        return refreshed;
+        return { session: refreshed };
       }
-      return loadIndependentPractice(session);
+      return { session: await loadIndependentPractice(session), cue };
     },
     onSuccess: (result) => {
-      client.setQueryData(key, result);
+      client.setQueryData(key, result.session);
       void client.invalidateQueries({ queryKey: studentLearningQueryKeys.mastery(scope) });
       void client.invalidateQueries({ queryKey: studentLearningQueryKeys.nextStep(scope) });
     },
@@ -217,7 +242,9 @@ function PracticeRunner({ session }: { session: string }) {
   const current = state.data;
   const topic = learningPath + '/topic/' + encodeURIComponent(current.topicCode);
   return <>
-    <Link className="learning-text-link" to={topic}><ArrowLeft size={16} aria-hidden="true" />{current.topicName}</Link>
+    <Link className="learning-text-link" to={lessonReturn ?? topic}>
+      <ArrowLeft size={16} aria-hidden="true" />{lessonReturn ? 'Back to lesson' : current.topicName}
+    </Link>
     {current.complete ? current.counts.answered ? <section className="learning-question">
       <h2>Practice complete</h2>
       <p>{current.counts.answered} answered · {current.counts.correct} correct · {current.counts.incorrect} to revisit</p>
@@ -227,7 +254,7 @@ function PracticeRunner({ session }: { session: string }) {
     </section> : <EmptyState title="No reviewed questions for these settings"
       description="Try another skill, topic or thinking level."
       actionLabel="Change practice settings" actionHref={independentPracticeLink(current.topicCode)} /> :
-      <CurrentPracticeQuestion key={current.position} state={current} busy={action.isPending}
+      <CurrentPracticeQuestion key={current.position} state={current} cue={action.data?.cue} busy={action.isPending}
         onAnswer={(answer, seconds) => action.mutate({ action: 'answer', answer, seconds })}
         onHint={() => action.mutate({ action: 'hint' })}
         onAdvance={() => action.mutate({ action: 'advance' })} />}
@@ -242,14 +269,17 @@ export function StudentIndependentPracticeRoute() {
   const skill = params.get('skill') ?? '';
   const term = Number(params.get('term'));
   const worksheets = params.get('view') === 'worksheets';
+  const lessonReturn = practiceLessonReturn(params);
   const practiceOptions = new URLSearchParams(params);
   practiceOptions.delete('view');
   const worksheetOptions = new URLSearchParams(practiceOptions);
   worksheetOptions.set('view', 'worksheets');
   return <PageShell title="Independent practice" subtitle="Grade 9 Mathematics" section="student">
     <div className="learning-overview learning-lesson learning-practice">
-      {session ? <PracticeRunner key={session} session={session} /> : <>
-        <Link className="learning-text-link" to={learningPath}><ArrowLeft size={16} aria-hidden="true" />Learning Studio</Link>
+      {session ? <PracticeRunner key={session} session={session} lessonReturn={lessonReturn} /> : <>
+        <Link className="learning-text-link" to={lessonReturn ?? learningPath}>
+          <ArrowLeft size={16} aria-hidden="true" />{lessonReturn ? 'Back to lesson' : 'Learning Studio'}
+        </Link>
         <nav aria-label="Practice choices" className="learning-term-tabs">
           <Link className={'learning-term-tab' + (!worksheets ? ' is-active' : '')} aria-current={!worksheets ? 'page' : undefined}
             to={'?' + practiceOptions}>Check my answers</Link>
@@ -257,8 +287,17 @@ export function StudentIndependentPracticeRoute() {
             to={'?' + worksheetOptions}>Worksheet questions</Link>
         </nav>
         {worksheets ? <WorksheetQuestionLibrary key={topic} initialTopic={topic} />
-          : <PracticeSetup key={topic + ':' + skill + ':' + term} topicCode={topic} skillCode={skill} requestedTerm={term}
-            onStart={(id) => setParams(new URLSearchParams({ session: id }), { replace: true })} />}
+          : <PracticeSetup key={topic + ':' + skill + ':' + term} topicCode={topic} skillCode={skill}
+            requestedTerm={term} fromLesson={Boolean(lessonReturn)}
+            onStart={(id) => {
+              const next = new URLSearchParams({ session: id });
+              if (lessonReturn) {
+                next.set('topic', topic);
+                next.set('skill', skill);
+                next.set('section', params.get('section') ?? '');
+              }
+              setParams(next, { replace: true });
+            }} />}
       </>}
     </div>
   </PageShell>;

@@ -139,7 +139,7 @@ export async function checkIndependentPracticeAnswer(input: {
   seconds: number;
   requestId: string;
 }) {
-  const { error } = await requireSupabase().functions.invoke('evaluate-learning-attempt', {
+  const { data, error } = await requireSupabase().functions.invoke('evaluate-learning-attempt', {
     body: {
       p_practice_session_id: input.session,
       p_position: input.position,
@@ -150,4 +150,20 @@ export async function checkIndependentPracticeAnswer(input: {
     },
   });
   if (error) throw error;
+
+  const payload: unknown = data;
+  if (!payload || typeof payload !== 'object' || !('attempt_id' in payload)
+    || typeof payload.attempt_id !== 'string' || !('evaluation' in payload)) return undefined;
+
+  const evaluation = payload.evaluation;
+  if (!evaluation || typeof evaluation !== 'object' || !('status' in evaluation)
+    || evaluation.status !== 'incorrect') return undefined;
+
+  const distractor = 'distractorExplanation' in evaluation && typeof evaluation.distractorExplanation === 'string'
+    ? evaluation.distractorExplanation : null;
+  const matches = 'misconceptionMatches' in evaluation && Array.isArray(evaluation.misconceptionMatches)
+    ? (evaluation.misconceptionMatches as unknown[]) : [];
+  const match = matches.find((item): item is { code: string } =>
+    !!item && typeof item === 'object' && 'code' in item && typeof item.code === 'string');
+  return { attemptId: payload.attempt_id, distractor, misconceptionCode: match?.code };
 }

@@ -16,13 +16,13 @@ test('learner configures, checks and finishes independent practice at phone widt
     id: session, topicCode: topic, topicName: 'Algebraic Expressions', limit: 2, position: 1, complete,
     counts: { presented: 1, answered: Number(answered), correct: Number(answered), incorrect: 0, needsReview: 0, checking: 0, hinted: Number(answered && hintOpened) },
     question: complete ? null : {
-      id: question, prompt: 'Factorise \(x^2 - 16\).', marks: 1, type: 'factorised_expression',
+      id: question, prompt: 'Factorise \\(x^2 - 16\\).', marks: 1, type: 'factorised_expression',
       options: null, difficulty: 1, cognitive: 'routine', skillCode: skill, skillName: 'Difference of two squares',
       topicCode: topic, figure: null, reason: 'focus', hasNextHint: !hintOpened,
       hints: hintOpened ? [{ id: 'hint', level: 1, prompt: 'Write each term as a square.' }] : [],
     },
     feedback: answered && !complete ? {
-      attemptId: 'attempt', answer: '(x+4)(x-4)', status: 'correct', solution: '\(x^2-4^2=(x-4)(x+4)\)',
+      attemptId: 'attempt', answer: '(x+4)(x-4)', status: 'correct', solution: '\\(x^2-4^2=(x-4)(x+4)\\)',
     } : null,
   });
   await page.route('**/rest/v1/rpc/**', async (route) => {
@@ -75,7 +75,10 @@ test('learner configures, checks and finishes independent practice at phone widt
   await page.getByRole('textbox', { name: 'Your answer' }).fill('(x+4)(x-4)');
   await page.getByRole('button', { name: 'Check answer' }).click();
   await expect(page.getByRole('heading', { name: 'Answer correct' })).toBeVisible();
-  await expect(page.getByText('Worked explanation')).toBeVisible();
+  const solution = page.locator('details').filter({ hasText: 'Show worked explanation' });
+  await expect(solution.locator('p')).toBeHidden();
+  await solution.getByText('Show worked explanation').click();
+  await expect(solution.locator('math')).toBeVisible();
   await page.getByText('Picture the idea').click();
   const concept = page.getByRole('img', { name: /algebra tiles/ });
   await expect(concept).toBeVisible();

@@ -152,6 +152,65 @@ export const EXPONENTS_SECTIONS: readonly ExponentSection[] = [
     hook: 'Why is \\(2^{-3}\\) positive \\(\\frac{1}{8}\\), and never \\(-8\\)?',
     visualPrompt: 'Step down the division ladder and switch bases to see the reciprocal pattern.',
     visual: 'negativeLadder',
+    instruction: {
+      discover: [
+        {
+          kind: 'concept', title: 'Read the pattern backwards',
+          body: 'Doubling takes 2 to 4 to 8. To go backwards, divide by 2 each time. The same pattern tells you how to describe a quantity that is repeatedly halved.',
+        },
+        {
+          kind: 'prerequisite',
+          prompt: 'Write \\(2^3\\) as repeated multiplication. Then divide the result by 2 twice.',
+          explanation: '\\(2^3=2\\times2\\times2=8\\). Dividing by 2 takes you first to 4 and then to 2.',
+        },
+        {
+          kind: 'illustration',
+          prompt: 'Start at exponent 1 and move down one step at a time. Predict what happens at 0 and then at −1. Change the base and test whether the same pattern holds.',
+        },
+        {
+          kind: 'notation', title: 'Name what you noticed',
+          entries: [
+            { term: 'Base', meaning: 'The number the power is built from. In \\(2^3\\), the base is 2.' },
+            { term: 'Exponent', meaning: 'The small raised number. For a positive whole number exponent, it counts the repeated factors.' },
+            { term: 'Reciprocal', meaning: 'The number you multiply by to get 1. The reciprocal of 4 is \\(\\frac{1}{4}\\).' },
+          ],
+        },
+        {
+          kind: 'formula',
+          symbols: [
+            { term: '\\(a\\)', meaning: 'The non-zero base.' },
+            { term: '\\(n\\)', meaning: 'A positive whole number. The exponent \\(-n\\) counts how many steps you go below exponent 0.' },
+            { term: '\\(1/a^n\\)', meaning: 'One divided by the positive-exponent power. This is the reciprocal of \\(a^n\\).' },
+          ],
+          conditions: 'Each backward step divides by the base. Zero is excluded because division by zero is undefined. For a fractional base both its numerator and denominator must be non-zero.',
+        },
+        {
+          kind: 'misconception', title: 'Look at where the minus sign sits',
+          example: '\\(2^{-2}=\\frac{1}{4}\\). The minus sign in the exponent tells you to take the reciprocal.',
+          counterexample: '\\(-2^2=-4\\). Here the minus sign is outside the power, so it changes the sign of the result.',
+        },
+      ],
+      practiceFocus: 'Look at which base the exponent belongs to. Check whether your answer should be a whole number or a fraction.',
+      apply: {
+        title: 'Compare two water samples',
+        scenario: 'At each step, a school science club mixes its dye sample with an equal volume of plain water. This halves the dye concentration each time. One group repeats the step twice. Another repeats it four times.',
+        tasks: [
+          'Write each concentration as a power of 2 and then as a fraction of the original concentration.',
+          'How many times as concentrated is the sample from the first group? Show how you compared the fractions.',
+          'Explain to another learner what the negative exponent tells you about a dilution step.',
+        ],
+        reasoning: [
+          'Two halvings give \\(2^{-2}=\\frac{1}{4}\\). Four halvings give \\(2^{-4}=\\frac{1}{16}\\). Both fractions are relative to the original concentration.',
+          'The first sample is four times as concentrated because \\(\\frac{1}{4}\\div\\frac{1}{16}=4\\). The second group halved its concentration twice more.',
+          'Each decrease of one in the exponent represents one more division by 2. The concentrations stay positive.',
+        ],
+      },
+      summary: [
+        'A non-zero base to the power 0 gives 1.',
+        'A negative exponent gives the reciprocal of the corresponding positive power.',
+        'Use brackets to see exactly which factors the exponent applies to.',
+      ],
+    },
     formulaCard: {
       title: 'Zero & reciprocal laws',
       primaryFormula: 'a^0 = 1 \\qquad a^{-n} = \\dfrac{1}{a^n} \\quad (a \\neq 0)',
@@ -169,17 +228,18 @@ export const EXPONENTS_SECTIONS: readonly ExponentSection[] = [
         prompt: 'Evaluate \\(5^0 + 3^{-2}\\).',
         steps: [
           { title: 'Apply zero exponent', note: 'Any non-zero base to 0 equals 1.', math: '5^0 = 1' },
-          { title: 'Rewrite negative power', note: 'Move \\(3^2\\) to the denominator.', math: '3^{-2} = \\dfrac{1}{3^2} = \\dfrac{1}{9}' },
+          { title: 'Rewrite negative power', note: 'Taking the reciprocal keeps the expression equal while letting us use a positive exponent.', math: '3^{-2} = \\dfrac{1}{3^2} = \\dfrac{1}{9}' },
           { title: 'Add', note: 'Combine \\(1 + \\frac{1}{9}\\).', math: '1 + \\dfrac{1}{9} = \\dfrac{10}{9}' },
         ],
         answer: '\\(\\dfrac{10}{9}\\)',
       },
       {
+        completionPrompt: 'The first line separates the factors. Write the reciprocal for the factor with the negative exponent, then finish the fraction yourself.',
         levelTag: 'Level 2',
         prompt: 'Write \\(4x^{-3}y^2\\) with positive exponents only (\\(x \\neq 0\\)).',
         steps: [
           { title: 'Check what has −3', note: 'Only \\(x\\) has the negative exponent, not \\(4\\).', math: '4 \\cdot x^{-3} \\cdot y^2' },
-          { title: 'Rewrite \\(x^{-3}\\)', note: 'Replace with \\(\\frac{1}{x^3}\\).', math: '4 \\cdot \\dfrac{1}{x^3} \\cdot y^2' },
+          { title: 'Rewrite \\(x^{-3}\\)', note: 'Taking the reciprocal of the power preserves its value. Replace with \\(\\frac{1}{x^3}\\).', math: '4 \\cdot \\dfrac{1}{x^3} \\cdot y^2' },
           { title: 'Combine fraction', note: 'Keep \\(4y^2\\) in the numerator.', math: '\\dfrac{4y^2}{x^3}' },
         ],
         answer: '\\(\\dfrac{4y^2}{x^3}\\)',

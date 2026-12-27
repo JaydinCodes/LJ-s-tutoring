@@ -572,12 +572,72 @@ export const ALG_EXPR_SECTIONS: readonly AlgExprSection[] = [
     hook: 'Why does \\(x^2 - 16\\) factorise cleanly, while \\(x^2 + 16\\) does NOT?',
     visualPrompt: 'Choose an expression to test whether it is a valid Difference of Two Squares.',
     visual: 'dotsVisual',
+    instruction: {
+      discover: [
+        {
+          kind: 'concept', title: 'Find the area left over',
+          body: 'Cut a square of side 3 cm from the corner of a square of side 8 cm. The leftover L-shape has the same area as a rectangle that is 5 cm by 11 cm. Cut the L along the edge of the missing square to get an 8-by-5 piece and a 3-by-5 piece. Put them end to end along the shared 5 cm side. This is how a subtraction of square areas can become one multiplication.',
+        },
+        {
+          kind: 'prerequisite',
+          prompt: 'Find the areas of the two squares. What do you get when you subtract the smaller area from the larger one?',
+          explanation: 'The squares have areas 64 cm² and 9 cm² because area is side times side. The leftover area is 55 cm², the same as \\(5\\times11\\).',
+        },
+        {
+          kind: 'notation', title: 'Name the structure',
+          entries: [
+            { term: 'Difference', meaning: 'The result of a subtraction.' },
+            { term: 'Square', meaning: 'A quantity multiplied by itself. For example, \\(9x^2=(3x)^2\\).' },
+            { term: 'Factorise', meaning: 'Rewrite an expression as a product with the same value.' },
+          ],
+        },
+        {
+          kind: 'illustration',
+          prompt: 'For each expression, predict whether it has two squared terms with a minus between them. Select it to check your prediction.',
+        },
+        {
+          kind: 'formula',
+          symbols: [
+            { term: '\\(a, b\\)', meaning: 'The quantities being squared, such as \\(x\\) and 4 in \\(x^2-16\\).' },
+            { term: '\\(a^2-b^2\\)', meaning: 'Subtract the second square from the first.' },
+            { term: '\\((a-b)(a+b)\\)', meaning: 'Multiply the difference of the two quantities by their sum. The opposite signs make the two middle products cancel.' },
+          ],
+          conditions: 'The identity holds for real numbers. Look for two squared terms separated by subtraction, and take out any common factor first when asked to factorise completely.',
+          units: 'If the quantities are lengths in centimetres, the product and both squared terms are areas in square centimetres.',
+        },
+        {
+          kind: 'misconception', title: 'Two ways the pattern can look similar',
+          example: '\\(x^2-16\\) fits because it is \\(x^2-4^2\\). A plus between the squares, as in \\(x^2+16\\), does not fit this identity.',
+          counterexample: '\\((x-4)^2\\) is a square of a difference. Its two middle products add to \\(-8x\\), so it does not give \\(x^2-16\\).',
+        },
+      ],
+      practiceFocus: 'Check the sign and identify what is being squared before writing the brackets. Multiply your factors back to check them.',
+      apply: {
+        title: 'Compare two picture frames',
+        scenario: 'A school exhibition uses square frames. One has an outside side length of 28 cm and a square opening of side length 22 cm. A second has an outside side length of 30 cm and an opening of side length 24 cm.',
+        tasks: [
+          'Find the area of material in each frame without squaring the side lengths separately. Explain which lengths you added and subtracted.',
+          'Which frame uses more material? By how many square centimetres?',
+          'Explain to a classmate why the same difference between side lengths can give different frame areas.',
+        ],
+        reasoning: [
+          'The first frame uses \\((28-22)(28+22)=6\\times50=300\\) cm². The second uses \\((30-24)(30+24)=6\\times54=324\\) cm².',
+          'The second is larger by \\(324-300=24\\) cm².',
+          'The difference of the sides stays 6 cm, but the sum increases by 4 cm. The area increases by \\(6\\times4\\) cm².',
+        ],
+      },
+      summary: [
+        'Check for two squares and a minus between them.',
+        'Take out a common factor first when factorising completely.',
+        'Multiply the factors to check that the middle terms cancel and the original terms remain.',
+      ],
+    },
     formulaCard: {
       title: 'Difference of two squares',
       primaryFormula: 'a^2 - b^2 = (a - b)(a + b)',
       chips: [
         { label: 'Two terms', tex: '\\text{both perfect squares}' },
-        { label: 'Minus between', tex: 'a^2 + b^2 \\text{ cannot factorise}' },
+        { label: 'Minus between', tex: 'a^2 + b^2 \\text{ is a sum}' },
         { label: 'HCF first!', tex: '2x^2 - 18 = 2(x - 3)(x + 3)' },
       ],
       alignedDerivation: '\\begin{aligned} 3x^2 - 27 &= 3(x^2 - 9) \\\\ &= 3(x - 3)(x + 3) \\end{aligned}',
@@ -595,12 +655,13 @@ export const ALG_EXPR_SECTIONS: readonly AlgExprSection[] = [
         answer: '\\((x - 7)(x + 7)\\)',
       },
       {
+        completionPrompt: 'The squares have been identified for you. Write the two brackets and explain what will happen to the middle products when you multiply them.',
         levelTag: 'Level 2',
         prompt: 'Factorise \\(9a^2 - 16b^2\\).',
         steps: [
-          { title: 'Take square roots', note: '\\(\\sqrt{9a^2} = 3a\\) and \\(\\sqrt{16b^2} = 4b\\).', math: '(3a)^2 - (4b)^2' },
-          { title: 'Apply DOTS', note: 'Write \\((3a - 4b)(3a + 4b)\\).', math: '(3a - 4b)(3a + 4b)' },
-          { title: 'Verify', note: '\\(9a^2 + 12ab - 12ab - 16b^2\\).', math: '(3a - 4b)(3a + 4b)' },
+          { title: 'Rewrite each term as a square', note: 'Writing the terms as squares lets us see the two quantities for the brackets.', math: '(3a)^2 - (4b)^2' },
+          { title: 'Write the sum and difference', note: 'The signs are opposite so the two products containing both letters will cancel.', math: '(3a - 4b)(3a + 4b)' },
+          { title: 'Verify', note: 'Multiplying back checks the signs and shows explicitly why there is no middle term.', math: '9a^2 + 12ab - 12ab - 16b^2 = 9a^2 - 16b^2' },
         ],
         answer: '\\((3a - 4b)(3a + 4b)\\)',
       },

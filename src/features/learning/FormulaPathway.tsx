@@ -2,7 +2,10 @@ import { ArrowLeft, ArrowRight, BookOpen, ChevronDown } from 'lucide-react';
 import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AssessmentCheckpoint, firstAssessmentRoute } from './LearningMap';
+import { independentPracticeLink } from './independentPracticeLinks';
 import { MathEquation, MathText } from './LearnerMath';
+import { LessonDiscover, LessonTransfer, UnscoredCheck } from './LessonInstructionBlocks';
+import type { LessonInstruction } from './lessonInstruction';
 import { PATHWAY_VISUAL_SLOTS } from './pathwayVisualSlots';
 import type { LearningJourney, LearningJourneyTopic, TopicLearningMap } from './studentLearningRepository';
 import formulaStyles from './integers-pathway.css?inline';
@@ -26,6 +29,7 @@ export type FormulaExampleStep = {
 };
 
 export type FormulaWorkedExample = {
+  completionPrompt?: string;
   levelTag: 'Level 1' | 'Level 2' | 'Level 3';
   prompt: string;
   steps: readonly [FormulaExampleStep, FormulaExampleStep, FormulaExampleStep];
@@ -54,6 +58,7 @@ export type FormulaPathwaySection<TVisual extends string = string> = {
   guided: FormulaPracticeItem & { hint: string };
   independent: readonly [FormulaPracticeItem, FormulaPracticeItem, FormulaPracticeItem];
   application: FormulaPracticeItem;
+  instruction?: LessonInstruction;
 };
 
 const stages = [
@@ -148,7 +153,8 @@ function OptionalVisualSlot({ sectionId }: { sectionId: string }) {
 }
 
 function FormulaExampleCard({ example, index }: { example: FormulaWorkedExample; index: number }) {
-  const [visible, setVisible] = useState(0);
+  const startingSteps = example.completionPrompt ? 1 : 0;
+  const [visible, setVisible] = useState(startingSteps);
   const done = visible >= example.steps.length;
 
   return (
@@ -168,36 +174,21 @@ function FormulaExampleCard({ example, index }: { example: FormulaWorkedExample;
           </li>
         ))}
       </ol>
+      {visible === startingSteps && example.completionPrompt && (
+        <p className="learning-muted"><MathText value={example.completionPrompt} /></p>
+      )}
       {done ? (
         <div className="int-answer" role="status">
           <strong>Answer: </strong><MathText value={example.answer} />
         </div>
       ) : (
         <button className="learning-secondary" type="button" onClick={() => setVisible((v) => v + 1)}>
-          {visible === 0 ? 'Show first step' : 'Show next step'}
+          {visible === 0 ? 'Show first step' : visible === startingSteps && example.completionPrompt ? 'Compare the next step' : 'Show next step'}
         </button>
       )}
-      {visible > 0 ? (
-        <button className="learning-text-link" type="button" onClick={() => setVisible(0)}>Reset steps</button>
+      {visible > startingSteps ? (
+        <button className="learning-text-link" type="button" onClick={() => setVisible(startingSteps)}>Reset steps</button>
       ) : null}
-    </article>
-  );
-}
-
-function SelfCheck({ item }: { item: FormulaPracticeItem }) {
-  return (
-    <article className="int-check">
-      <p><MathText value={item.prompt} /></p>
-      {item.hint ? (
-        <details>
-          <summary>Hint</summary>
-          <p><MathText value={item.hint} /></p>
-        </details>
-      ) : null}
-      <details>
-        <summary>Check solution</summary>
-        <p><MathText value={item.solution} /></p>
-      </details>
     </article>
   );
 }
@@ -365,6 +356,13 @@ export function FormulaPathwayLesson<TVisual extends string>({
 
   const recordedPractice = practiceRoute ? `${practiceRoute}&section=${encodeURIComponent(section.id)}` : undefined;
   const previousStage = stages[stages.indexOf(stage) - 1];
+  const instruction = section.instruction;
+  const bankPractice = independentPracticeLink(topicCode, skillCode, section.id);
+  const thinkingGuide = (
+    <Suspense fallback={<p role="status" className="learning-muted">Loading Level 3–4 thinking guide…</p>}>
+      <ApplyLevelScaffold topicCode={topicCode} />
+    </Suspense>
+  );
 
   return (
     <div className="learning-overview learning-lesson int-lesson">
@@ -392,19 +390,32 @@ export function FormulaPathwayLesson<TVisual extends string>({
       <section className="int-stage" aria-labelledby="int-title">
         {stage.value === 'discover' ? (
           <>
-            <p className="int-hook"><MathText value={section.hook} /></p>
-            <OptionalVisualSlot sectionId={section.id} />
-            <p className="learning-muted">{section.visualPrompt}</p>
-            {renderVisual(section.visual)}
+            {instruction ? (
+              <LessonDiscover blocks={instruction.discover} formula={section.formulaCard.primaryFormula}
+                renderIllustration={() => renderVisual(section.visual)} />
+            ) : (
+              <>
+                <p className="int-hook"><MathText value={section.hook} /></p>
+                <OptionalVisualSlot sectionId={section.id} />
+                <p className="learning-muted">{section.visualPrompt}</p>
+                {renderVisual(section.visual)}
+              </>
+            )}
+            {instruction && <OptionalVisualSlot sectionId={section.id} />}
             <Link className="learning-primary int-primary" to={route('guided')}>
-              See formula &amp; examples <ArrowRight size={16} aria-hidden="true" />
+              {instruction ? 'Work through examples' : 'See formula & examples'} <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </>
         ) : null}
 
         {stage.value === 'guided' ? (
           <>
-            <FormulaCardView card={section.formulaCard} />
+            {instruction ? (
+              <details className="int-disclosure">
+                <summary>Review formula and examples of its use</summary>
+                <FormulaCardView card={section.formulaCard} />
+              </details>
+            ) : <FormulaCardView card={section.formulaCard} />}
             <div className="int-toggle-row" role="group" aria-label="Choose a worked example">
               {section.examples.map((ex, i) => (
                 <button key={ex.levelTag} type="button" aria-pressed={exampleIndex === i} onClick={() => setExampleIndex(i)}>
@@ -427,16 +438,27 @@ export function FormulaPathwayLesson<TVisual extends string>({
 
         {stage.value === 'practise' ? (
           <>
-            <p className="learning-muted"><strong>Quick self-check</strong> (unscored) — try in your book before revealing.</p>
-            <SelfCheck item={section.guided} />
-            <ol className="int-practice-list">
-              {section.independent.map((item) => (
-                <li key={item.prompt}><SelfCheck item={item} /></li>
-              ))}
-            </ol>
+            <div className="int-instruction">
+              <h3>Practise this skill</h3>
+              {instruction && <p><MathText value={instruction.practiceFocus} /></p>}
+              <p>Your starting level and answers help choose what to practise next. Use a hint when you get stuck.</p>
+            </div>
+            <Link className="learning-primary int-primary" to={bankPractice}>
+              Start question-bank practice <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+            <details className="int-disclosure">
+              <summary>Try extra self-checks</summary>
+              <p className="learning-muted">These checks are unscored. Try them in your book before comparing.</p>
+              <UnscoredCheck {...section.guided} />
+              <ol className="int-practice-list">
+                {section.independent.map((item) => (
+                  <li key={item.prompt}><UnscoredCheck {...item} /></li>
+                ))}
+              </ol>
+            </details>
             <div className="int-between">
-              <Link className="learning-primary int-primary" to={route('apply')}>
-                Apply problem <ArrowRight size={16} aria-hidden="true" />
+              <Link className="learning-secondary" to={route('apply')}>
+                Apply what you learnt <ArrowRight size={16} aria-hidden="true" />
               </Link>
               {recordedPractice ? (
                 <Link className="learning-secondary" to={recordedPractice}>
@@ -449,10 +471,24 @@ export function FormulaPathwayLesson<TVisual extends string>({
 
         {stage.value === 'apply' ? (
           <>
-            <Suspense fallback={<p role="status" className="learning-muted">Loading Level 3–4 thinking guide…</p>}>
-              <ApplyLevelScaffold topicCode={topicCode} />
-            </Suspense>
-            <SelfCheck item={section.application} />
+            {instruction ? (
+              <>
+                <LessonTransfer activity={instruction.apply} summary={instruction.summary} />
+                <details className="int-disclosure">
+                  <summary>Open the Apply thinking guide</summary>
+                  {thinkingGuide}
+                </details>
+                <details className="int-disclosure">
+                  <summary>Try another application</summary>
+                  <UnscoredCheck {...section.application} />
+                </details>
+              </>
+            ) : (
+              <>
+                {thinkingGuide}
+                <UnscoredCheck {...section.application} />
+              </>
+            )}
             <div className="int-between">
               {recordedPractice ? (
                 <Link className="learning-primary int-primary" to={recordedPractice}>

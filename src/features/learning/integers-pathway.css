@@ -104,3 +104,17 @@
 .pat-table th,.pat-table td { border:1px solid var(--learning-line); padding:6px 8px; text-align:center; }
 .pat-table th[scope="row"] { text-align:left; font-weight:600; color:var(--learning-muted); }
 .pat-table .is-active { background:var(--learning-subtle); color:var(--learning-accent); font-weight:700; }
+
+.int-instruction { display:grid; gap:8px; max-width:68ch; min-width:0; }
+.int-instruction h3 { margin:0; font-size:1.25rem; }
+.int-instruction p { margin:0; }
+.int-notation { display:grid; gap:8px; margin:0; }
+.int-notation > div { display:grid; grid-template-columns:minmax(4rem,auto) minmax(0,1fr); gap:12px; border-bottom:1px solid var(--learning-line); padding-block:8px; }
+.int-notation dt { font-weight:650; }
+.int-notation dd { margin:0; }
+.int-reasons { padding-inline-start:1.4rem; }
+ol.int-reasons { list-style:decimal; }
+ul.int-reasons { list-style:disc; }
+.int-reasons li + li { margin-block-start:6px; }
+.int-disclosure > summary { min-height:44px; padding-block:10px; cursor:pointer; font-weight:600; color:var(--learning-accent); }
+.int-disclosure > summary:focus-visible { outline:2px solid var(--studio-link); outline-offset:3px; }
