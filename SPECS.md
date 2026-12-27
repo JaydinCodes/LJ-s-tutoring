@@ -46,6 +46,8 @@ Use the standalone prototype for learning flow and composition. The official Pro
 
 ### 5. Learning design and mathematics
 
+Packet 06B uses the existing Grade 9 pathways to teach prerequisite ideas, explain the reason for rules and offer independent concept checks across Terms 1?4. The [coverage matrix](docs/content/GRADE9_INSTRUCTIONAL_COVERAGE.md) maps the 77 ATP subtopics to the lesson sections and distinguishes shared instruction from separately recorded evidence.
+
 Packet 06A adds optional instructional blocks to FormulaPathway, pilots zero and negative exponents and difference of two squares, and connects Practise to the approved bank for the current skill. See the [instructional delivery standard](docs/content/LEARNING_DELIVERY_STANDARDS.md) for the audit, publication boundaries and authoring gaps.
 The HCF example is a component pattern for lessons. PR 2 keeps the authored sports-day problem with naartjies in place of the reference chip packets and uses the same quantities and reasoning. The Whole Numbers review flag still controls the draft. Four navigation stages group the six existing steps. Discover opens the activity, Guided includes understanding and examples, Practise includes guided and independent exercises, and Apply opens the transfer problem. Only the existing recorded practice and assessment flows write learner evidence.
 - Discover: 24 chip packets and 36 juices, identical snack packs with no leftovers. Ask which of 5, 6, 8 works. Learners see a concrete result (6 packs, 4 chips and 6 juices each, no leftovers) and distinguish a common factor from the highest common factor.

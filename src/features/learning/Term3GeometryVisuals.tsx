@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { MathEquation } from './LearnerMath';
+import { PythagorasExtension } from './PythagorasExtension';
 import {
   AngleArc,
   Circle,
@@ -361,7 +362,7 @@ export function Shapes2DDiscoveryVisual({ kind }: { kind: Shapes2DVisualKind }) 
   if (kind === 'polygonDiagonals') return <PolygonDiagonalsVisual />;
   if (kind === 'congruenceLab') return <CongruenceLabVisual />;
   if (kind === 'similarityScale') return <SimilarityScaleVisual />;
-  return <ShapesProofVisual />;
+  return <><ShapesProofVisual /><PythagorasExtension /></>;
 }
 
 /* ==========================================================================

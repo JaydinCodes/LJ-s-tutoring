@@ -158,6 +158,7 @@ test('Functions, Linear Graphs, and Straight Lines Term 2 pathways pass SVG inte
   await assertWcagAndMobileClean(page, 'Functions');
 
   await mockFormulaTopic(page, 'LINEAR-GRAPHS', 'Graphs', [
+    ['G9.GRAPH.CARTESIAN_PLANE', 'Cartesian plane', 'ACT.GR.1'],
     ['G9.GRAPH.GRADIENT', 'Gradient', 'ACT.GR.2'],
     ['G9.GRAPH.X_INTERCEPT', 'Intercepts', 'ACT.GR.3'],
   ]);
@@ -165,6 +166,15 @@ test('Functions, Linear Graphs, and Straight Lines Term 2 pathways pass SVG inte
   await expect(page.getByText('Section 2 of 4')).toBeVisible();
   await expect(page.locator('.od-math-board .MafsView')).toBeVisible();
   await assertWcagAndMobileClean(page, 'Linear Graphs');
+
+  await page.goto('/dashboard/student/learning/topic/LINEAR-GRAPHS?lesson=G9.GRAPH.CARTESIAN_PLANE&section=T2-GR-01', { waitUntil: 'domcontentloaded' });
+  await page.getByText('Read a whole journey', { exact: true }).press('Enter');
+  const journeyGraph = page.getByRole('figure', { name: /Distance from home rises/ });
+  await expect(journeyGraph).toBeVisible();
+  await expect(journeyGraph.locator('.MafsView')).toBeVisible();
+  await page.getByText('Read the notation and check the conditions', { exact: true }).press('Enter');
+  await expect(page.locator('details[open] .int-math-box math')).toBeVisible();
+  await assertWcagAndMobileClean(page, 'Whole-journey graph');
 
   await mockFormulaTopic(page, 'GEOMETRY-OF-STRAIGHT-LINES', 'Geometry of straight lines', [
     ['G9-GEOM-LINES-REASONS', 'Straight lines and parallel lines', 'ACT.GL.1'],

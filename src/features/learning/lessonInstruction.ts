@@ -24,3 +24,12 @@ export type LessonInstruction = {
   apply: TransferActivity;
   summary: readonly string[];
 };
+
+export type ConceptTeaching = {
+  prerequisite: string;
+  reasoning: string;
+  notation: string;
+  conditions: string;
+  misconception: string;
+  check: { prompt: string; solution: string };
+};

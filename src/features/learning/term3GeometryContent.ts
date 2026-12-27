@@ -29,6 +29,17 @@ export const SHAPES_2D_SECTIONS: readonly FormulaPathwaySection<Shapes2DVisualKi
     hook: 'If two sides of a triangle are equal, why MUST the two opposite base angles also be equal?',
     visualPrompt: 'Drag vertex C on the board to transform the triangle between isosceles, right-angled, and scalene.',
     visual: 'triangleClassifier',
+    teaching: {
+      prerequisite: "A triangle can be described by the lengths of its sides and independently by the sizes of its angles.",
+      reasoning: "Folding an isosceles triangle along its symmetry line pairs the two sides and their opposite angles. This explains why matching sides give matching angles and why the reverse relationship holds.",
+      notation: "AB and AC are side lengths. \\(\\hat B\\) and \\(\\hat C\\) are the angles opposite those sides. The double arrow indicates both directions of the relationship.",
+      conditions: "Compare measures rather than judging a sketch. A side classification and an angle classification can both apply.",
+      misconception: "An isosceles right triangle exists. A triangle with three equal sides has three 60° angles and cannot be right-angled.",
+      check: {
+        prompt: "A triangle has sides 5, 5 and 8 cm. Which two angles are equal, and how can you locate them?",
+        solution: "The angles opposite the two 5 cm sides are equal. They are the angles at the ends of the 8 cm base."
+      }
+    },
     formulaCard: {
       title: 'Triangle classification rules (CAPS)',
       primaryFormula: 'AB = AC \\iff \\hat{B} = \\hat{C} \\quad (\\angle\\text{s opp equal sides})',
@@ -97,6 +108,17 @@ export const SHAPES_2D_SECTIONS: readonly FormulaPathwaySection<Shapes2DVisualKi
     hook: 'Why does extending one side of any triangle make the outside angle equal the TWO opposite inside angles?',
     visualPrompt: 'Drag vertex A to see the exterior angle always equal ∠A + ∠B.',
     visual: 'triangleExterior',
+    teaching: {
+      prerequisite: "A straight angle is 180°. The three interior angles of a triangle also total 180°.",
+      reasoning: "Extending a side makes the exterior angle and its neighbouring interior angle supplementary. Both the exterior angle and the sum of the two remote interior angles are what remains after subtracting that same interior angle from 180°.",
+      notation: "The exterior angle at C is formed by one side and an extension of another. A and B name the two opposite interior angles.",
+      conditions: "The rule concerns the exterior angle adjacent to the interior angle at the extended vertex. Angles are measured in degrees.",
+      misconception: "The neighbouring interior angle is excluded from the remote pair. It is used in the straight-line sum.",
+      check: {
+        prompt: "A triangle has interior angles 42° and 77° at A and B. Find the adjacent exterior angle at C and explain.",
+        solution: "119°. The interior angle at C is 61°, so the exterior angle is \\(180°-61°=42°+77°=119°\\)."
+      }
+    },
     formulaCard: {
       title: 'Exterior angle of a triangle',
       primaryFormula: '\\hat{C}_{\\text{ext}} = \\hat{A} + \\hat{B} \\qquad (\\text{ext } \\angle \\text{ of } \\triangle)',
@@ -165,6 +187,17 @@ export const SHAPES_2D_SECTIONS: readonly FormulaPathwaySection<Shapes2DVisualKi
     hook: 'Why is every square a rectangle AND a rhombus, yet not every rhombus is a square?',
     visualPrompt: 'Switch between the six special quadrilaterals to inspect parallel sides, right angles, and diagonals.',
     visual: 'quadClassifier',
+    teaching: {
+      prerequisite: "A diagonal joins two vertices that are not neighbours. Drawing one across a convex quadrilateral gives two triangles.",
+      reasoning: "The two triangles account for all four corner angles, so the total is two times 180°. Individual measurements and equalities help distinguish special quadrilaterals.",
+      notation: "A quadrilateral has four sides. A parallelogram has two pairs of opposite parallel sides. A rectangle adds right angles, a rhombus adds equal sides, and a square has both.",
+      conditions: "The angle sum applies to simple quadrilaterals. In a concave one choose the diagonal that stays inside. Use given markings to classify a shape.",
+      misconception: "A square is also a rectangle and a rhombus. The categories can overlap.",
+      check: {
+        prompt: "A quadrilateral has angles 94°, 86°, 94° and an unknown angle. Find it. Do the angles prove it is a rectangle?",
+        solution: "86° by the 360° sum. A rectangle has four 90° angles, so this one is not a rectangle."
+      }
+    },
     formulaCard: {
       title: 'Quadrilateral hierarchy',
       primaryFormula: '\\sum \\text{interior } \\angle\\text{s of any quad} = 360^\\circ',
@@ -233,6 +266,17 @@ export const SHAPES_2D_SECTIONS: readonly FormulaPathwaySection<Shapes2DVisualKi
     hook: 'Why does every extra side on a polygon add exactly \\(180^\\circ\\) to its interior angle sum?',
     visualPrompt: 'Slide the number of sides n to watch diagonals split the polygon into (n − 2) triangles.',
     visual: 'polygonDiagonals',
+    teaching: {
+      prerequisite: "A triangle uses three vertices and its angles total 180°. Try splitting a pentagon with diagonals from one vertex.",
+      reasoning: "For a convex polygon, diagonals from a single corner create \\(n-2\\) triangles. Their angles fit together to make the interior angles, giving the sum.",
+      notation: "n is the number of sides, \\(S_n\\) the total interior angle measure in degrees. A regular polygon has equal sides and equal angles.",
+      conditions: "The total holds for simple polygons. The illustrated fan from one vertex stays inside a convex polygon. Divide by n only when the angles are equal.",
+      misconception: "The sum and one interior angle are different quantities. Dividing an irregular polygon sum by n only gives its average.",
+      check: {
+        prompt: "Find the interior angle sum of a heptagon and one angle if it is regular.",
+        solution: "\\((7-2)180°=900°\\). If regular, each angle is \\(900°/7\\), approximately 128.6°."
+      }
+    },
     formulaCard: {
       title: 'Polygon interior angle sum',
       primaryFormula: 'S_n = (n - 2) \\times 180^\\circ \\qquad \\text{Regular interior } \\angle = \\dfrac{(n - 2) \\times 180^\\circ}{n}',
@@ -301,6 +345,17 @@ export const SHAPES_2D_SECTIONS: readonly FormulaPathwaySection<Shapes2DVisualKi
     hook: 'Why do SSS, SAS, AAS, and RHS guarantee congruent triangles, while AAA does NOT?',
     visualPrompt: 'Toggle valid congruence cases vs the AAA trap to inspect identical vs resized triangles.',
     visual: 'congruenceLab',
+    teaching: {
+      prerequisite: "Turning a tracing or flipping it does not change side lengths or angle sizes.",
+      reasoning: "Congruence tests give enough information to reconstruct one size and shape. For SAS, two lengths and their included angle determine where the third side must go.",
+      notation: "The symbol \\(\\equiv\\) means congruent. Vertex order specifies correspondence. SSS uses three sides, SAS an included angle, AAS or ASA two angles and a side, and RHS a right angle, hypotenuse and one leg.",
+      conditions: "Use equal corresponding measurements. SAS needs the angle between the given sides. RHS specifically requires right triangles.",
+      misconception: "AAA fixes shape but can allow different sizes. An angle outside a pair of given sides does not generally prove congruence.",
+      check: {
+        prompt: "Two triangles each have sides 4 cm and 7 cm with a 60° angle between them. What test applies, and why?",
+        solution: "SAS. The two sides and the angle between them match, so the triangles are congruent."
+      }
+    },
     formulaCard: {
       title: 'Four congruence conditions (≡)',
       primaryFormula: '\\triangle ABC \\equiv \\triangle DEF \\quad (\\text{SSS, SAS, AAS/ASA, or RHS})',
@@ -369,6 +424,17 @@ export const SHAPES_2D_SECTIONS: readonly FormulaPathwaySection<Shapes2DVisualKi
     hook: 'If two triangles share the exact same three angles, how do their side lengths relate?',
     visualPrompt: 'Slide scale factor k to resize △DEF and verify every side ratio stays equal to k.',
     visual: 'similarityScale',
+    teaching: {
+      prerequisite: "A map can shrink distances while keeping the same layout. Compare the scale using matching sides.",
+      reasoning: "Uniform scale multiplies all sides by the same factor and preserves angles. Equal corresponding angles fix a shape, so the matching lengths differ by one scale factor.",
+      notation: "The similar-triangle notation fixes the vertex correspondence. k is the dimensionless scale factor from ABC to DEF, with DE corresponding to AB.",
+      conditions: "Compare matching sides in the same direction. Use a positive scale factor from one triangle to the other.",
+      misconception: "Equal angles do not make lengths equal. Reversing only one ratio breaks the common scale factor.",
+      check: {
+        prompt: "If ABC is similar to DEF, AB=6 cm, DE=9 cm and BC=8 cm, find EF and explain.",
+        solution: "EF is 12 cm. The scale from ABC to DEF is \\(9/6=1.5\\), and BC corresponds to EF."
+      }
+    },
     formulaCard: {
       title: 'Similar triangles (|||)',
       primaryFormula: '\\triangle ABC \\;|||\\; \\triangle DEF \\implies \\dfrac{DE}{AB} = \\dfrac{EF}{BC} = \\dfrac{DF}{AC} = k',
@@ -437,6 +503,17 @@ export const SHAPES_2D_SECTIONS: readonly FormulaPathwaySection<Shapes2DVisualKi
     hook: 'When a geometry rider mixes parallel lines, isosceles triangles, and congruence, where should you start?',
     visualPrompt: 'Step through a combined geometry rider on the interactive board.',
     visual: 'shapesProof',
+    teaching: {
+      prerequisite: "Use a diagram to separate facts that are given from measurements that need proof.",
+      reasoning: "Match triangles by a congruence or similarity test. Once their relationship is justified, their matching sides are equal or have proportional lengths. This lets a result from one part of the figure unlock another.",
+      notation: "The proof outline records givens, the justified relationship and the deduction. Corresponding vertices have the same position in the ordered triangle names.",
+      conditions: "A side equality requires congruence or another valid reason. Similarity alone supplies ratios. Measurements from a sketch do not supply evidence.",
+      misconception: "Assuming the target equality to prove congruence would be circular. First establish a test from independent facts.",
+      check: {
+        prompt: "Similar triangles have corresponding sides 4 cm and 10 cm. A second side of the smaller triangle is 6 cm. Find its corresponding side and state a reason.",
+        solution: "15 cm. The common scale factor is \\(10/4=2.5\\), so the matching side is \\(6(2.5)\\)."
+      }
+    },
     formulaCard: {
       title: 'Geometry rider toolkit',
       primaryFormula: '\\text{Mark givens} \\rightarrow \\text{Find } \\equiv \\text{ or } ||| \\rightarrow \\text{Deduce equal } \\angle\\text{s or sides}',
@@ -508,6 +585,17 @@ export const AREA_PERIMETER_SECTIONS: readonly FormulaPathwaySection<AreaPerimet
     hook: 'Why does \\(1\\text{ m}^2\\) hold \\(10\\,000\\text{ cm}^2\\) instead of just \\(100\\text{ cm}^2\\)?',
     visualPrompt: 'Slide the subdivision factor to see why area squares the length conversion factor.',
     visual: 'siUnitSquares',
+    teaching: {
+      prerequisite: "A length counts intervals along one direction. An area counts small squares in rows and columns.",
+      reasoning: "One metre square has 100 rows with 100 centimetre squares in each row. The length conversion applies along both dimensions, giving a factor of 10 000 for area.",
+      notation: "m and cm measure length. \\(\\mathrm{m}^2\\) and \\(\\mathrm{cm}^2\\) measure square units. The exponent 2 signals two dimensions.",
+      conditions: "Use one length unit when multiplying dimensions. Reverse a conversion by dividing by its factor.",
+      misconception: "Multiplying by 100 converts metres to centimetres but does not convert square metres to square centimetres.",
+      check: {
+        prompt: "A panel covers 0.25 m². Convert to cm² and explain why 25 cm² is too small.",
+        solution: "\\(0.25(10\\,000)=2\\,500\\) cm². Each square metre contains 100 by 100 centimetre squares."
+      }
+    },
     formulaCard: {
       title: 'Length vs Area unit conversions',
       primaryFormula: '1\\text{ m} = 100\\text{ cm} \\implies 1\\text{ m}^2 = 100^2\\text{ cm}^2 = 10\\,000\\text{ cm}^2',
@@ -576,6 +664,17 @@ export const AREA_PERIMETER_SECTIONS: readonly FormulaPathwaySection<AreaPerimet
     hook: 'Why does a parallelogram’s area use PERPENDICULAR height \\(h\\) instead of the slanted side?',
     visualPrompt: 'Switch between triangle, parallelogram, and trapezium and drag the apex to see area depend only on perpendicular height.',
     visual: 'polygonAreaLab',
+    teaching: {
+      prerequisite: "A rectangle covers b rows or columns in one direction and h units in the perpendicular direction.",
+      reasoning: "Slide the triangular end of a parallelogram to the other end to form a rectangle with the same area. Two matching triangles form a parallelogram. Two matching trapeziums form a parallelogram with base \\(a+b\\).",
+      notation: "A is area, b is a chosen base, h is perpendicular height, and a and b in the trapezium formula are its parallel sides.",
+      conditions: "Use the same length unit for all dimensions and square units for area. Perimeter adds only the boundary edges.",
+      misconception: "A sloping side is not the height unless it is perpendicular to the base. Shared interior edges are excluded from an outer perimeter.",
+      check: {
+        prompt: "A trapezium has parallel sides 6 cm and 10 cm and height 4 cm. Find the area and explain the factor of one-half.",
+        solution: "32 cm². Two copies fit into a parallelogram of base 16 cm and height 4 cm, so one copy occupies half."
+      }
+    },
     formulaCard: {
       title: 'Core polygon area formulae',
       primaryFormula: 'A_{\\triangle} = \\tfrac{1}{2}bh \\qquad A_{\\text{parm}} = bh \\qquad A_{\\text{trap}} = \\tfrac{1}{2}(a + b)h',
@@ -644,6 +743,17 @@ export const AREA_PERIMETER_SECTIONS: readonly FormulaPathwaySection<AreaPerimet
     hook: 'How do you keep \\(2\\pi r\\) (circumference) and \\(\\pi r^2\\) (area) from EVER getting mixed up?',
     visualPrompt: 'Drag the handle on the circle edge to change radius r and compare diameter, circumference, and area live.',
     visual: 'circleLab',
+    teaching: {
+      prerequisite: "Walk once around a circle to imagine its circumference. The area covers the inside.",
+      reasoning: "The circumference is always \\(\\pi\\) times the diameter. Cutting the circle into many narrow sectors and alternating them gives a shape close to a rectangle of height r and length half the circumference, so the area approaches \\(\\pi r^2\\).",
+      notation: "r is radius, d is diameter, C is circumference, A is area, and \\(\\pi\\) is the ratio of circumference to diameter.",
+      conditions: "Use consistent length units. C is in length units and A in square units. Keep \\(\\pi\\) until the final rounding step.",
+      misconception: "A diameter is twice the radius. Substituting d into \\(\\pi r^2\\) would make the result four times too large.",
+      check: {
+        prompt: "A circular sign has diameter 20 cm. Give the exact perimeter and area with units.",
+        solution: "\\(C=20\\pi\\) cm and \\(A=100\\pi\\) cm², because the radius is 10 cm."
+      }
+    },
     formulaCard: {
       title: 'Circle measurement formulae',
       primaryFormula: 'd = 2r \\qquad C = 2\\pi r = \\pi d \\qquad A = \\pi r^2',
@@ -712,6 +822,17 @@ export const AREA_PERIMETER_SECTIONS: readonly FormulaPathwaySection<AreaPerimet
     hook: 'If you double BOTH length and width of a poster, why do you need FOUR times the paper, not twice?',
     visualPrompt: 'Slide scale factor k to see perimeter grow by k while area grows by k².',
     visual: 'dimensionScaling',
+    teaching: {
+      prerequisite: "Doubling the sides of a square forms two rows and two columns of copies of the original square.",
+      reasoning: "Uniform scaling multiplies every edge length by k, so every boundary segment scales by k. Area multiplies two lengths, so the factor is \\(k^2\\).",
+      notation: "k is the positive, unitless linear scale factor. P is perimeter in length units, and A is area in square units.",
+      conditions: "Use \\(k^2\\) only for uniform, similar scaling. If just one side of a rectangle changes, calculate from the new dimensions.",
+      misconception: "Doubling just one dimension doubles a rectangle's area. Doubling both dimensions quadruples it.",
+      check: {
+        prompt: "A \\(3\\text{ m}\\) by \\(5\\text{ m}\\) mat is enlarged uniformly by factor 2. Compare its perimeter and area.",
+        solution: "Perimeter changes from 16 m to 32 m. Area changes from 15 m² to 60 m². The factors are 2 and 4."
+      }
+    },
     formulaCard: {
       title: '2D scaling laws',
       primaryFormula: 'P_{\\text{new}} = k \\cdot P \\qquad A_{\\text{new}} = k^2 \\cdot A',

@@ -156,3 +156,38 @@ test('Term 3 Data Handling & Probability render pure Canvas Chart.js graphs and 
   await expect(page.getByText(/Large n: experimental rate settles close/i)).toBeVisible();
   await assertWcagAndMobileClean(page, 'Probability');
 });
+
+
+test('Packet 06B shows a keyboard-operable Pythagoras proof, concept-check feedback and chart data', async ({ page }, testInfo) => {
+  test.skip(process.env.VITE_WHOLE_NUMBERS_PATHWAY !== 'true', 'Requires pathway flag');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mockTerm3Topic(page, 'GEOMETRY-OF-2D-SHAPES', 'Geometry of 2D shapes', [
+    ['G9-GEOM-TRIANGLE-EXTERIOR', 'Triangles', 'ACT.TRIANGLES'],
+  ]);
+  await page.goto('/dashboard/student/learning/topic/GEOMETRY-OF-2D-SHAPES?lesson=G9-GEOM-TRIANGLE-EXTERIOR&section=T3-2D-07', { waitUntil: 'domcontentloaded' });
+  await page.getByText('Pythagoras for a right triangle').press('Enter');
+  await page.getByRole('button', { name: '5 cm and 12 cm' }).press('Enter');
+  await expect(page.getByText('The central square has area 169 cm² and side 13 cm.', { exact: false })).toBeVisible();
+  const proof = page.locator('details').filter({ hasText: 'Pythagoras for a right triangle' });
+  await expect(proof.locator('math').first()).toBeVisible();
+  await assertWcagAndMobileClean(page, 'Pythagoras extension');
+  await page.screenshot({ path: testInfo.outputPath('pythagoras-phone.png'), fullPage: true });
+
+  await page.getByRole('link', { name: 'Practise', exact: true }).click();
+  const check = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Quick concept check', exact: true }) }).last();
+  await expect(check.getByText('15 cm.', { exact: false })).toBeHidden();
+  await check.getByText('Compare your working').press('Enter');
+  await expect(check.getByText('15 cm.', { exact: false })).toBeVisible();
+
+  await mockTerm3Topic(page, 'DATA-HANDLING', 'Data handling', [
+    ['G9-DATA-DISPERSION-OUTLIERS', 'Data and outliers', 'ACT.DATA'],
+  ]);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/dashboard/student/learning/topic/DATA-HANDLING?lesson=G9-DATA-DISPERSION-OUTLIERS&section=T3-DH-03', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Pie chart', exact: true }).press('Enter');
+  await page.getByText('Read the chart data', { exact: true }).press('Enter');
+  const row = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Taxi' }) });
+  await expect(row.getByRole('cell', { name: '108', exact: true })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('chart-data-desktop.png'), fullPage: true });
+});

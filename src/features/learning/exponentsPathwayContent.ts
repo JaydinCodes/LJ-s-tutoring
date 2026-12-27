@@ -16,6 +16,17 @@ export const EXPONENTS_SECTIONS: readonly ExponentSection[] = [
     hook: 'Why does \\(2^5\\) grow so much faster than \\(2 \\times 5\\)?',
     visualPrompt: 'Move the base and exponent sliders to compare repeated multiplication against simple scaling.',
     visual: 'exponentGrowth',
+    teaching: {
+      prerequisite: "In \\(3\\times3\\times3\\), count the factors and identify the number that repeats.",
+      reasoning: "A power abbreviates repeated multiplication. Three trays with three rows of three cups hold \\(3^3=27\\) cups. Another layer in the multiplication would multiply the count by three.",
+      notation: "In \\(a^n\\), a is the base and n is the exponent. For a positive whole-number exponent, n counts repeated factors.",
+      conditions: "Repeated factors explain positive whole-number exponents. Zero and negative exponents need the extended rules in the next lessons.",
+      misconception: "\\(4^3\\) equals 64. \\(4\\times3=12\\) is three copies under addition.",
+      check: {
+        prompt: "Compare \\(5^2\\) and \\(2^5\\) using expanded products.",
+        solution: "They give 25 and 32 respectively. Swapping the base and exponent changes the product."
+      }
+    },
     formulaCard: {
       title: 'Base & exponent',
       primaryFormula: 'a^n = \\underbrace{a \\times a \\times \\cdots \\times a}_{n\\text{ factors}}',
@@ -84,6 +95,17 @@ export const EXPONENTS_SECTIONS: readonly ExponentSection[] = [
     hook: 'When you multiply \\(a^3 \\times a^4\\), why do you add the exponents instead of multiplying them?',
     visualPrompt: 'Switch laws and move the sliders to see how expanded factors collapse.',
     visual: 'exponentLaws',
+    teaching: {
+      prerequisite: "Expand \\(a^3\\) and \\(a^2\\) and count the a factors.",
+      reasoning: "Multiplying joins the lists of factors. Dividing cancels matching non-zero factors. A power of a power repeats a whole group.",
+      notation: "In \\(a^m\\) and \\(a^n\\), a is the shared base and m and n are exponents. The resulting exponent counts factors joined or left after cancellation.",
+      conditions: "Division requires \\(a\\ne0\\). The addition and subtraction rules require matching bases and a product or quotient.",
+      misconception: "The product rule does not apply to a sum. \\(2^2+2^3=12\\).",
+      check: {
+        prompt: "Show why \\(b^5\\div b^3=b^2\\) and why \\(b=0\\) is excluded.",
+        solution: "Cancel three matching factors, leaving two. At \\(b=0\\) the original denominator is zero."
+      }
+    },
     formulaCard: {
       title: 'The four core laws',
       primaryFormula: 'a^m \\times a^n = a^{m+n} \\qquad \\dfrac{a^m}{a^n} = a^{m-n}',
@@ -280,6 +302,17 @@ export const EXPONENTS_SECTIONS: readonly ExponentSection[] = [
     hook: 'How do astronomers and biologists write numbers with 10 zeros without losing count?',
     visualPrompt: 'Slide the power of 10 or pick a real scale to watch the decimal shift.',
     visual: 'scientificNotation',
+    teaching: {
+      prerequisite: "Multiplying by 10 moves each digit to a place ten times as valuable. Dividing reverses it.",
+      reasoning: "Separate the leading digits from the scale. For example, 54 000 m is 5.4 multiplied by 10 000 metres, so \\(5.4\\times10^4\\) m keeps the leading digits and the scale together.",
+      notation: "In \\(a\\times10^n\\), a is the leading coefficient and n is an integer scale exponent.",
+      conditions: "For positive measurements, \\(1\\le a<10\\). Keep the measurement unit. Compare exponents first when comparing two positive values in standard form.",
+      misconception: "\\(54\\times10^3\\) has the right value but its coefficient is too large for standard scientific notation.",
+      check: {
+        prompt: "Write 0.00072 m and 0.0009 m in scientific notation and compare them.",
+        solution: "\\(7.2\\times10^{-4}\\) m and \\(9\\times10^{-4}\\) m. At the same scale, 9 is larger."
+      }
+    },
     formulaCard: {
       title: 'Standard scientific form',
       primaryFormula: 'a \\times 10^n \\qquad (1 \\le a < 10,\\; n \\in \\mathbb{Z})',

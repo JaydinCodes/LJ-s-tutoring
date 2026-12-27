@@ -3,6 +3,7 @@ import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'rea
 import { Link, useSearchParams } from 'react-router-dom';
 import { AssessmentCheckpoint, firstAssessmentRoute } from './LearningMap';
 import { MathEquation, MathText } from './LearnerMath';
+import { independentPracticeLink } from './independentPracticeLinks';
 import { HcfApply, HcfDiscovery, HcfFactorTrees, HcfPractice } from './HcfSnackPacks';
 import type { LearningJourney, LearningJourneyTopic, TopicLearningMap } from './studentLearningRepository';
 import { wholeNumbersPathwayPractice, type PracticeQuestion } from './wholeNumbersPathwayPractice';
@@ -212,7 +213,8 @@ export function WholeNumbersPathwayLesson({ skillCode, sectionId, topicRoute, av
   useEffect(() => { headingRef.current?.focus({ preventScroll: true }); }, [rawStep, sectionId]);
   const section = selectWholeNumbersSection(skillCode, sectionId);
   if (!section) return <Link to={legacyRoute}>Open reviewed lesson</Link>;
-  const stage = stages.find(({ value }) => value === (rawStep === 'example' ? 'examples' : rawStep)) ?? stages[0];
+  const requestedStage = rawStep === 'example' ? 'examples' : rawStep === 'practise' ? 'independent' : rawStep;
+  const stage = stages.find(({ value }) => value === requestedStage) ?? stages[0];
   const index = WHOLE_NUMBERS_SECTIONS.indexOf(section);
   const previous = WHOLE_NUMBERS_SECTIONS.slice(0, index).reverse().find(({ skillCode }) => availableSkillCodes.includes(skillCode));
   const next = WHOLE_NUMBERS_SECTIONS.slice(index + 1).find(({ skillCode }) => availableSkillCodes.includes(skillCode));
@@ -295,6 +297,9 @@ export function WholeNumbersPathwayLesson({ skillCode, sectionId, topicRoute, av
         <p className="learning-muted"><strong>CAPS Level 2–3 bridge:</strong> Build reliable routine accuracy before stepping into complex problems.</p>
         <p>Work these out in your exercise book before checking your reasoning.{isHcf && ' List the shared prime factors and explain why no larger number divides every total.'}</p>
         <ol className="wn-practice-list">{tasks.independent.map((question) => <li key={question.prompt}><PracticeCard question={question} /></li>)}</ol>
+        <Link className="learning-secondary" to={independentPracticeLink('WHOLE-NUMBERS', section.skillCode, section.id)}>
+          Start question-bank practice <ArrowRight size={16} aria-hidden="true" />
+        </Link>
         {afterStage('application', 'Try the application problem')}
       </> : null}
       {stage.value === 'application' ? <>

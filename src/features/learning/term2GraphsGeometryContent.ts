@@ -19,6 +19,17 @@ export const FUNCTIONS_SECTIONS: readonly FormulaPathwaySection<FunctionsVisualK
     hook: 'If a machine doubles \\(x\\) and adds \\(3\\), how do you run it backwards from output \\(17\\)?',
     visualPrompt: 'Slide x and switch between Forward (find y) and Reverse (recover x).',
     visual: 'flowMachine',
+    teaching: {
+      prerequisite: "To undo doubling and then adding 5, undo the addition before the doubling.",
+      reasoning: "A courier charging R6 per kilometre plus R20 turns distance into cost. To recover distance, first remove the fixed charge and then divide by the rate.",
+      notation: "In \\(y=mx+c\\), x is input, y is output, m is output change per input unit and c is the zero-input output.",
+      conditions: "The reverse formula requires \\(m\\ne0\\). Check that the recovered input is possible in the situation.",
+      misconception: "Undoing multiplication first would divide the fixed charge as well.",
+      check: {
+        prompt: "A machine multiplies by 4 then subtracts 7. Its output is 13. Find the input.",
+        solution: "Add 7 to get 20 and divide by 4 to get 5. Check \\(4(5)-7=13\\)."
+      }
+    },
     formulaCard: {
       title: 'Forward vs reverse flow',
       primaryFormula: 'y = mx + c \\iff x = \\dfrac{y - c}{m} \\quad (m \\neq 0)',
@@ -87,6 +98,17 @@ export const FUNCTIONS_SECTIONS: readonly FormulaPathwaySection<FunctionsVisualK
     hook: 'When \\(x\\) steps by \\(2\\) instead of \\(1\\), how do you still find the exact multiplier \\(m\\)?',
     visualPrompt: 'Switch between tables to see Δy ÷ Δx reveal m and x = 0 reveal c.',
     visual: 'tableRule',
+    teaching: {
+      prerequisite: "A table may skip inputs. Compare the output change with the matching input change.",
+      reasoning: "A jump of three kilometres gives three times the single-kilometre price increase. Subtract the rate contribution from any known cost to find the fixed charge.",
+      notation: "m is the rate, \\(\\Delta x\\) and \\(\\Delta y\\) are changes, and c is the zero-input output. x and y form a corresponding pair.",
+      conditions: "Use distinct inputs and check for a constant rate. The rate has output units per input unit.",
+      misconception: "Dividing y by x only gives the rate of a straight line through the origin.",
+      check: {
+        prompt: "A table contains (2,11), (5,23), (7,31). Find and check the rule.",
+        solution: "\\(m=(23-11)/(5-2)=4\\), \\(c=11-4(2)=3\\). \\(4(7)+3=31\\)."
+      }
+    },
     formulaCard: {
       title: 'Table → Formula',
       primaryFormula: 'm = \\dfrac{\\Delta y}{\\Delta x} \\qquad c = y - mx',
@@ -156,6 +178,17 @@ export const FUNCTIONS_SECTIONS: readonly FormulaPathwaySection<FunctionsVisualK
     hook: 'How do you spot when a graph, a table, and a formula describe the exact same rule?',
     visualPrompt: 'Switch representations to verify that words, table, formula, and graph all agree.',
     visual: 'equivalentForms',
+    teaching: {
+      prerequisite: "A table row gives an input and an output. The same pair marks one point.",
+      reasoning: "Representations describe the same relationship when the same allowed input produces the same output. The graph makes trends visible and the rule extends beyond listed points.",
+      notation: "x is input, y is output, m is rate and c is the zero-input output. The point \\((x;y)\\) uses the same quantities as the table row.",
+      conditions: "A straight non-vertical line can be written \\(y=mx+c\\). Compare the permitted inputs and the units as well as the plotted points.",
+      misconception: "Sharing an intercept does not establish the same rule. Compare the rates as well.",
+      check: {
+        prompt: "Does the table (0,5), (2,9), (3,12) match \\(y=2x+5\\)?",
+        solution: "No. The last output would have to be 11. One counterexample is enough."
+      }
+    },
     formulaCard: {
       title: 'Four faces of one relationship',
       primaryFormula: '\\text{Words} \\iff \\text{Table} \\iff y = mx + c \\iff \\text{Straight line}',
@@ -228,6 +261,17 @@ export const LINEAR_GRAPHS_SECTIONS: readonly FormulaPathwaySection<GraphsVisual
     hook: 'Why are \\((3; -2)\\) and \\((-2; 3)\\) in completely different quadrants?',
     visualPrompt: 'Slide x and y to move the point across the four quadrants and axes.',
     visual: 'cartesianPlotter',
+    teaching: {
+      prerequisite: "On a number line, signs tell you which side of zero to move to. A coordinate plane uses two number lines.",
+      reasoning: "Plotting combines two measurements of one observation. Read a graph by naming its axes and units before interpreting steep, flat or turning sections. A walking distance from home can increase, stay flat or decrease as time moves forward.",
+      notation: "In \\((x;y)\\), x is horizontal and y vertical. The origin is \\((0;0)\\). A maximum is the largest observed y in the shown domain.",
+      conditions: "Connect points only when intermediate inputs and a connecting trend make sense. Counts such as learner numbers can be discrete. A curved graph may have changing rates.",
+      misconception: "A high point indicates a large value, whereas a steep part indicates fast change. These can occur at different places.",
+      check: {
+        prompt: "Distance from home is 0 m at 0 min, 240 m at 4 min and 240 m at 6 min. Interpret the last interval.",
+        solution: "The recorded distance stayed at 240 m from minute 4 to 6 if the plotted segment is flat. That is a maximum value, not a steep part of the graph."
+      }
+    },
     formulaCard: {
       title: 'Ordered-pair coordinates',
       primaryFormula: 'P(x;\\; y) \\quad \\text{always reads horizontal } x \\text{ FIRST, vertical } y \\text{ SECOND}',
@@ -296,6 +340,17 @@ export const LINEAR_GRAPHS_SECTIONS: readonly FormulaPathwaySection<GraphsVisual
     hook: 'How does changing \\(m\\) from \\(+2\\) to \\(-2\\) to \\(0\\) tilt a straight line?',
     visualPrompt: 'Slide gradient m and intercept c to see the rise/run triangle reshape live.',
     visual: 'gradientSlope',
+    teaching: {
+      prerequisite: "On a ramp, compare the vertical gain with the horizontal distance travelled.",
+      reasoning: "On a straight line, slope triangles with different sizes are similar. Rise and run scale by the same factor, so their quotient is constant.",
+      notation: "m is gradient. \\((x_1;y_1)\\) and \\((x_2;y_2)\\) are distinct points. Rise is \\(y_2-y_1\\), and run is \\(x_2-x_1\\).",
+      conditions: "Subtract endpoint coordinates in the same order. A vertical line has zero run and undefined gradient. Units are y units per x unit.",
+      misconception: "Changing the point order changes both signs and leaves the quotient the same. Changing just one reverses it.",
+      check: {
+        prompt: "A line passes through (2, 7) and (6, 1). Find its gradient and describe the direction.",
+        solution: "\\(m=(1-7)/(6-2)=-3/2\\). The line falls 1.5 vertical units per horizontal unit to the right."
+      }
+    },
     formulaCard: {
       title: 'Gradient formula',
       primaryFormula: 'm = \\dfrac{\\text{rise}}{\\text{run}} = \\dfrac{y_2 - y_1}{x_2 - x_1} \\qquad (x_2 \\neq x_1)',
@@ -365,6 +420,17 @@ export const LINEAR_GRAPHS_SECTIONS: readonly FormulaPathwaySection<GraphsVisual
     hook: 'Why are just TWO points—where the line crosses the axes—enough to sketch any straight line?',
     visualPrompt: 'Choose a linear equation to highlight its x-intercept (y = 0) and y-intercept (x = 0).',
     visual: 'dualIntercept',
+    teaching: {
+      prerequisite: "At any point on a horizontal axis, the vertical coordinate is zero. On the vertical axis, the horizontal coordinate is zero.",
+      reasoning: "An intercept is where the graph meets one of those zero conditions. In a cost-distance graph, the y-intercept can represent the starting fee.",
+      notation: "The x-intercept is \\((x;0)\\). The y-intercept is \\((0;y)\\). Name each axis and interpret the zero in context.",
+      conditions: "Two different points determine a line. If the intercepts coincide at the origin, find another point. A parallel line may miss an axis.",
+      misconception: "Setting x to zero gives a point on the y-axis, not an x-intercept.",
+      check: {
+        prompt: "Find both intercepts of \\(y=3x-6\\). Which coordinate must be zero in each?",
+        solution: "\\((2;0)\\) when y=0, and \\((0;-6)\\) when x=0."
+      }
+    },
     formulaCard: {
       title: 'Dual-intercept method',
       primaryFormula: 'x\\text{-int: set } y = 0 \\qquad y\\text{-int: set } x = 0',
@@ -434,6 +500,17 @@ export const LINEAR_GRAPHS_SECTIONS: readonly FormulaPathwaySection<GraphsVisual
     hook: 'Given any two points on a line, how do you lock down both \\(m\\) and \\(c\\)?',
     visualPrompt: 'Choose a pair of points to see m, c, and the line equation derived live.',
     visual: 'twoPointEquation',
+    teaching: {
+      prerequisite: "You can find the constant rate of a straight line from the vertical and horizontal changes between two points.",
+      reasoning: "Starting at the y-intercept, each unit of x contributes m more y units. The total output is the original value plus accumulated change.",
+      notation: "In \\(y=mx+c\\), m is gradient, c is the y-intercept value, and x and y are paired coordinates.",
+      conditions: "The form applies to non-vertical straight lines. Test the resulting rule against another point. In a real situation, use the allowed input range.",
+      misconception: "The y-value of a point is c only if its x-coordinate is zero.",
+      check: {
+        prompt: "Find the equation through (1,5) and (4,11), then predict y at x=6.",
+        solution: "The gradient is 2 and \\(5=2(1)+c\\) gives \\(c=3\\). Thus \\(y=2x+3\\) and the prediction is 15."
+      }
+    },
     formulaCard: {
       title: 'Standard line equation',
       primaryFormula: 'y = mx + c',
@@ -505,6 +582,17 @@ export const STRAIGHT_LINES_SECTIONS: readonly FormulaPathwaySection<StraightLin
     hook: 'When two straight lines cross, knowing ONE angle immediately unlocks ALL four—why?',
     visualPrompt: 'Drag the angle slider to watch adjacent and vertically opposite angles update live.',
     visual: 'intersectingLines',
+    teaching: {
+      prerequisite: "A half-turn is 180°. Two adjacent angles that fill a straight line form a half-turn.",
+      reasoning: "At a crossing, an angle and the opposite angle share the same neighbour, forming a straight line with it on either side. Both are 180° minus that neighbour.",
+      notation: "The hats label angle measures. Adjacent means sharing a side and vertex. Vertically opposite angles face each other across a crossing.",
+      conditions: "The 180° sum requires opposite outer rays on a straight line. Perpendicular lines form four 90° angles.",
+      misconception: "Vertically opposite does not mean side-by-side. A neighbouring angle can be different.",
+      check: {
+        prompt: "One crossing angle is 68°. Find an adjacent angle and its opposite angle, naming the reasons.",
+        solution: "Adjacent \\(180°-68°=112°\\) by straight-line angles. The angle opposite 68° is 68° by vertically opposite angles."
+      }
+    },
     formulaCard: {
       title: 'Intersecting-line reasons (CAPS)',
       primaryFormula: '\\hat{a} + \\hat{b} = 180^\\circ \\;(\\angle\\text{s on str line}) \\qquad \\hat{a} = \\hat{c} \\;(\\text{vert opp } \\angle\\text{s})',
@@ -573,6 +661,17 @@ export const STRAIGHT_LINES_SECTIONS: readonly FormulaPathwaySection<StraightLin
     hook: 'Which two FUN angles are EQUAL, and which one ADDS to \\(180^\\circ\\)?',
     visualPrompt: 'Toggle F (Corresponding), Z (Alternate), and U (Co-interior) and slide the transversal angle.',
     visual: 'parallelTransversal',
+    teaching: {
+      prerequisite: "At a line crossing, opposite angles match and a straight pair sums to 180°.",
+      reasoning: "Parallel lines point in the same direction, so the crossing pattern repeats when a transversal moves from one line to the other. Translate a corresponding angle, then use opposite or adjacent pairs to motivate the other rules.",
+      notation: "Corresponding angles occupy matching positions. Alternate angles lie on opposite sides of the transversal. Co-interior angles are inside and on the same side.",
+      conditions: "The equalities and supplementary sum require the two crossed lines to be parallel. F, Z and U can help recognise the positions.",
+      misconception: "An F shape is only a clue. Without marked or proven parallel lines the matching angles need not be equal.",
+      check: {
+        prompt: "A transversal makes a 115° angle inside two parallel rails. Find its co-interior partner and justify the result.",
+        solution: "65°. The co-interior pair of angles between the parallel rails adds to 180°."
+      }
+    },
     formulaCard: {
       title: 'Parallel-line angle pairs (AB ∥ CD)',
       primaryFormula: '\\text{F (corr): } \\hat{a} = \\hat{b} \\qquad \\text{Z (alt): } \\hat{a} = \\hat{b} \\qquad \\text{U (co-int): } \\hat{a} + \\hat{b} = 180^\\circ',
@@ -641,6 +740,17 @@ export const STRAIGHT_LINES_SECTIONS: readonly FormulaPathwaySection<StraightLin
     hook: 'How do you reach an unknown angle across two parallel lines when no single step connects them?',
     visualPrompt: 'Walk through a formal Statement | Reason multi-step angle calculation.',
     visual: 'geometricProof',
+    teaching: {
+      prerequisite: "Name the reason for a single step before using that result in another step.",
+      reasoning: "Build a chain from given facts. Each rule needs its own evidence, such as a marked parallel pair or a straight line. A bridge angle is useful when it can connect two different relationships.",
+      notation: "A bridge angle is an intermediate measure. The arrows in a proof outline show what a reason allows you to conclude.",
+      conditions: "Use geometric givens and deductions. A diagram may be drawn out of scale.",
+      misconception: "Equal-looking angles are not a reason. State the relationship and the marking or fact that makes it valid.",
+      check: {
+        prompt: "An angle on a transversal is 72°. Its corresponding angle on the second parallel line is next to the target on a straight line. Find the target with two reasons.",
+        solution: "The corresponding angle is 72° because the lines are parallel. The target is 108° because the pair lies on a straight line."
+      }
+    },
     formulaCard: {
       title: 'Statement | Reason proof structure',
       primaryFormula: '\\text{Known angle} \\xrightarrow{\\text{Reason 1}} \\text{Bridge angle} \\xrightarrow{\\text{Reason 2}} \\text{Target angle}',

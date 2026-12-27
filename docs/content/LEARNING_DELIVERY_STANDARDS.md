@@ -1,6 +1,6 @@
 # Odysseus instructional delivery standard
 
-Packet 06A applies to Grade 9 Learning Studio lessons. Begin with a curriculum skill and a question the learner should be able to answer independently. Preserve the published skill, prerequisite and assessment links when adding a teaching section.
+Packet 06A applies to Grade 9 Learning Studio lessons. The [Packet 06B coverage matrix](GRADE9_INSTRUCTIONAL_COVERAGE.md) records the year-wide rollout and current gaps. Begin with a curriculum skill and a question the learner should be able to answer independently. Preserve the published skill, prerequisite and assessment links when adding a teaching section.
 
 ## What the audit found
 
@@ -36,7 +36,7 @@ The optional instruction field on the existing FormulaPathway section selects or
 
 The pilots use the existing pathway flag and availability checks. Content lives with the corresponding section in source control and requires review before wider rollout. The Practise link opens the existing bank for that skill. The fixed activity and its completion evidence remain available. Transfer and extra self-checks are formative writing and discussion prompts with comparison material. The server records independent-practice responses through its existing session. Response-specific cues from the submission result last for the current page visit. On reload the saved result and worked explanation are available through the session.
 
-The rest of the curriculum still needs an authoring and review pass for prerequisite prompts, symbol explanations, faded examples and worthwhile transfer tasks. Depth of approved question coverage, hint quality and response-specific feedback vary by skill. Check the target environment's catalogue before rollout. Use a fresh local or mocked environment for verification, with the existing pathway flag enabled.
+At the close of Packet 06A, wider application of the standards was an authoring follow-up. The Packet 06B matrix records where that follow-up has since been implemented. Depth of approved question coverage, hint quality and response-specific feedback vary by skill. Check the target environment's catalogue before rollout. Use a fresh local or mocked environment for verification, with the existing pathway flag enabled.
 
 ## Local review
 

@@ -4,8 +4,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { AssessmentCheckpoint, firstAssessmentRoute } from './LearningMap';
 import { independentPracticeLink } from './independentPracticeLinks';
 import { MathEquation, MathText } from './LearnerMath';
-import { LessonDiscover, LessonTransfer, UnscoredCheck } from './LessonInstructionBlocks';
-import type { LessonInstruction } from './lessonInstruction';
+import { ConceptTeachingNotes, LessonDiscover, LessonTransfer, UnscoredCheck } from './LessonInstructionBlocks';
+import type { ConceptTeaching, LessonInstruction } from './lessonInstruction';
 import { PATHWAY_VISUAL_SLOTS } from './pathwayVisualSlots';
 import type { LearningJourney, LearningJourneyTopic, TopicLearningMap } from './studentLearningRepository';
 import formulaStyles from './integers-pathway.css?inline';
@@ -59,6 +59,7 @@ export type FormulaPathwaySection<TVisual extends string = string> = {
   independent: readonly [FormulaPracticeItem, FormulaPracticeItem, FormulaPracticeItem];
   application: FormulaPracticeItem;
   instruction?: LessonInstruction;
+  teaching?: ConceptTeaching;
 };
 
 const stages = [
@@ -356,7 +357,7 @@ export function FormulaPathwayLesson<TVisual extends string>({
 
   const recordedPractice = practiceRoute ? `${practiceRoute}&section=${encodeURIComponent(section.id)}` : undefined;
   const previousStage = stages[stages.indexOf(stage) - 1];
-  const instruction = section.instruction;
+  const { instruction, teaching } = section;
   const bankPractice = independentPracticeLink(topicCode, skillCode, section.id);
   const thinkingGuide = (
     <Suspense fallback={<p role="status" className="learning-muted">Loading Level 3–4 thinking guide…</p>}>
@@ -396,9 +397,14 @@ export function FormulaPathwayLesson<TVisual extends string>({
             ) : (
               <>
                 <p className="int-hook"><MathText value={section.hook} /></p>
+                {teaching && <section className="int-instruction">
+                  <h3>Start with what you know</h3>
+                  <p><MathText value={teaching.prerequisite} /></p>
+                </section>}
                 <OptionalVisualSlot sectionId={section.id} />
                 <p className="learning-muted">{section.visualPrompt}</p>
                 {renderVisual(section.visual)}
+                {teaching && <ConceptTeachingNotes teaching={teaching} formula={section.formulaCard.primaryFormula} />}
               </>
             )}
             {instruction && <OptionalVisualSlot sectionId={section.id} />}
@@ -446,6 +452,11 @@ export function FormulaPathwayLesson<TVisual extends string>({
             <Link className="learning-primary int-primary" to={bankPractice}>
               Start question-bank practice <ArrowRight size={16} aria-hidden="true" />
             </Link>
+            {teaching && <section className="int-instruction">
+              <h3>Quick concept check</h3>
+              <p className="learning-muted">Try this unscored check before opening the comparison.</p>
+              <UnscoredCheck {...teaching.check} />
+            </section>}
             <details className="int-disclosure">
               <summary>Try extra self-checks</summary>
               <p className="learning-muted">These checks are unscored. Try them in your book before comparing.</p>

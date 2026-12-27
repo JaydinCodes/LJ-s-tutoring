@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 import { MathEquation, MathText } from './LearnerMath';
-import type { LessonInstructionBlock, NotationEntry, TransferActivity } from './lessonInstruction';
+import type { ConceptTeaching, LessonInstructionBlock, NotationEntry, TransferActivity } from './lessonInstruction';
 
 function Notation({ entries }: { entries: readonly NotationEntry[] }) {
   return <dl className="int-notation">
@@ -107,6 +107,28 @@ export function LessonTransfer({ activity, summary }: {
       <ul className="int-reasons">
         {summary.map((point) => <li key={point}><MathText value={point} /></li>)}
       </ul>
+    </section>
+  </>;
+}
+
+export function ConceptTeachingNotes({ teaching, formula }: {
+  teaching: ConceptTeaching;
+  formula: string;
+}) {
+  return <>
+    <section className="int-instruction">
+      <h3>Why it works</h3>
+      <p><MathText value={teaching.reasoning} /></p>
+    </section>
+    <details className="int-instruction int-disclosure">
+      <summary>Read the notation and check the conditions</summary>
+      <div className="int-math-box"><MathEquation value={formula} display /></div>
+      <p><MathText value={teaching.notation} /></p>
+      <p><MathText value={teaching.conditions} /></p>
+    </details>
+    <section className="int-instruction">
+      <h3>A common mistake</h3>
+      <p><MathText value={teaching.misconception} /></p>
     </section>
   </>;
 }
