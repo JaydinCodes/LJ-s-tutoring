@@ -170,6 +170,10 @@ The ordered, immutable migrations below are the canonical database and RLS polic
 | `20261227120000_independent_learning_practice.sql` | `e1f47f06996cb37d1c2224b885cc34bbc6768e376e64325ecac47850c3632056` |
 | `20261227121000_grade9_independent_practice_library.sql` | `5ecd6e772274a1f8933be8b95c4a8d4c2158584a19ca9a50ff320063f067105d` |
 | `20261227122000_grade9_worksheet_question_library.sql` | `97a2aab65b8f9134b371e2f128bbf9e442e041207d0086a0f6d2b8c3e86a14c7` |
+| `20261228100000_grade9_instruction_followthrough_practice.sql` | `5dc316a52508cdb007fe53364f4fe64c040df289406648a7c7d171d5f8316239` |
+| `20261228101000_release_grade9_instruction_followthrough.sql` | `932b286ca3eaf4439058b3ccd429c016fb5e5fbbc487b479d6a718285ff42a82` |
+| `20261228110000_guided_bank_progression.sql` | `4f876d193541cbaf933f1bc6d64710a747f8fb43246bcba56b348833f83c7d3f` |
+| `20261228120000_assessment_mastery_intelligence.sql` | `04ae20dc5f9dc20ec0f608460d92e338f1c9cbb1fb6f27c7ea3a98d44eebe8cd` |
 
 ## Regeneration
 

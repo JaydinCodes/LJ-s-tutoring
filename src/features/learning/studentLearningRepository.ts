@@ -51,6 +51,7 @@ export type LearnerQuestion = {
 export type SubmitLearningAttemptInput = {
   diagnosticCode?: string;
   activityCode?: string;
+  retentionCheckId?: string;
   questionVersionId: string;
   answer: string;
   confidence: LearnerConfidence | null;
@@ -83,6 +84,17 @@ export type NextLearningStep = {
   targetSkillName: string;
   estimatedMinutes: number;
   learnerReason: string;
+};
+
+export type EvidenceRecommendation = {
+  recommendationId: string;
+  term: number;
+  topicCode: string;
+  targetTopicCode: string;
+  targetSkillCode: string;
+  targetSkillName: string;
+  learnerReason: string;
+  action: 'prerequisite' | 'discover' | 'guided' | 'practice' | 'apply';
 };
 
 export type DueRetentionStep = NextLearningStep & {
@@ -461,6 +473,7 @@ export async function submitLearningAttempt(
       ...(input.activityCode
         ? { p_activity_code: input.activityCode }
         : { p_diagnostic_code: input.diagnosticCode }),
+      ...(input.retentionCheckId ? { p_retention_check_id: input.retentionCheckId } : {}),
       p_question_version_id: input.questionVersionId,
       p_response: {
         answer: input.answer.trim(),
@@ -509,12 +522,23 @@ function objectValue(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
-export async function loadNextLearningStep(): Promise<NextLearningStep | null> {
+export async function loadNextLearningStep(): Promise<{
+  activity: NextLearningStep | null;
+  recommendation: EvidenceRecommendation | null;
+}> {
   const { data, error } = await requireSupabase().rpc('get_my_next_learning_step');
   if (error) throw error;
   const row = objectValue(data);
-  if (!row || typeof row.activityCode !== 'string') return null;
-  return row as NextLearningStep;
+  const activity = row && typeof row.activityCode === 'string' ? row as NextLearningStep : null;
+  const evidence = objectValue(row?.evidenceRecommendation);
+  if (!evidence || typeof evidence.recommendationId !== 'string' || typeof evidence.targetSkillCode !== 'string'
+    || typeof evidence.targetSkillName !== 'string' || typeof evidence.learnerReason !== 'string'
+    || typeof evidence.topicCode !== 'string' || typeof evidence.targetTopicCode !== 'string'
+    || typeof evidence.term !== 'number' || typeof evidence.action !== 'string'
+    || !['prerequisite', 'discover', 'guided', 'practice', 'apply'].includes(evidence.action)) {
+    return { activity, recommendation: null };
+  }
+  return { activity, recommendation: evidence as EvidenceRecommendation };
 }
 
 export async function loadDueRetentionStep(): Promise<DueRetentionStep | null> {
@@ -526,10 +550,12 @@ export async function loadDueRetentionStep(): Promise<DueRetentionStep | null> {
   return row as DueRetentionStep;
 }
 
-export async function loadLearnerActivity(activityCode: string): Promise<LearnerActivity> {
+export async function loadLearnerActivity(activityCode: string, startActivity = true): Promise<LearnerActivity> {
   const client = requireSupabase();
-  const { error: startError } = await client.rpc('start_my_learning_activity', { p_activity_code: activityCode });
-  if (startError) throw startError;
+  if (startActivity) {
+    const { error: startError } = await client.rpc('start_my_learning_activity', { p_activity_code: activityCode });
+    if (startError) throw startError;
+  }
   const { data, error } = await client.rpc('get_my_learning_activity', { p_activity_code: activityCode });
   if (error) throw error;
   const row = objectValue(data);
@@ -537,8 +563,11 @@ export async function loadLearnerActivity(activityCode: string): Promise<Learner
   return row as LearnerActivity;
 }
 
-export async function loadActivityProgress(activityCode: string): Promise<ActivityProgressItem[]> {
-  const { data, error } = await requireSupabase().rpc('get_my_learning_activity_state', { p_activity_code: activityCode });
+export async function loadActivityProgress(activityCode: string, retentionCheckId?: string | null): Promise<ActivityProgressItem[]> {
+  const client = requireSupabase();
+  const { data, error } = await (retentionCheckId
+    ? client.rpc('get_my_retention_activity_state', { p_activity_code: activityCode, p_retention_check_id: retentionCheckId })
+    : client.rpc('get_my_learning_activity_state', { p_activity_code: activityCode }));
   if (error) throw error;
   return (data ?? []).map((row) => ({
     questionVersionId: row.question_version_id,

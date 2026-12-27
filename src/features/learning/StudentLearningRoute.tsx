@@ -2,7 +2,8 @@ import { ArrowRight, Check, ChevronDown, ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ErrorState, PageShell } from '../../components/dashboard/DashboardDesignSystem';
-import type { AvailableLearningAssessment, AvailableLearningDiagnostic, DueRetentionStep, LearnerVideoResource, LearningJourney } from './studentLearningRepository';
+import type { AvailableLearningAssessment, AvailableLearningDiagnostic, DueRetentionStep, EvidenceRecommendation, LearnerVideoResource, LearningJourney } from './studentLearningRepository';
+import { independentPracticeLink } from './independentPracticeLinks';
 import { Grade9YearPlan } from './Grade9YearPlan';
 import { JourneyMap } from './LearningMap';
 import {
@@ -13,6 +14,7 @@ import {
   useGrade9LearningCatalogue,
   useGrade9Term1LearningJourney,
   useLearnerMasterySummary,
+  useEvidenceRecommendation,
 } from './studentLearningQueries';
 import { wholeNumbersPreviewEnabled } from './wholeNumbersPreview';
 import './student-learning.css';
@@ -21,7 +23,32 @@ type UpcomingAction =
   | { kind: 'foundation'; id: string; skillCode: string; returnTopic: string; videos: LearnerVideoResource[] }
   | { kind: 'assessment'; id: string; assessment: AvailableLearningAssessment }
   | { kind: 'diagnostic'; id: string; diagnostic: AvailableLearningDiagnostic }
-  | { kind: 'review'; id: string; review: DueRetentionStep };
+  | { kind: 'review'; id: string; review: DueRetentionStep }
+  | { kind: 'recommendation'; id: string; recommendation: EvidenceRecommendation };
+
+const recommendationLabels: Record<EvidenceRecommendation['action'], string> = {
+  prerequisite: 'Review a prerequisite',
+  discover: 'Review the concept',
+  guided: 'Try guided practice',
+  practice: 'Practise independently',
+  apply: 'Apply the skill',
+};
+
+function EvidenceNextAction({ recommendation }: { recommendation: EvidenceRecommendation }) {
+  const { action, targetSkillCode, targetTopicCode, topicCode } = recommendation;
+  const step = action === 'prerequisite' ? 'discover'
+    : action === 'apply' && targetTopicCode === 'WHOLE-NUMBERS' ? 'application' : action;
+  const lesson = `/dashboard/student/learning/topic/${encodeURIComponent(targetTopicCode)}?`
+    + new URLSearchParams({ lesson: targetSkillCode, step });
+  const route = action === 'practice' ? independentPracticeLink(targetTopicCode, targetSkillCode)
+    : action === 'prerequisite' && targetSkillCode.startsWith('G8-')
+      ? `/dashboard/student/learning/bridge/${encodeURIComponent(targetSkillCode)}?returnTopic=${encodeURIComponent(topicCode)}`
+      : lesson;
+  return <li>
+    <div><h3>{recommendation.targetSkillName}</h3><p className="learning-muted">{recommendation.learnerReason}</p></div>
+    <Link className="learning-text-link" to={route}>{recommendationLabels[action]} <ArrowRight size={16} aria-hidden="true" /></Link>
+  </li>;
+}
 
 function primaryActionLabel(action: LearningJourney['primary']['action']) {
   if (action === 'resume_assessment') return 'Resume assessment';
@@ -43,6 +70,7 @@ export function StudentLearningRoute() {
   const diagnosticsQuery = useAvailableLearningDiagnostics();
   const retentionQuery = useDueRetentionStep();
   const masteryQuery = useLearnerMasterySummary();
+  const recommendationQuery = useEvidenceRecommendation();
   const catalogueQuery = useGrade9LearningCatalogue();
   const videosQuery = useApprovedLearningVideos();
   const assessmentsQuery = useAvailableLearningAssessments();
@@ -117,12 +145,16 @@ export function StudentLearningRoute() {
   const assessments = (assessmentsQuery.data ?? []).filter((assessment) => (assessment.term == null || assessment.term === activeTerm) && primary?.route !== `/dashboard/student/learning/assessment/${encodeURIComponent(assessment.definitionId)}`);
   const diagnostics = (diagnosticsQuery.data ?? []).filter((diagnostic) => primary?.route !== `/dashboard/student/learning/diagnostic/${encodeURIComponent(diagnostic.code)}`);
   const dueRetention = retentionQuery.data;
+  const recommendation = recommendationQuery.data;
   const optionalReview = dueRetention && primary?.action !== 'retention_review';
-  const actionsLoading = assessmentsQuery.isPending || diagnosticsQuery.isPending || retentionQuery.isPending;
-  const actionsError = assessmentsQuery.isError || diagnosticsQuery.isError || retentionQuery.isError;
+  const actionsLoading = assessmentsQuery.isPending || diagnosticsQuery.isPending || retentionQuery.isPending || recommendationQuery.isPending;
+  const actionsError = assessmentsQuery.isError || diagnosticsQuery.isError || retentionQuery.isError || recommendationQuery.isError;
 
   const upcomingActions: UpcomingAction[] = [];
   if (prerequisite) upcomingActions.push({ kind: 'foundation', id: `foundation-${prerequisite.skillCode}`, skillCode: prerequisite.skillCode, returnTopic: bridgeReturnTopic, videos: prerequisiteVideos });
+  if (recommendation?.term === activeTerm && recommendation.targetSkillCode !== prerequisite?.skillCode) {
+    upcomingActions.push({ kind: 'recommendation', id: recommendation.recommendationId, recommendation });
+  }
   assessments.forEach((assessment) => upcomingActions.push({ kind: 'assessment', id: assessment.definitionId, assessment }));
   diagnostics.forEach((diagnostic) => upcomingActions.push({ kind: 'diagnostic', id: diagnostic.code, diagnostic }));
   if (optionalReview) upcomingActions.push({ kind: 'review', id: dueRetention.retentionCheckId, review: dueRetention });
@@ -208,6 +240,7 @@ export function StudentLearningRoute() {
             void assessmentsQuery.refetch();
             void diagnosticsQuery.refetch();
             void retentionQuery.refetch();
+            void recommendationQuery.refetch();
           }}>Try again</button></div> : null}
           {!upcomingActions.length && !actionsLoading && !actionsError ? <p className="learning-muted learning-empty">Nothing else is ready right now. Continue with your learning path when you are ready.</p> : null}
           {visibleActions.length ? <ul className="learning-action-list">
@@ -220,6 +253,7 @@ export function StudentLearningRoute() {
                   {item.returnTopic ? <Link className="learning-text-link" to={`/dashboard/student/learning/topic/${encodeURIComponent(item.returnTopic)}`}>Return to your topic</Link> : null}
                 </div></details>
               </li>;
+              if (item.kind === 'recommendation') return <EvidenceNextAction key={item.id} recommendation={item.recommendation} />;
               if (item.kind === 'assessment') return <li key={item.id}>
                 <div><p className="learning-row-label">Assessment</p><h3>{item.assessment.name}</h3><p className="learning-muted">{item.assessment.questionCount} questions · about {item.assessment.durationMinutes} min</p></div>
                 <Link className="learning-text-link" to={`/dashboard/student/learning/assessment/${encodeURIComponent(item.assessment.definitionId)}`}>Start assessment <ArrowRight size={16} aria-hidden="true" /><span className="sr-only"> for {item.assessment.name}</span></Link>

@@ -269,7 +269,17 @@ export type AssessmentManagementCatalog = {
     questionVersionIds: string[];
     questionCount: number;
     publishedFormVersion: number | null;
-    publicationValidation?: { valid: boolean; errors: string[] };
+    publicationValidation?: {
+      valid: boolean;
+      errors: string[];
+      cognitiveProfile?: {
+        totalMarks: number;
+        knowledge: number;
+        routine: number;
+        complex: number;
+        problemSolving: number;
+      } | null;
+    };
   }>;
   policies: Array<TopicMasteryPolicyDraft & { id: string; reviewStatus: string }>;
   questions: Array<{

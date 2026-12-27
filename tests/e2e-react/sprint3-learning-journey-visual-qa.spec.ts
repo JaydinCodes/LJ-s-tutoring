@@ -201,10 +201,32 @@ test('visual QA — selected topic makes its baseline the clear next step', asyn
   await capture(page, testInfo, 'integers-topic-map', 360, mapHeading);
 });
 
+test('evidence recommendation gives an optional independent practice route on mobile', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 390, height: 840 });
+  await useScenario(page, 'selected', {
+    get_my_next_learning_step: {
+      evidenceRecommendation: {
+        recommendationId: 'practice-evidence-test', term: 1, topicCode: integers, targetTopicCode: integers,
+        targetSkillCode: 'G9-INT-SIGNED-OPERATIONS', targetSkillName: 'Signed integer operations',
+        learnerReason: 'Try fresh questions on your own.', action: 'practice',
+      },
+    },
+  });
+  await page.goto('/dashboard/student/learning');
+  const practice = page.getByRole('link', { name: 'Practise independently', exact: true });
+  await expect(practice).toHaveAttribute('href',
+    '/dashboard/student/learning/practice?topic=INTEGERS&skill=G9-INT-SIGNED-OPERATIONS', { timeout: 30_000 });
+  await expect(page.getByRole('link', { name: 'Start assessment', exact: true }).first()).toHaveAttribute('href',
+    `/dashboard/student/learning/assessment/${baselineDefinition}`);
+  await expect(page.getByText('Try fresh questions on your own.')).toBeVisible();
+});
+
 test('visual QA — learner can start a baseline on mobile', async ({ page }, testInfo) => {
   await useScenario(page, 'baseline');
   await page.goto(`/dashboard/student/learning/assessment/${baselineDefinition}`);
   await expect(page.getByRole('button', { name: 'Start assessment' })).toBeVisible();
+  await expect(page.getByText('Topic diagnostic', { exact: true })).toBeVisible();
   await capture(page, testInfo, 'baseline-introduction', 1440);
   await capture(page, testInfo, 'baseline-introduction', 390);
   await page.getByRole('button', { name: 'Start assessment' }).click();
@@ -800,3 +822,46 @@ if (process.env.VITE_MOODLE_ATP_SANDBOX === 'true') {
     await expect(plan.getByText('No study examples are available yet.')).toBeVisible();
   });
 }
+
+test('a scheduled quick review submits a separate delayed answer and records its own completion', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 390, height: 840 });
+  await useScenario(page, 'practice');
+  const retentionId = '5f600000-0000-4000-8000-000000000001';
+  let submitted = false;
+  let completed = false;
+  await page.route('**/rest/v1/rpc/get_my_retention_activity_state', async (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({ p_retention_check_id: retentionId });
+    await route.fulfill({ json: [{
+      question_version_id: 'question-1', stage_id: 'delayed-stage', stage_sequence: 10,
+      stage_type: 'delayed_retrieval', stage_instruction: 'Try this again after a delay.', question_sequence: 1,
+      attempt_id: submitted ? 'retention-attempt' : null, attempt_status: submitted ? 'evaluated' : null,
+    }] });
+  });
+  await page.route('**/rest/v1/rpc/complete_my_learning_activity', () => {
+    throw new Error('A retention check must not complete the ordinary activity.');
+  });
+  await page.route('**/functions/v1/evaluate-learning-attempt', async (route) => {
+    const body = route.request().postDataJSON();
+    expect(body).toMatchObject({ p_activity_code: activityCode, p_retention_check_id: retentionId });
+    if (body.p_complete_retention) {
+      completed = submitted;
+      await route.fulfill({ json: { retention_outcome: 'passed' } });
+      return;
+    }
+    expect(body.p_response).toEqual({ answer: '4' });
+    submitted = true;
+    await route.fulfill({ json: {
+      attempt_id: 'retention-attempt', attempt_status: 'evaluated',
+      evaluation: { status: 'correct', marksAwarded: 1, marksAvailable: 1, misconceptionMatches: [] },
+    } });
+  });
+  await page.goto(`/dashboard/student/learning/activity/${activityCode}?retentionCheck=${retentionId}`);
+  await expect(page.getByText('delayed retrieval', { exact: true })).toBeVisible({ timeout: 120_000 });
+  await page.getByRole('radio', { name: '4', exact: true }).check();
+  await page.getByRole('button', { name: 'Check answer' }).click();
+  await expect(page.getByRole('heading', { name: 'Answer correct' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continue to next step' }).click();
+  await expect(page.getByRole('heading', { name: 'Activity complete' })).toBeVisible({ timeout: 20_000 });
+  expect(completed).toBe(true);
+});

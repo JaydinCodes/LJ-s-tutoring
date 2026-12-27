@@ -265,3 +265,97 @@ test('validation workflow migration keeps approval reviewed, delivery approved-o
   ]) assert.ok(migration.includes(fragment), `missing ${fragment}`);
   assert.match(migration, /alter table public\.question_review_events enable row level security/);
 });
+
+const evidencePolicy = {
+  minimumIndependentQuestions: 4, minimumIndependentAccuracy: 0.8, minimumDistinctOccasions: 2,
+  minimumFormats: 2, minimumComplexSuccesses: 1, minimumDevelopingSuccesses: 2,
+  recentWindow: 3, maximumRecentErrors: 1, maximumScoreQuestions: 12,
+};
+
+function freshQuestion(id, correct, day, overrides = {}) {
+  return evidence(id, correct, day, {
+    itemId: id, promptKey: id, purpose: 'independent', format: 'numeric:verbal', ...overrides,
+  });
+}
+
+function secureQuestions() {
+  return [
+    freshQuestion('a', true, '2026-02-01'),
+    freshQuestion('b', true, '2026-02-01'),
+    freshQuestion('c', true, '2026-02-02', { format: 'fraction:symbolic' }),
+    freshQuestion('d', true, '2026-02-02', { cognitiveLevel: 'complex' }),
+  ];
+}
+
+test('version 2 counts first unassisted opportunities across prompts, formats and occasions', () => {
+  const { evaluateEvidenceMastery } = loadEngine();
+  const evaluate = (items) => evaluateEvidenceMastery(items, evidencePolicy, { misconceptions: [] });
+  const first = freshQuestion('exposed', true, '2026-01-28', { purpose: 'formative', independent: false });
+  const diagnostic = freshQuestion('diagnostic', true, '2026-01-29', { purpose: 'diagnostic' });
+  const newVersion = freshQuestion('new-version', true, '2026-02-06', { itemId: first.itemId });
+  const samePrompt = freshQuestion('duplicate', true, '2026-02-07', { promptKey: diagnostic.promptKey });
+  assert.equal(evaluate([first, diagnostic, newVersion, samePrompt]).independentAttemptCount, 0);
+  assert.equal(evaluate([freshQuestion('alone', true, '2026-02-02')]).state, 'unassessed');
+
+  const complete = secureQuestions();
+  assert.equal(evaluate(complete).state, 'secure');
+  assert.deepEqual(evaluate([...complete].reverse()), evaluate(complete));
+  const oneFormat = complete.map((item) => ({ ...item, format: 'fraction:symbolic' }));
+  assert.ok(evaluate(oneFormat).reasonCodes.includes('INSUFFICIENT_FORMAT_VARIETY'));
+  const routineOnly = complete.map((item) => ({ ...item, cognitiveLevel: 'routine' }));
+  assert.ok(evaluate(routineOnly).reasonCodes.includes('INSUFFICIENT_COMPLEX_EVIDENCE'));
+  const sameDay = complete.map((item) => ({ ...item, occurredAt: '2026-02-01T10:00:00Z' }));
+  assert.ok(evaluate(sameDay).reasonCodes.includes('INSUFFICIENT_OCCASIONS'));
+});
+
+test('recent conflicts and misconceptions can move secure evidence back to developing', () => {
+  const { evaluateEvidenceMastery } = loadEngine();
+  const extra = Array.from({ length: 8 }, (_, index) => freshQuestion(`extra-${index}`, index < 6, '2026-03-01'));
+  const mixed = evaluateEvidenceMastery([...secureQuestions(), ...extra], evidencePolicy, { misconceptions: [] });
+  assert.equal(mixed.independentAccuracy, 10 / 12);
+  assert.equal(mixed.state, 'developing');
+  assert.ok(mixed.reasonCodes.includes('CONFLICTING_RECENT_EVIDENCE'));
+  const misconception = evaluateEvidenceMastery(secureQuestions(), evidencePolicy, {
+    misconceptions: [{ code: 'DOTS', state: 'confirmed', critical: true }],
+  });
+  assert.ok(misconception.reasonCodes.includes('UNRESOLVED_CRITICAL_MISCONCEPTION'));
+  assert.equal(misconception.state, 'developing');
+});
+
+test('retention requires an authorised fresh delayed answer and secure current evidence', () => {
+  const { evaluateEvidenceMastery } = loadEngine();
+  const questions = secureQuestions();
+  const later = freshQuestion('later', true, '2026-03-01');
+  const check = { evidenceId: later.id, outcome: 'passed' };
+  assert.equal(evaluateEvidenceMastery([...questions, later], evidencePolicy,
+    { misconceptions: [], retention: check }).state, 'secure');
+  const delayed = { ...later, purpose: 'retention' };
+  assert.equal(evaluateEvidenceMastery([...questions, delayed], evidencePolicy,
+    { misconceptions: [], retention: check }).state, 'retained');
+  assert.equal(evaluateEvidenceMastery([...questions, { ...delayed, independent: false }], evidencePolicy,
+    { misconceptions: [], retention: { ...check, outcome: 'assisted' } }).state, 'secure');
+  const failed = { ...delayed, correct: false };
+  const failedCheck = { ...check, outcome: 'failed' };
+  const afterFailure = evaluateEvidenceMastery([...questions, failed], evidencePolicy,
+    { misconceptions: [], retention: failedCheck });
+  assert.ok(afterFailure.reasonCodes.includes('FAILED_DELAYED_RETRIEVAL'));
+  assert.equal(afterFailure.state, 'developing');
+  assert.equal(evaluateEvidenceMastery([...questions, failed,
+    freshQuestion('recover-1', true, '2026-03-02'), freshQuestion('recover-2', true, '2026-03-07')],
+  evidencePolicy, { misconceptions: [], retention: failedCheck }).state, 'secure');
+});
+
+test('version 2 recommendations distinguish practice, application and delayed recovery', () => {
+  const { evaluateEvidenceMastery, generateRecommendations } = loadEngine();
+  const questions = secureQuestions();
+  const suggest = (items, options = {}) => generateRecommendations({
+    mastery: evaluateEvidenceMastery(items, evidencePolicy, { misconceptions: [] }),
+    evidence: items, misconceptions: [], prerequisites: [],
+    complexAccuracyThreshold: 0.6, hintDependencyThreshold: 0.5, evidencePolicy: 'distinct_questions_v2',
+    ...options,
+  });
+  assert.ok(suggest(questions.slice(0, 3)).reasonCodes.includes('MORE_INDEPENDENT_EVIDENCE'));
+  assert.ok(suggest(questions).reasonCodes.includes('READY_FOR_APPLICATION'));
+  assert.equal(suggest(questions, { hasTransferEvidence: true }), null);
+  assert.ok(suggest(questions, { failedDelayedRetrieval: true }).reasonCodes.includes('FAILED_DELAYED_RETRIEVAL'));
+});

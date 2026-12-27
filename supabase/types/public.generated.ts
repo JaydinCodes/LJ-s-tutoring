@@ -11287,6 +11287,19 @@ export type Database = {
         }[]
       }
       get_my_next_learning_step: { Args: never; Returns: Json }
+      get_my_retention_activity_state: {
+        Args: { p_activity_code: string; p_retention_check_id: string }
+        Returns: {
+          attempt_id: string
+          attempt_status: Database["public"]["Enums"]["attempt_status"]
+          question_sequence: number
+          question_version_id: string
+          stage_id: string
+          stage_instruction: string
+          stage_sequence: number
+          stage_type: Database["public"]["Enums"]["learning_activity_stage_type"]
+        }[]
+      }
       get_or_create_pay_period: {
         Args: { p_period_start_date: string }
         Returns: {
@@ -11366,6 +11379,14 @@ export type Database = {
           room_id: string
           sender_name: string
         }[]
+      }
+      get_skill_mastery_evidence_input: {
+        Args: {
+          p_misconception_lookback_days: number
+          p_skill_id: string
+          p_student_id: string
+        }
+        Returns: Json
       }
       get_student_academic_analytics: {
         Args: {
@@ -12709,6 +12730,22 @@ export type Database = {
           p_idempotency_key?: string
           p_question_version_id: string
           p_response: Json
+          p_time_spent_seconds?: number
+        }
+        Returns: {
+          attempt_id: string
+          attempt_status: Database["public"]["Enums"]["attempt_status"]
+        }[]
+      }
+      submit_my_retention_attempt: {
+        Args: {
+          p_activity_code: string
+          p_confidence?: number
+          p_hint_ids?: string[]
+          p_idempotency_key?: string
+          p_question_version_id: string
+          p_response: Json
+          p_retention_check_id: string
           p_time_spent_seconds?: number
         }
         Returns: {

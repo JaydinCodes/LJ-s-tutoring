@@ -34,10 +34,11 @@ export function StudentActivityRoute() {
   const returnSkillCode = searchParams.get('skill');
   const topicQuery = useGrade9LearningTopic(returnTopicCode);
   const topicMapQuery = useGrade9Term1TopicLearningMap(returnTopicCode);
-  const activityQuery = useLearnerActivity(activityCode);
-  const progressQuery = useActivityProgress(activityCode);
+  const activityQuery = useLearnerActivity(activityCode, retentionCheckId);
+  const progressQuery = useActivityProgress(activityCode, retentionCheckId);
   const progress = useMemo(() => progressQuery.data ?? [], [progressQuery.data]);
-  const requestedQuestion = searchParams.get('question');
+  const requestedQuestion = retentionCheckId ? null : searchParams.get('question');
+  const retentionPendingReview = Boolean(retentionCheckId && progress.some((item) => item.attemptStatus === 'submitted'));
   const current = progress.find((item) => item.questionVersionId === requestedQuestion)
     ?? progress.find((item) => !item.attemptId) ?? null;
   const questionQuery = useLearnerQuestion(current?.questionVersionId ?? null);
@@ -65,7 +66,7 @@ export function StudentActivityRoute() {
   if (lessonParams && subtopic) lessonParams.set('subtopic', subtopic);
   if (lessonParams && retentionCheckId) lessonParams.set('retentionCheck', retentionCheckId);
   if (lessonParams && current) lessonParams.set('question', current.questionVersionId);
-  const conceptRoute = contextSkill?.content && lessonParams ? `${topicRoute}?${lessonParams}` : undefined;
+  const conceptRoute = !retentionCheckId && contextSkill?.content && lessonParams ? `${topicRoute}?${lessonParams}` : undefined;
   const exampleRoute = conceptRoute ? `${conceptRoute}&step=example` : undefined;
 
   useEffect(() => {
@@ -76,11 +77,11 @@ export function StudentActivityRoute() {
     setActiveFeedback(null);
     setSubmissionMessage(null);
     startedAt.current = Date.now();
-  }, [activityCode, current?.questionVersionId]);
+  }, [activityCode, current?.questionVersionId, retentionCheckId]);
 
   useEffect(() => {
     setSessionResults([]);
-  }, [activityCode]);
+  }, [activityCode, retentionCheckId]);
 
   useEffect(() => {
     if (activeFeedback) feedbackHeading.current?.focus();
@@ -89,11 +90,11 @@ export function StudentActivityRoute() {
 
   useEffect(() => {
     if (!current && activityQuery.isSuccess && progressQuery.isSuccess && activityCode && progress.length > 0
-      && progress.every((item) => item.attemptId) && !completionPending
+      && progress.every((item) => item.attemptId) && !retentionPendingReview && !completionPending
       && (completionContext?.activityCode !== activityCode || completionContext.retentionCheckId !== retentionCheckId)) {
       complete({ activityCode, retentionCheckId });
     }
-  }, [activityCode, activityQuery.isSuccess, progressQuery.isSuccess, progress, current, retentionCheckId, complete, completionContext, completionPending]);
+  }, [activityCode, activityQuery.isSuccess, progressQuery.isSuccess, progress, current, retentionCheckId, retentionPendingReview, complete, completionContext, completionPending]);
 
   if (activityQuery.isPending || progressQuery.isPending) {
     return <PageShell title="Practice" subtitle="Preparing your next step." section="student"><div className="learning-overview" role="status" aria-busy="true"><span className="sr-only">Loading practice...</span><div className="learning-placeholder" aria-hidden="true" /></div></PageShell>;
@@ -107,6 +108,10 @@ export function StudentActivityRoute() {
   }
 
   if (!current) {
+    if (retentionPendingReview) return <PageShell title="Quick review saved" subtitle={activity.name} section="student">
+      <p>Your answer is awaiting feedback. You can continue learning while it is reviewed.</p>
+      <Link className="learning-text-link" to="/dashboard/student/learning">Return to Learning</Link>
+    </PageShell>;
     if (progress.length === 0) {
       return <PageShell title="Practice unavailable" subtitle={activity.name} section="student"><div className="learning-overview"><EmptyState title="No reviewed questions available" description="Return to Learning for another available step." /><Link className="learning-text-link" to={topicRoute}>{contextSkill ? 'Return to topic' : 'Return to Learning'}</Link></div></PageShell>;
     }
@@ -147,7 +152,7 @@ export function StudentActivityRoute() {
     setSubmissionMessage(null);
     try {
       const result = await submit.mutateAsync({
-        activityCode, questionVersionId: question.id, answer, confidence,
+        activityCode, retentionCheckId: retentionCheckId ?? undefined, questionVersionId: question.id, answer, confidence,
         timeSpentSeconds: Math.max(0, Math.round((Date.now() - startedAt.current) / 1000)),
         idempotencyKey: key, hintIds,
       });
@@ -216,7 +221,7 @@ export function StudentActivityRoute() {
               {activeFeedback.misconception ? <div className="learning-feedback-reason"><h4>{activeFeedback.misconception.title}</h4><p><MathText value={activeFeedback.misconception.explanation} /></p><p><MathText value={activeFeedback.misconception.guidance} /></p>{activeFeedback.misconception.example ? <p className="learning-feedback-example"><MathText value={activeFeedback.misconception.example} /></p> : null}</div> : null}
               {activeFeedback.status === 'correct' && activeFeedback.marksAwarded !== null ? <p className="learning-muted">Marks awarded: {activeFeedback.marksAwarded} / {activeFeedback.marksAvailable}</p> : null}
             </>}
-          <div className="learning-feedback-actions">{activeFeedback.status === 'incorrect' ? <>
+          <div className="learning-feedback-actions">{activeFeedback.status === 'incorrect' && !retentionCheckId ? <>
             <button type="button" className="learning-primary" onClick={handleTryAgain}><RotateCcw size={16} aria-hidden="true" />Try again with this insight</button>
             {exampleRoute ? <Link className="learning-text-link" to={exampleRoute}>Review examples <ArrowRight size={16} aria-hidden="true" /></Link> : null}
           </> : <button type="button" className="learning-primary" disabled={advancing} onClick={() => { void handleContinue(); }}>{advancing ? 'Loading next step...' : 'Continue to next step'}<ArrowRight size={16} aria-hidden="true" /></button>}</div>
