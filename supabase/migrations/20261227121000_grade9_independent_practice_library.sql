@@ -108,19 +108,6 @@ with seed(skill_code, variant, answer_type, prompt, expected, hint, solution) as
     ('G9.TRANS.ENLARGEMENT_SCALE', 2, 'numeric', 'A shape with area 80 square centimetres is reduced from the origin by scale factor \(\frac12\). Find its new area in square centimetres.', '20', 'Areas scale by the square of the length factor.', '\(80\times(1/2)^2=80/4=20\).')
 ), curriculum as (
   select id from public.curriculum_versions where code = 'CAPS-MATH-G9-2026'
-), release_authority as (
-  select profile.id
-  from public.profiles profile
-  left join lateral (
-    select max(content.reviewed_at) as last_release
-    from public.learning_skill_content content
-    join public.grade9_skill_metadata metadata on metadata.curriculum_skill_id = content.curriculum_skill_id
-    join curriculum on curriculum.id = metadata.curriculum_version_id
-    where content.reviewed_by = profile.id and content.review_status = 'approved'
-  ) authored on true
-  where profile.role = 'admin' and profile.account_status = 'active' and profile.auth_user_id is not null
-  order by authored.last_release desc nulls last, profile.created_at, profile.id
-  limit 1
 ), resolved as (
   select seed.*, skill.id as skill_id, curriculum.id as curriculum_version_id,
     'Q.G9.PRACTICE.' || skill.skill_code || '.' || seed.variant as item_code,
@@ -152,8 +139,7 @@ with seed(skill_code, variant, answer_type, prompt, expected, hint, solution) as
 ), versions as (
   insert into public.question_versions (
     question_item_id, version_number, activity_type, cognitive_level, representation, difficulty,
-    calculator_policy, prompt, answer_config, solution, marks, review_status, reviewed_by, reviewed_at,
-    review_notes, material_change_note
+    calculator_policy, prompt, answer_config, solution, marks, review_status, material_change_note
   )
   select
     row.question_item_id, 1, 'independent_practice', 'routine',
@@ -161,26 +147,44 @@ with seed(skill_code, variant, answer_type, prompt, expected, hint, solution) as
       when row.answer_type = 'algebraic_expression' or row.answer_type = 'factorised_expression' then 'symbolic'
       else 'verbal' end,
     row.variant::smallint, 'not_applicable', row.prompt, row.answer_config, row.solution, 1,
-    case when authority.id is not null then 'approved'::public.question_review_status
-      else 'draft'::public.question_review_status end,
-    authority.id, case when authority.id is not null then now() end,
-    case when authority.id is not null then 'Owner-authorised first-party practice release. Version and answer checks are recorded in the release tests.' end,
-    'Original Grade 9 starter practice, first release.'
+    'draft', 'Original Grade 9 starter practice, first release.'
   from rows_to_seed row
-  left join release_authority authority on cardinality(public.validate_learning_answer_config(row.answer_config)) = 0
   on conflict (question_item_id, version_number) do nothing
-  returning id, question_item_id, review_status, reviewed_by, review_notes
+  returning id, question_item_id
 ), skill_links as (
   insert into public.question_version_skill_links(question_version_id, skill_id, relationship_type)
   select version.id, row.skill_id, 'primary'
   from versions version join rows_to_seed row on row.question_item_id = version.question_item_id
   on conflict do nothing
-), hints as (
-  insert into public.question_hints(question_version_id, hint_level, prompt)
-  select version.id, 1, row.hint
-  from versions version join rows_to_seed row on row.question_item_id = version.question_item_id
-  on conflict do nothing
+)
+insert into public.question_hints(question_version_id, hint_level, prompt)
+select version.id, 1, row.hint
+from versions version join rows_to_seed row on row.question_item_id = version.question_item_id
+on conflict do nothing;
+
+with release_authority as (
+  select profile.id
+  from public.profiles profile
+  left join lateral (
+    select max(content.reviewed_at) as last_release
+    from public.learning_skill_content content
+    join public.grade9_skill_metadata metadata on metadata.curriculum_skill_id = content.curriculum_skill_id
+    join public.curriculum_versions cv on cv.id = metadata.curriculum_version_id and cv.code = 'CAPS-MATH-G9-2026'
+    where content.reviewed_by = profile.id and content.review_status = 'approved'
+  ) authored on true
+  where profile.role = 'admin' and profile.account_status = 'active' and profile.auth_user_id is not null
+  order by authored.last_release desc nulls last, profile.created_at, profile.id
+  limit 1
+), approved as (
+  update public.question_versions version
+  set review_status = 'approved', reviewed_by = authority.id, reviewed_at = now(),
+    review_notes = 'Owner-authorised first-party practice release. Automated release validation recorded in the release tests.'
+  from public.question_items item, release_authority authority
+  where item.id = version.question_item_id and item.source_tier = 'Odysseus_authored'
+    and item.item_code like 'Q.G9.PRACTICE.%' and version.version_number = 1 and version.review_status = 'draft'
+    and version.material_change_note = 'Original Grade 9 starter practice, first release.'
+    and cardinality(public.validate_question_version_for_approval(version.id)) = 0
+  returning version.id, version.review_status, version.reviewed_by, version.review_notes
 )
 insert into public.question_review_events(question_version_id, action, from_status, to_status, reviewer_id, review_notes)
-select id, 'approved', 'in_review', review_status, reviewed_by, review_notes
-from versions where review_status = 'approved';
+select id, 'approved', 'draft', review_status, reviewed_by, review_notes from approved;
