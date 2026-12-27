@@ -18,6 +18,25 @@ export async function loadIndependentPracticeCatalogue(): Promise<PracticeTopic[
   return data as unknown as PracticeTopic[];
 }
 
+type WorksheetQuestionPage = {
+  total: number;
+  topics: { code: string; term: number | null; name: string; total: number }[];
+  questions: { id: string; prompt: string; topic: string | null }[];
+};
+
+export async function loadWorksheetQuestionPage(topic: string, page: number): Promise<WorksheetQuestionPage> {
+  const { data, error } = await requireSupabase().rpc('get_my_grade9_worksheet_questions', {
+    p_topic: topic || undefined,
+    p_page: page,
+  });
+  if (error) throw error;
+  if (!data || typeof data !== 'object' || Array.isArray(data) || typeof data.total !== 'number'
+    || !Array.isArray(data.topics) || !Array.isArray(data.questions)) {
+    throw new Error('The worksheet library was unavailable');
+  }
+  return data as unknown as WorksheetQuestionPage;
+}
+
 export interface PracticeSettings {
   topic: string;
   skill: string | null;

@@ -87,3 +87,28 @@ test('learner configures, checks and finishes independent practice at phone widt
   await expect(page.getByText('1 answered · 1 correct · 0 to revisit')).toBeVisible();
   expect(await page.locator('.learning-practice').evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('learner browses worksheet prompts by topic and page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 932 });
+  await page.addInitScript(() => window.localStorage.setItem('project-odysseus:e2e-auth',
+    JSON.stringify({ role: 'student', email: 'student.e2e@projectodysseus.test' })));
+  const topics = [{ code: topic, name: 'Algebraic Expressions', term: 2, total: 25 }];
+  await page.route('**/rest/v1/rpc/get_my_grade9_worksheet_questions', (route) => {
+    const input = route.request().postDataJSON() as { p_topic?: string; p_page: number };
+    if (input.p_page > 1) expect(input.p_topic).toBe(topic);
+    const questions = input.p_page > 1 ? [{ id: 'last', prompt: 'Expand \\(4(x+7)\\).', topic: 'Algebraic Expressions' }]
+      : Array.from({ length: 24 }, (_, index) => ({ id: String(index), prompt: `Expand \\(${index + 2}(x+1)\\).`, topic: 'Algebraic Expressions' }));
+    return route.fulfill({ json: { total: 25, topics, questions } });
+  });
+
+  await page.goto('/dashboard/student/learning/practice?view=worksheets', { waitUntil: 'commit' });
+  const worksheet = page.getByRole('region', { name: 'Worksheet questions', exact: true });
+  await expect(worksheet.getByRole('listitem')).toHaveCount(24, { timeout: 60_000 });
+  await worksheet.getByRole('combobox', { name: 'Topic' }).selectOption(topic);
+  await worksheet.getByRole('button', { name: 'Next questions' }).click();
+  await expect(worksheet.getByText('Showing 25–25 of 25')).toBeVisible();
+  await expect(worksheet.getByRole('listitem')).toHaveCount(1);
+  await expect(worksheet.getByRole('button', { name: 'Next questions' })).toBeDisabled();
+  await expect(worksheet.getByRole('textbox', { name: 'Your answer' })).toHaveCount(0);
+  await expect(worksheet.getByText('Worked explanation')).toHaveCount(0);
+});

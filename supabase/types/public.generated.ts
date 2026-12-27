@@ -2305,6 +2305,51 @@ export type Database = {
           },
         ]
       }
+      grade9_worksheet_question_sources: {
+        Row: {
+          created_at: string
+          curriculum_topic_id: string | null
+          permission_reference: string
+          prompt_sha256: string
+          question_version_id: string
+          source_record_id: string
+          source_sha256: string
+        }
+        Insert: {
+          created_at?: string
+          curriculum_topic_id?: string | null
+          permission_reference: string
+          prompt_sha256: string
+          question_version_id: string
+          source_record_id: string
+          source_sha256: string
+        }
+        Update: {
+          created_at?: string
+          curriculum_topic_id?: string | null
+          permission_reference?: string
+          prompt_sha256?: string
+          question_version_id?: string
+          source_record_id?: string
+          source_sha256?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "grade9_worksheet_question_sources_curriculum_topic_id_fkey"
+            columns: ["curriculum_topic_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_topics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "grade9_worksheet_question_sources_question_version_id_fkey"
+            columns: ["question_version_id"]
+            isOneToOne: true
+            referencedRelation: "question_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       guardians: {
         Row: {
           archived_at: string | null
@@ -11185,6 +11230,10 @@ export type Database = {
       }
       get_my_grade9_topic_learning_map: {
         Args: { p_topic_code: string }
+        Returns: Json
+      }
+      get_my_grade9_worksheet_questions: {
+        Args: { p_page?: number; p_topic?: string }
         Returns: Json
       }
       get_my_independent_practice: {

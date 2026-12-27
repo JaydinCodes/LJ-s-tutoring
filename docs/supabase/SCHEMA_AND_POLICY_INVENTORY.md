@@ -169,6 +169,7 @@ The ordered, immutable migrations below are the canonical database and RLS polic
 | `20261226120000_grade9_term4_learning_topics.sql` | `da667b055d039711a8aa4d0b5134a510dd8304fff31ffd5749be588c2ebfc87a` |
 | `20261227120000_independent_learning_practice.sql` | `e1f47f06996cb37d1c2224b885cc34bbc6768e376e64325ecac47850c3632056` |
 | `20261227121000_grade9_independent_practice_library.sql` | `5ecd6e772274a1f8933be8b95c4a8d4c2158584a19ca9a50ff320063f067105d` |
+| `20261227122000_grade9_worksheet_question_library.sql` | `97a2aab65b8f9134b371e2f128bbf9e442e041207d0086a0f6d2b8c3e86a14c7` |
 
 ## Regeneration
 

@@ -191,6 +191,14 @@ jobs:
           done
           test "$failed" -eq 0 || { echo "One or more Edge Function deployments failed." >&2; exit 1; }
 
+      - name: Publish the private Grade 9 worksheet release
+        env:
+          GRADE9_WORKSHEET_RELEASE_01: ${{ secrets.GRADE9_WORKSHEET_RELEASE_01 }}
+          GRADE9_WORKSHEET_RELEASE_02: ${{ secrets.GRADE9_WORKSHEET_RELEASE_02 }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PRODUCTION_PROJECT_REF: ${{ secrets.SUPABASE_PRODUCTION_PROJECT_REF }}
+        run: node scripts/publish-grade9-worksheet-questions.cjs
+
       - name: Bootstrap and verify recovery schedules
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

@@ -8,6 +8,7 @@ import { PracticeConceptArt, PracticeQuestionFigure } from './IndependentPractic
 import { MathText } from './LearnerMath';
 import { QuestionResponseInput } from './QuestionResponseInput';
 import { independentPracticeLink } from './independentPracticeLinks';
+import { WorksheetQuestionLibrary } from './WorksheetQuestionLibrary';
 import {
   advanceIndependentPractice, checkIndependentPracticeAnswer, loadIndependentPractice, loadIndependentPracticeCatalogue, openIndependentPracticeHint,
   startIndependentPractice, type PracticeCognition, type PracticeSession,
@@ -240,12 +241,24 @@ export function StudentIndependentPracticeRoute() {
   const topic = params.get('topic') ?? '';
   const skill = params.get('skill') ?? '';
   const term = Number(params.get('term'));
+  const worksheets = params.get('view') === 'worksheets';
+  const practiceOptions = new URLSearchParams(params);
+  practiceOptions.delete('view');
+  const worksheetOptions = new URLSearchParams(practiceOptions);
+  worksheetOptions.set('view', 'worksheets');
   return <PageShell title="Independent practice" subtitle="Grade 9 Mathematics" section="student">
     <div className="learning-overview learning-lesson learning-practice">
       {session ? <PracticeRunner key={session} session={session} /> : <>
         <Link className="learning-text-link" to={learningPath}><ArrowLeft size={16} aria-hidden="true" />Learning Studio</Link>
-        <PracticeSetup key={topic + ':' + skill + ':' + term} topicCode={topic} skillCode={skill} requestedTerm={term}
-          onStart={(id) => setParams(new URLSearchParams({ session: id }), { replace: true })} />
+        <nav aria-label="Practice choices" className="learning-term-tabs">
+          <Link className={'learning-term-tab' + (!worksheets ? ' is-active' : '')} aria-current={!worksheets ? 'page' : undefined}
+            to={'?' + practiceOptions}>Check my answers</Link>
+          <Link className={'learning-term-tab' + (worksheets ? ' is-active' : '')} aria-current={worksheets ? 'page' : undefined}
+            to={'?' + worksheetOptions}>Worksheet questions</Link>
+        </nav>
+        {worksheets ? <WorksheetQuestionLibrary key={topic} initialTopic={topic} />
+          : <PracticeSetup key={topic + ':' + skill + ':' + term} topicCode={topic} skillCode={skill} requestedTerm={term}
+            onStart={(id) => setParams(new URLSearchParams({ session: id }), { replace: true })} />}
       </>}
     </div>
   </PageShell>;
