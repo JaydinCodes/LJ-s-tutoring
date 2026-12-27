@@ -1,0 +1,252 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, ArrowRight, Lightbulb } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { EmptyState, ErrorState, PageShell } from '../../components/dashboard/DashboardDesignSystem';
+import { useStudentScope } from '../students/studentQueries';
+import { PracticeConceptArt, PracticeQuestionFigure } from './IndependentPracticeVisuals';
+import { MathText } from './LearnerMath';
+import { QuestionResponseInput } from './QuestionResponseInput';
+import { independentPracticeLink } from './independentPracticeLinks';
+import {
+  advanceIndependentPractice, checkIndependentPracticeAnswer, loadIndependentPractice, loadIndependentPracticeCatalogue, openIndependentPracticeHint,
+  startIndependentPractice, type PracticeCognition, type PracticeSession,
+} from './independentPracticeRepository';
+import { studentLearningQueryKeys } from './studentLearningQueries';
+import './student-learning.css';
+
+const cognitiveLabels: Record<PracticeCognition, string> = {
+  knowledge: 'Knowledge', routine: 'Routine procedures', complex: 'Complex procedures', problem_solving: 'Problem solving',
+};
+const levels = ['Build confidence', 'Core practice', 'Apply the skill', 'Extend the skill', 'Challenge'];
+const learningPath = '/dashboard/student/learning';
+const selectStyle = 'min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-white/20 dark:bg-slate-900';
+
+function PracticeSetup({ topicCode, skillCode, requestedTerm, onStart }: {
+  topicCode: string; skillCode: string; requestedTerm: number; onStart: (id: string) => void;
+}) {
+  const studentScope = useStudentScope();
+  const catalogue = useQuery({ queryKey: ['independent-practice-catalogue', studentScope], queryFn: loadIndependentPracticeCatalogue });
+  const [chosenTerm, setChosenTerm] = useState<number>();
+  const [chosenTopic, setChosenTopic] = useState(topicCode);
+  const [chosenSkill, setChosenSkill] = useState(skillCode);
+  const [cognitive, setCognitive] = useState<PracticeCognition | ''>('');
+  const [difficulty, setDifficulty] = useState(1);
+  const [count, setCount] = useState(4);
+  const requestId = useRef<string | null>(null);
+  const allTopics = catalogue.data ?? [];
+  const terms = [...new Set(allTopics.map((topic) => topic.term))].sort((a, b) => a - b);
+  const matchingTerm = allTopics.find((topic) => topic.topicCode === topicCode)?.term;
+  const requestedAvailableTerm = terms.includes(requestedTerm) ? requestedTerm : terms[0];
+  const term = chosenTerm ?? matchingTerm ?? requestedAvailableTerm;
+  const topics = allTopics.filter((topic) => term === topic.term);
+  const topic = topics.find((entry) => entry.topicCode === chosenTopic) ?? topics[0];
+  const skill = topic?.skills.find((entry) => entry.skillCode === chosenSkill);
+  const availableLevels = skill?.levels ?? topic?.skills.flatMap((entry) => entry.levels) ?? [];
+  const start = useMutation({ mutationFn: startIndependentPractice, onSuccess: onStart });
+  const changeSettings = () => { requestId.current = null; start.reset(); };
+
+  if (catalogue.isPending) return <p role="status">Loading practice topics…</p>;
+  if (catalogue.isError) return <ErrorState title="Practice topics could not be loaded"
+    description="Check your connection and try again." onRetry={() => { void catalogue.refetch(); }} />;
+  if (!topic) return <EmptyState title="Practice topics are unavailable"
+    description="Reviewed topics will appear here when they are ready." />;
+
+  return <section className="learning-question">
+    <h2>Choose your practice</h2>
+    <p className="learning-muted">Work on any term at your own pace. Your next question adjusts to your answers.</p>
+    <form className="learning-answer-form" aria-busy={start.isPending} onSubmit={(event) => {
+      event.preventDefault();
+      if (start.isPending) return;
+      requestId.current ??= crypto.randomUUID();
+      start.mutate({
+        topic: topic.topicCode, skill: skill?.skillCode ?? null, cognitive: cognitive || null,
+        difficulty, count, requestId: requestId.current,
+      });
+    }}>
+      <fieldset disabled={start.isPending} className="grid min-w-0 gap-4 sm:grid-cols-2">
+        <legend className="sr-only">Practice settings</legend>
+        <label className="grid min-w-0 gap-1 text-sm font-medium">Term
+          <select className={selectStyle} value={term} onChange={(event) => {
+            setChosenTerm(Number(event.target.value)); setChosenTopic(''); setChosenSkill(''); setCognitive(''); changeSettings();
+          }}>
+            {terms.map((number) => <option key={number} value={number}>Term {number}</option>)}
+          </select>
+        </label>
+        <label className="grid min-w-0 gap-1 text-sm font-medium">Topic
+          <select className={selectStyle} value={topic.topicCode}
+            onChange={(event) => { setChosenTopic(event.target.value); setChosenSkill(''); setCognitive(''); changeSettings(); }}>
+            {topics.map((entry) => <option key={entry.topicCode} value={entry.topicCode}>{entry.topicName}</option>)}
+          </select>
+        </label>
+        <label className="grid min-w-0 gap-1 text-sm font-medium">Skill
+          <select className={selectStyle} value={skill?.skillCode ?? ''}
+            onChange={(event) => { setChosenSkill(event.target.value); setCognitive(''); changeSettings(); }}>
+            <option value="">Mix skills in this topic</option>
+            {topic.skills.map((entry) => <option key={entry.skillCode} value={entry.skillCode}>{entry.skillName}</option>)}
+          </select>
+        </label>
+        <label className="grid min-w-0 gap-1 text-sm font-medium">Thinking level
+          <select className={selectStyle} value={cognitive}
+            onChange={(event) => { setCognitive(event.target.value as PracticeCognition | ''); changeSettings(); }}>
+            <option value="">Any level</option>
+            {Object.entries(cognitiveLabels).filter(([value]) => availableLevels.includes(value as PracticeCognition))
+              .map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+          </select>
+        </label>
+        <label className="grid min-w-0 gap-1 text-sm font-medium">Starting difficulty
+          <select className={selectStyle} value={difficulty}
+            onChange={(event) => { setDifficulty(Number(event.target.value)); changeSettings(); }}>
+            {levels.map((label, index) => <option key={label} value={index + 1}>{label}</option>)}
+          </select>
+        </label>
+        <label className="grid min-w-0 gap-1 text-sm font-medium">Questions
+          <select className={selectStyle} value={count}
+            onChange={(event) => { setCount(Number(event.target.value)); changeSettings(); }}>
+            {[2, 4, 6, 10].map((value) => <option value={value} key={value}>Up to {value}</option>)}
+          </select>
+        </label>
+      </fieldset>
+      {start.isError && <p className="learning-error" role="alert">Practice could not start. Check your connection or choose a different topic.</p>}
+      <div><button disabled={start.isPending} className="learning-primary" type="submit">
+        {start.isPending ? 'Starting practice…' : 'Start practice'} <ArrowRight size={16} aria-hidden="true" />
+      </button></div>
+    </form>
+  </section>;
+}
+
+function CurrentPracticeQuestion({ state, busy, onAnswer, onAdvance, onHint }: {
+  state: PracticeSession;
+  busy: boolean;
+  onAnswer: (answer: string, seconds: number) => void;
+  onAdvance: () => void;
+  onHint: () => void;
+}) {
+  const [answer, setAnswer] = useState('');
+  const [startedAt] = useState(Date.now);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const feedback = state.feedback;
+  useEffect(() => { heading.current?.focus(); }, [feedback?.status]);
+  const question = state.question;
+  if (!question) {
+    return <section className="learning-question">
+      <h2 ref={heading} tabIndex={-1}>This question is unavailable</h2>
+      <button type="button" disabled={busy} className="learning-primary" onClick={onAdvance}>Continue</button>
+    </section>;
+  }
+  const check = (value: string) => onAnswer(value, Math.max(0, Math.round((Date.now() - startedAt) / 1000)));
+
+  return <section className="learning-question" aria-labelledby="practice-heading">
+    <div className="learning-question-progress">
+      <span>{question.skillName}</span><span>Question {state.position} of up to {state.limit}</span>
+      <progress aria-label="Questions answered" value={state.counts.answered} max={state.limit} />
+    </div>
+    {question.reason === 'prerequisite' && <p className="learning-muted">This skill supports the topic you chose.</p>}
+    {question.reason === 'weakness' && <p className="learning-muted">Here’s another way to practise a skill that needs more work.</p>}
+    <h2 id="practice-heading" ref={!feedback ? heading : undefined} tabIndex={-1}><MathText value={question.prompt} /></h2>
+    <p className="learning-muted text-sm">{cognitiveLabels[question.cognitive]} · {levels[question.difficulty - 1]}</p>
+    <PracticeQuestionFigure figure={question.figure} />
+    {question.hints.map((hint) => <aside key={hint.id} className="learning-hint"><h3>Hint {hint.level}</h3><p><MathText value={hint.prompt} /></p></aside>)}
+    {feedback ? <div className="learning-feedback" data-result={feedback.status}>
+      <h3 ref={heading} tabIndex={-1}>{{
+        correct: 'Answer correct', incorrect: 'Not quite yet', needs_review: 'Saved for tutor review', checking: 'Answer saved',
+      }[feedback.status]}</h3>
+      <p>Your answer <strong><MathText value={feedback.answer} /></strong></p>
+      {feedback.solution && <div className="learning-feedback-reason"><h4>Worked explanation</h4><p className="whitespace-pre-wrap"><MathText value={feedback.solution} /></p></div>}
+      {feedback.status === 'needs_review' && <p>This answer is awaiting review. You can keep practising.</p>}
+      {feedback.status === 'checking'
+        ? <button disabled={busy} className="learning-primary" type="button" onClick={() => check(feedback.answer)}>Retry answer check</button>
+        : <button disabled={busy} className="learning-primary" type="button" onClick={onAdvance}>Continue <ArrowRight size={16} aria-hidden="true" /></button>}
+      <PracticeConceptArt topicCode={question.topicCode} />
+    </div> : <form className="learning-answer-form" aria-busy={busy}
+      onSubmit={(event) => { event.preventDefault(); if (answer.trim() && !busy) check(answer); }}>
+      <fieldset className="learning-answer-fieldset" disabled={busy}>
+        <legend>Your answer</legend>
+        <QuestionResponseInput questionType={question.type} options={question.options ?? undefined}
+          value={answer} onChange={setAnswer} disabled={busy} />
+      </fieldset>
+      <div className="learning-feedback-actions">
+        <button disabled={busy || !answer.trim() || answer.length > 1000} type="submit" className="learning-primary">
+          {busy ? 'Saving…' : 'Check answer'} <ArrowRight size={16} aria-hidden="true" />
+        </button>
+        {question.hasNextHint && <button disabled={busy} className="learning-text-link" type="button" onClick={onHint}>
+          <Lightbulb size={16} aria-hidden="true" />{question.hints.length ? 'Show another hint' : 'Show a hint'}
+        </button>}
+      </div>
+    </form>}
+  </section>;
+}
+
+function PracticeRunner({ session }: { session: string }) {
+  const scope = useStudentScope();
+  const client = useQueryClient();
+  const key = [...studentLearningQueryKeys.all, scope, 'independent-practice', session];
+  const state = useQuery({ queryKey: key, queryFn: () => loadIndependentPractice(session), retry: false, staleTime: 0 });
+  const action = useMutation({
+    mutationFn: async (request: { action: 'advance' } | { action: 'hint' } | { action: 'answer'; answer: string; seconds: number }) => {
+      const current = state.data;
+      if (!current?.position) throw new Error('This question is unavailable.');
+      if (request.action === 'advance') return advanceIndependentPractice(session, current.position);
+      if (!current.question) throw new Error('This question is unavailable.');
+      if (request.action === 'hint') return openIndependentPracticeHint(session, current.position, current.question.hints.length);
+      try {
+        await checkIndependentPracticeAnswer({
+          session, position: current.position, version: current.question.id,
+          answer: request.answer, seconds: request.seconds, requestId: crypto.randomUUID(),
+        });
+      } catch (error) {
+        // The response may have been saved before the evaluator was interrupted.
+        const refreshed = await loadIndependentPractice(session);
+        if (!refreshed.feedback) throw error;
+        return refreshed;
+      }
+      return loadIndependentPractice(session);
+    },
+    onSuccess: (result) => {
+      client.setQueryData(key, result);
+      void client.invalidateQueries({ queryKey: studentLearningQueryKeys.mastery(scope) });
+      void client.invalidateQueries({ queryKey: studentLearningQueryKeys.nextStep(scope) });
+    },
+  });
+
+  if (state.isPending) return <p role="status">Opening your practice session…</p>;
+  if (state.isError) return <ErrorState title="Practice session could not be opened"
+    description="Check your connection or start a new practice session."
+    onRetry={() => { void state.refetch(); }} />;
+  const current = state.data;
+  const topic = learningPath + '/topic/' + encodeURIComponent(current.topicCode);
+  return <>
+    <Link className="learning-text-link" to={topic}><ArrowLeft size={16} aria-hidden="true" />{current.topicName}</Link>
+    {current.complete ? current.counts.answered ? <section className="learning-question">
+      <h2>Practice complete</h2>
+      <p>{current.counts.answered} answered · {current.counts.correct} correct · {current.counts.incorrect} to revisit</p>
+      <p className="learning-muted">{current.counts.hinted} with hints · {current.counts.needsReview} awaiting tutor review</p>
+      <p className="learning-muted">Your practice is saved. Formal assessments record topic mastery.</p>
+      <Link className="learning-primary" to={independentPracticeLink(current.topicCode)}>Start another session</Link>
+    </section> : <EmptyState title="No reviewed questions for these settings"
+      description="Try another skill, topic or thinking level."
+      actionLabel="Change practice settings" actionHref={independentPracticeLink(current.topicCode)} /> :
+      <CurrentPracticeQuestion key={current.position} state={current} busy={action.isPending}
+        onAnswer={(answer, seconds) => action.mutate({ action: 'answer', answer, seconds })}
+        onHint={() => action.mutate({ action: 'hint' })}
+        onAdvance={() => action.mutate({ action: 'advance' })} />}
+    {action.isError && <p className="learning-error" role="alert">That step could not be saved. Check your connection and try again.</p>}
+  </>;
+}
+
+export function StudentIndependentPracticeRoute() {
+  const [params, setParams] = useSearchParams();
+  const session = params.get('session');
+  const topic = params.get('topic') ?? '';
+  const skill = params.get('skill') ?? '';
+  const term = Number(params.get('term'));
+  return <PageShell title="Independent practice" subtitle="Grade 9 Mathematics" section="student">
+    <div className="learning-overview learning-lesson learning-practice">
+      {session ? <PracticeRunner key={session} session={session} /> : <>
+        <Link className="learning-text-link" to={learningPath}><ArrowLeft size={16} aria-hidden="true" />Learning Studio</Link>
+        <PracticeSetup key={topic + ':' + skill + ':' + term} topicCode={topic} skillCode={skill} requestedTerm={term}
+          onStart={(id) => setParams(new URLSearchParams({ session: id }), { replace: true })} />
+      </>}
+    </div>
+  </PageShell>;
+}

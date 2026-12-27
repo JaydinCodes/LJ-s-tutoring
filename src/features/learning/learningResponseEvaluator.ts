@@ -30,7 +30,7 @@ function neg(a: Rational) { return { n: -a.n, d: a.d }; }
 function mul(a: Rational, b: Rational) { return q(a.n * b.n, a.d * b.d); }
 function equalQ(a: Rational, b: Rational) { return a.n === b.n && a.d === b.d; }
 function canonicalNumber(value: string): Rational {
-  const text = value.trim();
+  const text = value.trim().replace(/\u2212/g, '-');
   const fraction = /^([+-]?\d+)\s*\/\s*([+-]?\d+)$/.exec(text);
   if (fraction) return q(BigInt(fraction[1]), BigInt(fraction[2]));
   if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) throw new Error('invalid number');
@@ -41,7 +41,7 @@ function rawAnswer(value: unknown): string | null { if (typeof value === 'string
 function result(status: EvaluationStatus, marks: number | null, available: number, normalized: unknown, explanationCode: string, matches: MisconceptionMatch[] = []): EvaluationResult { return { status, marksAwarded: marks, marksAvailable: available, normalizedResponse: normalized, matchedRuleCode: matches[0]?.code ?? null, misconceptionMatches: matches, explanationCode }; }
 
 function tokenize(source: string) {
-  const text = source.replace(/[\u00b2]/g, '^2').replace(/[\u00b3]/g, '^3').replace(/\s+/g, ''); const tokens: string[] = [];
+  const text = source.replace(/\u2212/g, '-').replace(/[\u00b2]/g, '^2').replace(/[\u00b3]/g, '^3').replace(/\s+/g, ''); const tokens: string[] = [];
   for (let index = 0; index < text.length;) { const token = /^(\d+(?:\.\d*)?|\.\d+|[A-Za-z]+|[()+*\-/^])/.exec(text.slice(index)); if (!token) throw new Error('invalid token'); tokens.push(token[1]); index += token[1].length; }
   return tokens;
 }
@@ -60,7 +60,19 @@ function poly(ast: Ast): Polynomial { if (ast.k === 'n') return new Map([['1', a
 function multiply(a: Polynomial, b: Polynomial) { const out = new Map() as Polynomial; for (const [ak, av] of a) for (const [bk, bv] of b) { const exponents = new Map<string, number>(); for (const part of `${ak === '1' ? '' : ak}*${bk === '1' ? '' : bk}`.split('*').filter(Boolean)) { const [name, power = '1'] = part.split('^'); exponents.set(name, (exponents.get(name) || 0) + Number(power)); } const term = key([...exponents.entries()].map(([name, power]) => power === 1 ? name : `${name}^${power}`)); const next = add(out.get(term) || zero(), mul(av, bv)); if (next.n === 0n) out.delete(term); else out.set(term, next); } return out; }
 function equalPoly(a: Polynomial, b: Polynomial) { return a.size === b.size && [...a].every(([term, value]) => b.has(term) && equalQ(value, b.get(term)!)); }
 function normalizedPolynomial(input: string) { const value = poly(parseExpression(input)); return [...value.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([term, coefficient]) => `${coefficient.n}/${coefficient.d}:${term}`).join('|'); }
-function factorisedStructure(input: string) { const cleaned = input.replace(/\s/g, ''); return /\)[*]?(?:\(|[A-Za-z\d])/.test(cleaned) && cleaned.includes('('); }
+function factorisedStructure(expression: Ast): boolean {
+  if (expression.k === 'p') return expression.e >= 2 && poly(expression.b).size >= 2;
+  if (expression.k !== 'b' || expression.o !== '*') return false;
+  const left = poly(expression.l);
+  const right = poly(expression.r);
+  const isUnit = (factor: Polynomial) => {
+    const constant = factor.get('1');
+    return factor.size === 1 && constant?.d === 1n && (constant.n === 1n || constant.n === -1n);
+  };
+  if (isUnit(left)) return factorisedStructure(expression.r);
+  if (isUnit(right)) return factorisedStructure(expression.l);
+  return left.size > 0 && right.size > 0;
+}
 function matchesFor(config: Config, answer: string, normalized: unknown): MisconceptionMatch[] {
   const rules = config.misconception_rules || [];
   const configured = rules.filter((rule) => rule.response && normalizeText(rule.response) === normalizeText(answer)).map((rule) => ({ code: rule.code, confidence: rule.confidence || 'likely', skillCode: config.skill_code || null, evidence: `Response matches the configured ${rule.code} pattern.` }));
@@ -76,6 +88,12 @@ function matchesFor(config: Config, answer: string, normalized: unknown): Miscon
 }
 function normalizeText(value: string) { return value.replace(/\s/g, '').replace(/[\u2212]/g, '-').toLowerCase(); }
 
+function hasUnsupportedWords(answer: string, expected: string[], variables: string[] = []) {
+  const symbols = new Set([...variables, ...(expected.join('').match(/[A-Za-z]/g) ?? [])]);
+  return (answer.match(/[A-Za-z]{3,}/g) ?? [])
+    .some((word) => [...word].some((symbol) => !symbols.has(symbol)));
+}
+
 export function evaluateLearningResponse(input: EvaluationInput): EvaluationResult {
   const config = (input.answerConfig && typeof input.answerConfig === 'object' ? input.answerConfig : {}) as Config; const available = Number.isFinite(input.marksAvailable) ? input.marksAvailable! : 1; const answer = rawAnswer(input.learnerResponse);
   if (!answer) return result('needs_review', null, available, null, 'INVALID_OR_EMPTY_RESPONSE');
@@ -84,7 +102,21 @@ export function evaluateLearningResponse(input: EvaluationInput): EvaluationResu
     if (type === 'multiple_choice') { const normalized = answer.trim().toUpperCase(); if (!/^[A-Z0-9_-]+$/.test(normalized) || !config.correct_option) return result('needs_review', null, available, normalized, 'INVALID_MULTIPLE_CHOICE_RESPONSE'); return result(normalized === config.correct_option.toUpperCase() ? 'correct' : 'incorrect', normalized === config.correct_option.toUpperCase() ? available : 0, available, normalized, normalized === config.correct_option.toUpperCase() ? 'MULTIPLE_CHOICE_MATCH' : 'MULTIPLE_CHOICE_MISMATCH'); }
     if (type === 'coordinate') { const match = /^\s*\(?\s*([^,;()]+)\s*[,;]\s*([^,;()]+)\s*\)?\s*$/.exec(answer); if (!match || !accepted.length) return result('needs_review', null, available, null, 'INVALID_COORDINATE_RESPONSE'); const coordinate = [canonicalNumber(match[1]), canonicalNumber(match[2])]; const expected = accepted.some((candidate) => { const item = /^\s*\(?\s*([^,;()]+)\s*[,;]\s*([^,;()]+)\s*\)?\s*$/.exec(candidate); return item && equalQ(coordinate[0], canonicalNumber(item[1])) && equalQ(coordinate[1], canonicalNumber(item[2])); }); return result(expected ? 'correct' : 'incorrect', expected ? available : 0, available, coordinate.map((part) => `${part.n}/${part.d}`), expected ? 'COORDINATE_MATCH' : 'COORDINATE_MISMATCH'); }
     if (type === 'numeric' || type === 'fraction' || type === 'linear_equation_solution') { let text = answer; if (type === 'linear_equation_solution') { const equation = /^\s*([A-Za-z]+)\s*=\s*(.+)$/.exec(answer); if (equation) { const variable = config.variables?.[0] || 'x'; if (equation[1] !== variable) return result('incorrect', 0, available, null, 'WRONG_SOLUTION_VARIABLE'); text = equation[2]; } } const normalized = canonicalNumber(text); const expected = accepted.map(canonicalNumber); const tolerance = config.tolerance; const correct = expected.some((item) => tolerance === undefined ? equalQ(normalized, item) : Math.abs(Number(normalized.n) / Number(normalized.d) - Number(item.n) / Number(item.d)) <= tolerance); const matches = correct ? [] : matchesFor(config, answer, normalized); return result(correct ? 'correct' : 'incorrect', correct ? available : 0, available, `${normalized.n}/${normalized.d}`, correct ? 'NUMERIC_MATCH' : 'NUMERIC_MISMATCH', matches); }
-    if (type === 'algebraic_expression' || type === 'factorised_expression') { if (!accepted.length) return result('needs_review', null, available, null, 'MISSING_ANSWER_CONFIGURATION'); const normalized = normalizedPolynomial(answer); const equivalent = accepted.some((candidate) => equalPoly(poly(parseExpression(answer)), poly(parseExpression(candidate)))); const formOk = config.required_form !== 'factorised' || factorisedStructure(answer); const correct = equivalent && formOk; const matches = correct ? [] : matchesFor(config, answer, normalized); return result(correct ? 'correct' : 'incorrect', correct ? available : 0, available, normalized, !equivalent ? 'ALGEBRAIC_MISMATCH' : formOk ? 'ALGEBRAIC_MATCH' : 'REQUIRED_FORM_NOT_MET', matches); }
+    if (type === 'algebraic_expression' || type === 'factorised_expression') {
+      if (!accepted.length) return result('needs_review', null, available, null, 'MISSING_ANSWER_CONFIGURATION');
+      if (hasUnsupportedWords(answer, accepted, config.variables)) {
+        return result('needs_review', null, available, null, 'UNSUPPORTED_ALGEBRAIC_RESPONSE');
+      }
+      const expression = parseExpression(answer);
+      const polynomial = poly(expression);
+      const normalized = normalizedPolynomial(answer);
+      const equivalent = accepted.some((candidate) => equalPoly(polynomial, poly(parseExpression(candidate))));
+      const formOk = config.required_form !== 'factorised' || factorisedStructure(expression);
+      const correct = equivalent && formOk;
+      const matches = correct ? [] : matchesFor(config, answer, normalized);
+      return result(correct ? 'correct' : 'incorrect', correct ? available : 0, available, normalized,
+        !equivalent ? 'ALGEBRAIC_MISMATCH' : formOk ? 'ALGEBRAIC_MATCH' : 'REQUIRED_FORM_NOT_MET', matches);
+    }
   } catch { return result('needs_review', null, available, null, 'MALFORMED_MATHEMATICAL_RESPONSE'); }
   return result('needs_review', null, available, answer, 'UNSUPPORTED_QUESTION_TYPE');
 }

@@ -121,16 +121,23 @@ jobs:
             exit 1
           }
 
-          for attempt in $(seq 1 60); do
-            deployment_phase="$(doctl apps get-deployment "$DIGITALOCEAN_APP_ID" "$deployment_id" --format Phase --no-header)"
+          for attempt in $(seq 1 90); do
+            deployment="$(doctl apps get-deployment "$DIGITALOCEAN_APP_ID" "$deployment_id" --output json)"
+            deployment_phase="$(jq -r --arg id "$deployment_id" '.[] | select(.id == $id) | .phase // empty' <<< "$deployment")"
             case "$deployment_phase" in
               ACTIVE) break ;;
               ERROR|CANCELED|SUPERSEDED)
                 echo "DigitalOcean deployment entered $deployment_phase." >&2
-                doctl apps get-deployment "$DIGITALOCEAN_APP_ID" "$deployment_id" --output json >&2 || true
                 exit 1
                 ;;
             esac
+            # The app can report its active deployment before the deployment
+            # detail supplies a phase. Match the exact ID from this release.
+            active_id="$(doctl apps get "$DIGITALOCEAN_APP_ID" --output json | jq -r '.[0].active_deployment.id // empty')"
+            if [ "$active_id" = "$deployment_id" ]; then
+              deployment_phase=ACTIVE
+              break
+            fi
             sleep 5
           done
           test "$deployment_phase" = ACTIVE || {
@@ -138,8 +145,7 @@ jobs:
             exit 1
           }
 
-          deployed_sha="$(doctl apps get-deployment "$DIGITALOCEAN_APP_ID" "$deployment_id" --output json \
-            | jq -r '.[] | .static_sites[]? | select(.name == "website") | .source_commit_hash // empty')"
+          deployed_sha="$(jq -r --arg id "$deployment_id" '.[] | select(.id == $id) | .static_sites[]? | select(.name == "website") | .source_commit_hash // empty' <<< "$deployment")"
           test -n "$deployed_sha" || {
             echo 'DigitalOcean did not report the website source commit.' >&2
             exit 1
