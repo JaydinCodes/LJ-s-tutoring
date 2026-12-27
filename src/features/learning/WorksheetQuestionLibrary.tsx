@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { EmptyState, ErrorState } from '../../components/dashboard/DashboardDesignSystem';
+import { EmptyState } from '../../components/dashboard/DashboardDesignSystem';
 import { useStudentScope } from '../students/studentQueries';
 import { loadWorksheetQuestionPage } from './independentPracticeRepository';
 import { MathText } from './LearnerMath';
+import { PracticeLoadError } from './PracticeLoadError';
 
 const pageSize = 24;
 
@@ -11,9 +12,10 @@ export function WorksheetQuestionLibrary({ initialTopic }: { initialTopic: strin
   const studentScope = useStudentScope();
   const [topic, setTopic] = useState(initialTopic);
   const [page, setPage] = useState(1);
-  const { data, isPending, isError, refetch } = useQuery({
+  const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ['grade9-worksheet-questions', studentScope, topic, page],
     queryFn: () => loadWorksheetQuestionPage(topic, page),
+    retry: false,
   });
   const changeTopic = (value: string) => { setTopic(value); setPage(1); };
 
@@ -21,8 +23,8 @@ export function WorksheetQuestionLibrary({ initialTopic }: { initialTopic: strin
     <h2 id="worksheet-questions-heading">Worksheet questions</h2>
     <p className="learning-muted">Choose a topic and work through the questions in your notebook.</p>
     {isPending && <p role="status">Loading worksheet questions…</p>}
-    {isError && <ErrorState title="Worksheet questions could not be loaded"
-      description="Check your connection and try again." onRetry={() => { void refetch(); }} />}
+    {isError && <PracticeLoadError title="Worksheet questions could not be loaded"
+      error={error} onRetry={() => { void refetch(); }} />}
     {data && <>
       <label className="grid max-w-lg gap-1 text-sm font-medium">Topic
         <select className="min-h-11 min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-white/20 dark:bg-slate-900"

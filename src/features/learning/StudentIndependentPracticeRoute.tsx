@@ -9,6 +9,7 @@ import { MathText } from './LearnerMath';
 import { QuestionResponseInput } from './QuestionResponseInput';
 import { independentPracticeLink } from './independentPracticeLinks';
 import { WorksheetQuestionLibrary } from './WorksheetQuestionLibrary';
+import { PracticeLoadError } from './PracticeLoadError';
 import {
   advanceIndependentPractice, checkIndependentPracticeAnswer, loadIndependentPractice, loadIndependentPracticeCatalogue, openIndependentPracticeHint,
   startIndependentPractice, type PracticeCognition, type PracticeSession,
@@ -27,7 +28,7 @@ function PracticeSetup({ topicCode, skillCode, requestedTerm, onStart }: {
   topicCode: string; skillCode: string; requestedTerm: number; onStart: (id: string) => void;
 }) {
   const studentScope = useStudentScope();
-  const catalogue = useQuery({ queryKey: ['independent-practice-catalogue', studentScope], queryFn: loadIndependentPracticeCatalogue });
+  const catalogue = useQuery({ queryKey: ['independent-practice-catalogue', studentScope], queryFn: loadIndependentPracticeCatalogue, retry: false });
   const [chosenTerm, setChosenTerm] = useState<number>();
   const [chosenTopic, setChosenTopic] = useState(topicCode);
   const [chosenSkill, setChosenSkill] = useState(skillCode);
@@ -48,8 +49,8 @@ function PracticeSetup({ topicCode, skillCode, requestedTerm, onStart }: {
   const changeSettings = () => { requestId.current = null; start.reset(); };
 
   if (catalogue.isPending) return <p role="status">Loading practice topics…</p>;
-  if (catalogue.isError) return <ErrorState title="Practice topics could not be loaded"
-    description="Check your connection and try again." onRetry={() => { void catalogue.refetch(); }} />;
+  if (catalogue.isError) return <PracticeLoadError title="Practice topics could not be loaded"
+    error={catalogue.error} onRetry={() => { void catalogue.refetch(); }} />;
   if (!topic) return <EmptyState title="Practice topics are unavailable"
     description="Reviewed topics will appear here when they are ready." />;
 
@@ -212,7 +213,7 @@ function PracticeRunner({ session }: { session: string }) {
 
   if (state.isPending) return <p role="status">Opening your practice session…</p>;
   if (state.isError) return <ErrorState title="Practice session could not be opened"
-    description="Check your connection or start a new practice session."
+    description="This session may be unavailable. Retry or open Independent practice to start a new session."
     onRetry={() => { void state.refetch(); }} />;
   const current = state.data;
   const topic = learningPath + '/topic/' + encodeURIComponent(current.topicCode);
