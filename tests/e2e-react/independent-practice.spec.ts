@@ -112,3 +112,25 @@ test('learner browses worksheet prompts by topic and page', async ({ page }) => 
   await expect(worksheet.getByRole('textbox', { name: 'Your answer' })).toHaveCount(0);
   await expect(worksheet.getByText('Worked explanation')).toHaveCount(0);
 });
+
+test('Grade 9 practice explains eligibility and service errors', async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem('project-odysseus:e2e-auth',
+    JSON.stringify({ role: 'student', email: 'student.e2e@projectodysseus.test' })));
+  let worksheetAttempts = 0;
+  await page.route('**/rest/v1/rpc/get_my_independent_practice_catalogue', (route) =>
+    route.fulfill({ status: 403, json: { code: '42501', message: 'not_authorized' } }));
+  await page.route('**/rest/v1/rpc/get_my_grade9_worksheet_questions', (route) => {
+    worksheetAttempts += 1;
+    return route.fulfill(worksheetAttempts === 1
+      ? { status: 503, json: { code: 'PGRST002', message: 'Service unavailable' } }
+      : { json: { total: 1, topics: [], questions: [{ id: 'q', prompt: 'Find the value of 3 + 8.', topic: null }] } });
+  });
+
+  await page.goto('/dashboard/student/learning/practice', { waitUntil: 'commit' });
+  await expect(page.getByRole('heading', { name: 'Grade 9 practice is unavailable for this account' })).toBeVisible({ timeout: 40_000 });
+  await expect(page.getByRole('button', { name: 'Retry' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Worksheet questions' }).click();
+  await expect(page.getByText('The practice service could not load this page. Try again in a moment.')).toBeVisible();
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await expect(page.getByText('Find the value of 3 + 8.')).toBeVisible();
+});

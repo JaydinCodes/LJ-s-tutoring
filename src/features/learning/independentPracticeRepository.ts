@@ -4,6 +4,14 @@ import type { LearnerHint, LearnerQuestion } from './studentLearningRepository';
 
 export type PracticeCognition = Database['public']['Enums']['caps_cognitive_level'];
 
+export function getPracticeLoadFailure(error: unknown) {
+  if (error && typeof error === 'object' && 'code' in error) {
+    if (error.code === 'PGRST301' || error.code === 'PGRST303') return 'session';
+    if (error.code === '42501' && 'message' in error && error.message === 'not_authorized') return 'eligibility';
+  }
+  return 'unavailable';
+}
+
 interface PracticeTopic {
   topicCode: string;
   topicName: string;
