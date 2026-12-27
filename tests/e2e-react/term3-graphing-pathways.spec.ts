@@ -191,3 +191,29 @@ test('Packet 06B shows a keyboard-operable Pythagoras proof, concept-check feedb
   await expect(row.getByRole('cell', { name: '108', exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('chart-data-desktop.png'), fullPage: true });
 });
+
+
+test('construction and data investigation present practical tasks before solutions', async ({ page }, testInfo) => {
+  test.skip(process.env.VITE_WHOLE_NUMBERS_PATHWAY !== 'true', 'Requires pathway flag');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockTerm3Topic(page, 'GEOMETRY-OF-2D-SHAPES', 'Geometry of 2D shapes', [
+    ['G9-GEOM-TRIANGLE-EXTERIOR', 'Triangles', 'ACT.TRIANGLES'],
+  ]);
+  await page.goto('/dashboard/student/learning/topic/GEOMETRY-OF-2D-SHAPES?lesson=G9-GEOM-TRIANGLE-EXTERIOR&section=T3-2D-05&step=apply', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: 'Build two triangles from the same three lengths' })).toBeVisible();
+  await expect(page.getByText('SSS fixes their shape and size.', { exact: false })).toBeHidden();
+  await page.getByText('Compare your reasoning', { exact: true }).press('Enter');
+  await expect(page.getByText('SSS fixes their shape and size.', { exact: false })).toBeVisible();
+  await assertWcagAndMobileClean(page, 'Triangle construction');
+  await page.screenshot({ path: testInfo.outputPath('triangle-construction-phone.png'), fullPage: true });
+
+  await mockTerm3Topic(page, 'DATA-HANDLING', 'Data handling', [
+    ['G9-DATA-DISPERSION-OUTLIERS', 'Data and outliers', 'ACT.DATA'],
+  ]);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/dashboard/student/learning/topic/DATA-HANDLING?lesson=G9-DATA-DISPERSION-OUTLIERS&section=T3-DH-04&step=apply', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: 'Plan, graph and report a small study' })).toBeVisible();
+  await page.getByText('Compare your reasoning', { exact: true }).click();
+  await expect(page.getByText('The path-side sample limits', { exact: false })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('data-study-desktop.png'), fullPage: true });
+});

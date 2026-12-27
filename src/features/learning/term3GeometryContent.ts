@@ -356,6 +356,19 @@ export const SHAPES_2D_SECTIONS: readonly FormulaPathwaySection<Shapes2DVisualKi
         solution: "SAS. The two sides and the angle between them match, so the triangles are congruent."
       }
     },
+    practicalActivity: {
+      title: "Build two triangles from the same three lengths",
+      scenario: "Use a ruler, compass and paper. You can also describe the two possible arc crossings and how they compare.",
+      tasks: [
+        "Draw AB, 7 cm long. Draw arcs 5 cm from A and 6 cm from B. Mark their crossing C above AB and join AC and BC.",
+        "Find the arc crossing below AB and make the second triangle. Label corresponding sides before comparing them.",
+        "Predict what happens if the two compass openings are 3 cm and 4 cm instead. Explain why."
+      ],
+      reasoning: [
+        "The two triangles have matching lengths 7, 5 and 6 cm. SSS fixes their shape and size. One is the reflection of the other across AB.",
+        "The 3 cm and 4 cm arcs touch at one point on AB because their radii add to 7 cm. The three points lie on one line and have no triangular area."
+      ]
+    },
     formulaCard: {
       title: 'Four congruence conditions (≡)',
       primaryFormula: '\\triangle ABC \\equiv \\triangle DEF \\quad (\\text{SSS, SAS, AAS/ASA, or RHS})',
@@ -513,6 +526,20 @@ export const SHAPES_2D_SECTIONS: readonly FormulaPathwaySection<Shapes2DVisualKi
         prompt: "Similar triangles have corresponding sides 4 cm and 10 cm. A second side of the smaller triangle is 6 cm. Find its corresponding side and state a reason.",
         solution: "15 cm. The common scale factor is \\(10/4=2.5\\), so the matching side is \\(6(2.5)\\)."
       }
+    },
+    practicalActivity: {
+      title: "Check whether a ramp fits",
+      scenario: "A stage platform is 1.2 m high. A straight ramp starts on level ground 3.5 m horizontally from the platform. You have a board 3.6 m long.",
+      tasks: [
+        "Sketch a right triangle. Label the perpendicular lengths and identify which side the board must cover.",
+        "Work out how long a board must be to span the two points. Decide whether 3.6 m is enough.",
+        "Explain why adding the two perpendicular distances does not give the board length."
+      ],
+      reasoning: [
+        "The height and horizontal run are the legs. The board is the hypotenuse because it is opposite the right angle.",
+        "The squared length is 1.44 + 12.25 = 13.69 square metres. Its positive square root is 3.7 m, so the available board is 0.1 m too short.",
+        "Adding 1.2 m and 3.5 m measures a two-segment path. The board follows the straight diagonal."
+      ]
     },
     formulaCard: {
       title: 'Geometry rider toolkit',

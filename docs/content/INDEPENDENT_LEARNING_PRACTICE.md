@@ -39,3 +39,11 @@ npm run test:e2e -- independent-practice.spec.ts --workers=1
 ```
 
 The data checks count both questions for every active mapped skill and check that each question has a valid answer configuration, a hint and a worked solution. The frontend verification compiles all 102 prompts, hints and solutions with Temml and exercises their configured answers through the production evaluator.
+
+## Grade 9 follow-through batch
+
+The content-only migration adds 31 original practice drafts across 21 existing skills. Each version has two ordered hints and a worked solution. The migration is repeatable and keeps existing versions, assessment links and historical attempts. Search for **Q.G9.FOLLOWUP.** in **Admin → Learning content** after the migration is applied through the established release process. Submit and approve the drafts through the existing content-review workflow. In a clean environment the earlier **Q.G9.PRACTICE.** starter items can also be drafts, including the two older negative-exponent questions. Review those separately if they are still drafts.
+
+The database regression test exercises draft import, authenticated review, the eligible pool, a Grade 9 learner requesting the newly approved complex negative-exponent item, and the hint RPC. The synthetic approvals and sessions are rolled back. The frontend evaluator test checks the notation, answer form and wrong answers for the new questions. The lesson activities and worked examples can be reviewed through the existing pathway preview independently of bank release.
+
+For a rollback after publication, retire the affected question versions through the existing reviewer workflow. Existing attempts stay linked to the versions they used.

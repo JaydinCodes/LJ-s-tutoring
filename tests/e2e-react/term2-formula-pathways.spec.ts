@@ -295,3 +295,24 @@ test('Packet 06A negative exponents explains the formula and respects pathway av
   await expect(page.getByText('Reviewed explanation for Zero and negative exponents.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Read the pattern backwards' })).toHaveCount(0);
 });
+
+
+test('advanced fraction equation rejects the excluded root after a faded step', async ({ page }, testInfo) => {
+  test.skip(process.env.VITE_WHOLE_NUMBERS_PATHWAY !== 'true', 'Requires pathway flag');
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await mockFormulaTopic(page, 'ALGEBRAIC-EQUATIONS', 'Algebraic equations', [
+    ['G9.EQN.FRACTIONS', 'Equations with fractions', 'ACT.EQ.3'],
+  ]);
+  const route = '/dashboard/student/learning/topic/ALGEBRAIC-EQUATIONS?lesson=G9.EQN.FRACTIONS&section=T2-EQ-03&step=guided';
+  await page.goto(route, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /Example 4/ }).press('Enter');
+  await expect(page).toHaveURL(/example=3/);
+  await expect(page.getByRole('heading', { name: 'Start with the original denominator' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Reject the excluded candidate' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Compare the next step' }).press('Enter');
+  await page.getByRole('button', { name: 'Show next step' }).press('Enter');
+  await expect(page.getByText('gives zero divided by zero', { exact: false })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('advanced-example-tablet.png'), fullPage: true });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('button', { name: /Example 4/ })).toHaveAttribute('aria-pressed', 'true');
+});

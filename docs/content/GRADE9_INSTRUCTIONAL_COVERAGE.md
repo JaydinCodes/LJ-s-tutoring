@@ -176,14 +176,25 @@ The audit reviewed each section’s curriculum placement, prerequisite explanati
 | t4-scale-factor | T4-TR-05 | Strengthened · Enlargement grid and centre rays |
 | t4-scale-effects | T4-TR-06 | Strengthened · Grid squares and perimeter versus area |
 
-## Priorities and limits
+## Follow-through
 
-1. **Independent coverage.** Check the authorised bank catalogue in the release environment for each runtime skill. The local negative-exponents starter items observed in 06A are drafts. Shared skills such as those for 2D geometry and data handling do not guarantee bank items for every subtopic.
+| Gap from the Packet 06B review | What learners or reviewers can use | Evidence boundary |
+| --- | --- | --- |
+| Independent practice depth | 31 original questions across 21 mapped skills, with two hints and a worked solution each. The batch adds three zero and negative exponent questions, including a complex item, plus variants for number, algebra, graphs, geometry, statistics, probability, net counting, measurement and transformations. | The content-only migration imports drafts in the Q.G9.FOLLOWUP. namespace. A rollback-only test exercised the real reviewer workflow and found all 31 eligible after test approval. Live learner availability depends on the protected review workflow. |
+| Advanced worksheet variants | Five extra Guided examples with an unfinished step to complete. They cover two-by-three expansion, grouping with a negative factor, a non-monic quadratic, a quadratic numerator with an excluded root, and an exponential equation with different-looking bases. | Existing example links retain their positions. The relevant skills keep their existing marking and evidence contracts. |
+| Practical activities | Six Apply activities cover a perpendicular-bisector construction, a labelled journey graph, triangle construction, a Pythagoras ramp calculation, a complete data investigation, and a paper cube net with a way to use the existing folding model. Each activity has instructions and a comparison the learner can reveal. | Learners self-check constructions, graphs, notebook reasoning and folds. Opening a comparison does not record that the work was performed. |
+| Topic-level evidence | The new graph, data and Pythagoras tasks make it possible to check understanding within their existing lessons. The draft bank adds items aligned to identifiable existing skills such as gradient and data dispersion. | There is no separate Grade 9 runtime skill for Pythagoras in the checked mappings. A standalone Pythagoras, global graph, or data collection-to-report mastery record needs approved curriculum and question mappings. |
 
-2. **Additional worksheet variants.** The grouping example, multiplying a binomial by a trinomial, and clearing one variable denominator have teaching examples. Multi-stage and non-monic variants still warrant more guided examples and reviewed practice. Some construction, chart drawing and physical net-folding outcomes still need pencil-and-paper, practical or tutor-led work.
+### What separate evidence would measure
 
-3. **Separate evidence.** Global graph reading, the collection-to-report sequence and Pythagoras have instructional material within existing lessons. Standalone progress evidence would require a separately reviewed curriculum and question mapping. Self-checks and Apply tasks are formative.
+| Concept | Evidence in the follow-through | Evidence needed for a separate result |
+| --- | --- | --- |
+| Pythagoras | The ramp task and the right-triangle lesson extension check selection of the hypotenuse and a length calculation. | Check use of the right-angle condition, both unknown-length cases and a diagram where the learner must identify the triangle. Keep this evidence separate from the existing exterior-angle skill. |
+| Global graph interpretation | The journey task checks axis labels, maximum, flat interval and the limits of inference. The bank can record gradient under its existing skill. | Require interpretation of graph shape and domain, including discrete data and intervals where the slope changes. A correct gradient alone cannot support the wider result. |
+| Data collection to reporting | The study asks for a sampling plan, grouped bars, median and range, and a limited conclusion. The bank can record data dispersion under its existing skill. | Review the collection method, justified display and written conclusion against a rubric. Accurate arithmetic alone cannot show that the sample and reporting choices were sound. |
 
-4. **Review and access.** The feature continues behind the existing pathway flag and lesson availability check. Wider learner-facing rollout needs the existing content and release process. Browser checks sample interactions and screen widths. They do not establish accessibility certification or classroom effectiveness.
+## Release and preview
+
+The existing pathway flag and published-parent checks apply to these additions. The bank release steps and the scope of the database test are recorded in the [independent practice runbook](INDEPENDENT_LEARNING_PRACTICE.md). A read-only check found three eligible items in the local pool and none in the separate practice-release fixture before the test transaction. Neither fixture had any eligible negative-exponent items at that point. Those counts describe the local fixtures.
 
 For the teaching criteria and local preview instructions, see the [instructional delivery standard](LEARNING_DELIVERY_STANDARDS.md).

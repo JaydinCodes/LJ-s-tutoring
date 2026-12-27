@@ -433,6 +433,31 @@ export const ALG_EXPR_SECTIONS: readonly AlgExprSection[] = [
         solution: "\\(x^2+3x-10\\). The products \\(5x\\) and \\(-2x\\) combine."
       }
     },
+    extensionExamples: [
+      {
+        levelTag: "Level 3",
+        prompt: "Expand \\((2x-1)(x^2+3x-4)\\).",
+        completionPrompt: "Finish the row for −1. Predict which terms will combine before revealing the next line.",
+        steps: [
+          {
+            title: "Make one row per term in the first bracket",
+            note: "The second bracket has three terms, so each row needs three products.",
+            math: "(2x-1)(x^2+3x-4)=2x(x^2+3x-4)-1(x^2+3x-4)"
+          },
+          {
+            title: "Count all six products",
+            note: "A negative times a negative gives a positive final product.",
+            math: "2x^3+6x^2-8x-x^2-3x+4"
+          },
+          {
+            title: "Collect like powers",
+            note: "Only matching powers can combine. Check at x=1, when both forms give zero.",
+            math: "2x^3+5x^2-11x+4"
+          }
+        ],
+        answer: "\\(2x^3+5x^2-11x+4\\)"
+      }
+    ],
     formulaCard: {
       title: 'Binomial product (FOIL / Area box)',
       primaryFormula: '(x + a)(x + b) = x^2 + (a + b)x + ab',
@@ -592,6 +617,31 @@ export const ALG_EXPR_SECTIONS: readonly AlgExprSection[] = [
         solution: "\\(4x^2(2x-3)\\). Distributing \\(4x^2\\) gives the original terms."
       }
     },
+    extensionExamples: [
+      {
+        levelTag: "Level 3",
+        prompt: "Factorise \\(3x^2+12x-2x-8\\) by grouping.",
+        completionPrompt: "Factor the second group so its bracket matches the first. Which sign must go outside?",
+        steps: [
+          {
+            title: "Group terms with a common factor",
+            note: "The first pair shares 3x. Keep the negative signs together in the second group.",
+            math: "3x(x+4)+(-2x-8)"
+          },
+          {
+            title: "Make the brackets match",
+            note: "Taking out −2 leaves two positive terms inside, giving the same bracket as before.",
+            math: "3x(x+4)-2(x+4)"
+          },
+          {
+            title: "Take the shared bracket out",
+            note: "Distribution in reverse works on a bracket just as it does on a single letter.",
+            math: "(3x-2)(x+4)"
+          }
+        ],
+        answer: "I can expand \\((3x-2)(x+4)\\) to recover all four original terms."
+      }
+    ],
     formulaCard: {
       title: 'Step 1 of all factorising: HCF',
       primaryFormula: 'ab + ac = a(b + c)',
@@ -800,6 +850,31 @@ export const ALG_EXPR_SECTIONS: readonly AlgExprSection[] = [
         solution: "\\((x+5)(x-4)\\). The product is −20 so the signs differ, and the positive one is larger to make the sum 1."
       }
     },
+    extensionExamples: [
+      {
+        levelTag: "Level 3",
+        prompt: "Factorise \\(6x^2+x-12\\) as an extension.",
+        completionPrompt: "Use 9 and −8 to split the middle term. Try grouping before you reveal the next step.",
+        steps: [
+          {
+            title: "Plan a split that will group",
+            note: "Multiply the leading coefficient by the constant to find the required product. The two pieces must still add to the original middle coefficient.",
+            math: "6(-12)=-72,\\quad 9+(-8)=1"
+          },
+          {
+            title: "Split the middle term, then factor groups",
+            note: "The first group has a common factor of 3x. Use −4 in the second group so the brackets match.",
+            math: "6x^2+9x-8x-12=3x(2x+3)-4(2x+3)"
+          },
+          {
+            title: "Factor the shared bracket",
+            note: "Expand to check the leading term, both middle products and the negative constant.",
+            math: "(3x-4)(2x+3)"
+          }
+        ],
+        answer: "\\((3x-4)(2x+3)\\)"
+      }
+    ],
     formulaCard: {
       title: 'Sum-product factorisation',
       primaryFormula: 'x^2 + (p + q)x + pq = (x + p)(x + q)',

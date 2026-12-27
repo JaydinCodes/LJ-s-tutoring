@@ -5,7 +5,7 @@ import { AssessmentCheckpoint, firstAssessmentRoute } from './LearningMap';
 import { independentPracticeLink } from './independentPracticeLinks';
 import { MathEquation, MathText } from './LearnerMath';
 import { ConceptTeachingNotes, LessonDiscover, LessonTransfer, UnscoredCheck } from './LessonInstructionBlocks';
-import type { ConceptTeaching, LessonInstruction } from './lessonInstruction';
+import type { ConceptTeaching, LessonInstruction, TransferActivity } from './lessonInstruction';
 import { PATHWAY_VISUAL_SLOTS } from './pathwayVisualSlots';
 import type { LearningJourney, LearningJourneyTopic, TopicLearningMap } from './studentLearningRepository';
 import formulaStyles from './integers-pathway.css?inline';
@@ -60,6 +60,8 @@ export type FormulaPathwaySection<TVisual extends string = string> = {
   application: FormulaPracticeItem;
   instruction?: LessonInstruction;
   teaching?: ConceptTeaching;
+  extensionExamples?: readonly FormulaWorkedExample[];
+  practicalActivity?: TransferActivity;
 };
 
 const stages = [
@@ -347,8 +349,9 @@ export function FormulaPathwayLesson<TVisual extends string>({
     ? formulaPathwayRoute(topicRoute, { id: next.id, skillCode: nextSkillCode }, 'discover', nextSkillCode === skillCode ? context : undefined)
     : topicRoute;
 
+  const examples = [...section.examples, ...(section.extensionExamples ?? [])];
   const requestedExample = Number(search.get('example'));
-  const exampleIndex = Number.isInteger(requestedExample) && requestedExample >= 0 && requestedExample < section.examples.length ? requestedExample : 0;
+  const exampleIndex = Number.isInteger(requestedExample) && requestedExample >= 0 && requestedExample < examples.length ? requestedExample : 0;
   const setExampleIndex = (value: number) => {
     const params = new URLSearchParams(search);
     params.set('example', String(value));
@@ -423,14 +426,14 @@ export function FormulaPathwayLesson<TVisual extends string>({
               </details>
             ) : <FormulaCardView card={section.formulaCard} />}
             <div className="int-toggle-row" role="group" aria-label="Choose a worked example">
-              {section.examples.map((ex, i) => (
-                <button key={ex.levelTag} type="button" aria-pressed={exampleIndex === i} onClick={() => setExampleIndex(i)}>
+              {examples.map((ex, i) => (
+                <button key={ex.prompt} type="button" aria-pressed={exampleIndex === i} onClick={() => setExampleIndex(i)}>
                   Example {i + 1} · {ex.levelTag}
                 </button>
               ))}
             </div>
-            <FormulaExampleCard key={`${section.id}-${exampleIndex}`} example={section.examples[exampleIndex]} index={exampleIndex} />
-            {exampleIndex < section.examples.length - 1 ? (
+            <FormulaExampleCard key={`${section.id}-${exampleIndex}`} example={examples[exampleIndex]} index={exampleIndex} />
+            {exampleIndex < examples.length - 1 ? (
               <button className="learning-primary int-primary" type="button" onClick={() => setExampleIndex(exampleIndex + 1)}>
                 Next example <ArrowRight size={16} aria-hidden="true" />
               </button>
@@ -482,6 +485,7 @@ export function FormulaPathwayLesson<TVisual extends string>({
 
         {stage.value === 'apply' ? (
           <>
+            {section.practicalActivity && <LessonTransfer activity={section.practicalActivity} />}
             {instruction ? (
               <>
                 <LessonTransfer activity={instruction.apply} summary={instruction.summary} />

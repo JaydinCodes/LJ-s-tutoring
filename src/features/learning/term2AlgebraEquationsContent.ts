@@ -177,7 +177,7 @@ export const ALG_EQN_SECTIONS: readonly AlgEqnSection[] = [
     group: 'Brackets & fractions',
     skillCode: 'G9.EQN.FRACTIONS',
     title: 'Clearing fractions with the LCD',
-    goal: 'Multiply every term on both sides by the LCD to turn a fractional equation into a linear one.',
+    goal: 'Clear denominators on both sides, then solve and check the original restrictions.',
     hook: 'How can one multiplication step eliminate every denominator in \\(\\dfrac{x}{3} + \\dfrac{x - 1}{2} = 4\\)?',
     visualPrompt: 'Step through multiplying every term by the LCD 6.',
     visual: 'fractionLcd',
@@ -192,6 +192,31 @@ export const ALG_EQN_SECTIONS: readonly AlgEqnSection[] = [
         solution: "\\(2x+4=x+3\\), so \\(x=-1\\). Both original sides equal \\(1/2\\)."
       }
     },
+    extensionExamples: [
+      {
+        levelTag: "Level 3",
+        prompt: "Solve \\(\\frac{x^2+x-12}{x-3}=0\\).",
+        completionPrompt: "Factor the numerator and compare its possible roots with the excluded value.",
+        steps: [
+          {
+            title: "Start with the original denominator",
+            note: "A zero denominator cannot be used. Record the restriction before any cancellation.",
+            math: "x\\ne3"
+          },
+          {
+            title: "Find candidates from the numerator",
+            note: "A fraction is zero only if its numerator is zero while the denominator is non-zero.",
+            math: "x^2+x-12=(x-3)(x+4)=0"
+          },
+          {
+            title: "Reject the excluded candidate",
+            note: "The candidate x=3 gives zero divided by zero. The candidate x=−4 gives a zero numerator over −7.",
+            math: "x=-4"
+          }
+        ],
+        answer: "Only \\(x=-4\\) solves the original equation."
+      }
+    ],
     formulaCard: {
       title: 'LCD clearing method',
       primaryFormula: '\\text{Multiply EVERY term (including whole numbers!) by the LCD}',
@@ -429,6 +454,31 @@ export const ALG_EQN_SECTIONS: readonly AlgEqnSection[] = [
         solution: "Divide by 3 first to obtain \\(2^x=32=2^5\\). Then \\(x=5\\)."
       }
     },
+    extensionExamples: [
+      {
+        levelTag: "Level 3",
+        prompt: "Solve \\(4^{x+1}=8^{x-1}\\).",
+        completionPrompt: "Write 8 as a power of 2. Remember that the outer exponent applies to the whole inner power.",
+        steps: [
+          {
+            title: "Rewrite the left using base 2",
+            note: "Four is 2 squared. A power raised to another power multiplies the exponents.",
+            math: "4^{x+1}=2^{2(x+1)}"
+          },
+          {
+            title: "Match the right-hand base",
+            note: "Eight is 2 cubed, so the right exponent is three times the entire bracket.",
+            math: "8^{x-1}=2^{3(x-1)}"
+          },
+          {
+            title: "Equate the exponents and check",
+            note: "Powers of 2 with different exponents give different values. Substituting x=5 gives 4096 on each side.",
+            math: "2x+2=3x-3\\quad\\Longrightarrow\\quad x=5"
+          }
+        ],
+        answer: "\\(x=5\\)"
+      }
+    ],
     formulaCard: {
       title: 'Matching-base rule',
       primaryFormula: 'a^x = a^k \\implies x = k \\qquad (a > 0,\\; a \\neq 1)',

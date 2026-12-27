@@ -191,6 +191,20 @@ export const SOLIDS_3D_SECTIONS: readonly Solids3DSection[] = [
         solution: "\\((2(3)+3(4))/2=9\\). Each edge was counted from both adjacent faces."
       }
     },
+    practicalActivity: {
+      title: "Fold and test a cube net",
+      scenario: "Use squared paper, a pencil and, if available, scissors and tape. Without materials, use the lesson’s folding model and track which labelled faces can meet.",
+      tasks: [
+        "Draw four equal squares in a row labelled A, B, C and D. Add E directly above B and F directly below B. Keep each square attached along its full edge.",
+        "Predict the face opposite B. Cut around the outside, crease shared edges and fold around B. Track the three pairs of opposite faces.",
+        "Sketch a second arrangement of six squares in a 2 by 3 rectangle. Predict where faces will overlap if you try to fold it into a cube."
+      ],
+      reasoning: [
+        "A and C become opposite walls. E and F become another pair of opposite walls. D closes the cube opposite B.",
+        "Each face has four edges. Counting 24 face edges counts each cube edge twice, so the cube has 12 edges.",
+        "At the middle crossings of the 2 by 3 grid, four square corners meet. That cannot fold to a cube corner, which uses three squares."
+      ]
+    },
     formulaCard: {
       title: 'Reading a 3D net',
       primaryFormula: 'E = \\frac{\\sum \\text{sides of all faces}}{2}',

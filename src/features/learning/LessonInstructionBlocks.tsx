@@ -85,7 +85,7 @@ export function UnscoredCheck({ prompt, hint, solution }: {
 
 export function LessonTransfer({ activity, summary }: {
   activity: TransferActivity;
-  summary: readonly string[];
+  summary?: readonly string[];
 }) {
   return <>
     <section className="int-instruction">
@@ -102,12 +102,12 @@ export function LessonTransfer({ activity, summary }: {
         </ul>
       </details>
     </section>
-    <section className="int-instruction">
+    {summary?.length ? <section className="int-instruction">
       <h3>What to remember</h3>
       <ul className="int-reasons">
         {summary.map((point) => <li key={point}><MathText value={point} /></li>)}
       </ul>
-    </section>
+    </section> : null}
   </>;
 }
 

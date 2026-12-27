@@ -272,6 +272,20 @@ export const LINEAR_GRAPHS_SECTIONS: readonly FormulaPathwaySection<GraphsVisual
         solution: "The recorded distance stayed at 240 m from minute 4 to 6 if the plotted segment is flat. That is a maximum value, not a steep part of the graph."
       }
     },
+    practicalActivity: {
+      title: "Tell the story of a journey",
+      scenario: "A rider is 0 m from home at minute 0, 180 m away at minute 3, 180 m away at minute 6, and at home at minute 12. Sketch a distance–time graph on paper or describe the labelled points and segments aloud.",
+      tasks: [
+        "Choose scales, label both axes and plot the four points. Use straight segments to model the changes between records.",
+        "Find the maximum distance and describe how long the graph is flat.",
+        "Compare the size of the slopes on the outward and return segments. State one claim the graph cannot support."
+      ],
+      reasoning: [
+        "Label minutes on the horizontal axis and metres from home on the vertical axis. The graph rises, stays at its maximum of 180 m for three minutes, and returns to zero.",
+        "The outward slope is 60 m/min and the return slope is −30 m/min. Distance from home changes twice as fast on the outward segment in this model.",
+        "A flat segment shows constant distance from home. It does not establish that the rider stood still or that they took a particular route."
+      ]
+    },
     formulaCard: {
       title: 'Ordered-pair coordinates',
       primaryFormula: 'P(x;\\; y) \\quad \\text{always reads horizontal } x \\text{ FIRST, vertical } y \\text{ SECOND}',
@@ -592,6 +606,20 @@ export const STRAIGHT_LINES_SECTIONS: readonly FormulaPathwaySection<StraightLin
         prompt: "One crossing angle is 68°. Find an adjacent angle and its opposite angle, naming the reasons.",
         solution: "Adjacent \\(180°-68°=112°\\) by straight-line angles. The angle opposite 68° is 68° by vertically opposite angles."
       }
+    },
+    practicalActivity: {
+      title: "Construct a perpendicular bisector",
+      scenario: "Use paper, a ruler and a compass. If you cannot draw, sketch the setup or explain how you would place the arcs.",
+      tasks: [
+        "Draw AB, 6 cm long. Set the compass opening to 4 cm and keep it fixed.",
+        "Draw arcs centred at A above and below AB. Repeat from B and mark the two crossings P and Q.",
+        "Join P and Q. Predict where it crosses AB and the angle between the two lines before checking with a ruler or protractor."
+      ],
+      reasoning: [
+        "Each crossing is equally far from A and B because you used the same compass opening.",
+        "PQ is the line of points equally far from A and B. It meets AB at its midpoint, 3 cm from either end, at 90°.",
+        "An opening of 3 cm would give only one crossing. Use an opening greater than half of AB to get two."
+      ]
     },
     formulaCard: {
       title: 'Intersecting-line reasons (CAPS)',

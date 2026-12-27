@@ -63,3 +63,29 @@ test('the coverage matrix records each ATP topic and subtopic exactly once', () 
   const wholeNumbers = load('wholeNumbersPathwayContent').WHOLE_NUMBERS_SECTIONS;
   for (const { id } of [...wholeNumbers, ...sections]) assert.ok(matrix.includes(id), id + ' is missing from the matrix');
 });
+
+
+test('advanced worked examples and hands-on tasks extend stable section IDs', () => {
+  const extensionSections = sections.filter(({ extensionExamples }) => extensionExamples);
+  assert.deepEqual(extensionSections.map(({ id }) => id).sort(), [
+    'T2-AE-06', 'T2-AE-08', 'T2-AE-10', 'T2-EQ-03', 'T2-EQ-06',
+  ]);
+  for (const section of extensionSections) {
+    assert.equal(section.examples.length, 3, section.id);
+    for (const example of section.extensionExamples) {
+      assert.ok(example.completionPrompt);
+      assert.ok(!section.examples.some(({ prompt }) => prompt === example.prompt));
+      for (const step of example.steps) assertMath(step.math, section.id + ' extension step', true);
+      for (const value of [example.prompt, example.answer]) {
+        for (const [, equation] of value.matchAll(/\\\((.*?)\\\)/g)) assertMath(equation, section.id + ' extension');
+      }
+    }
+  }
+  const practicalSections = sections.filter(({ practicalActivity }) => practicalActivity);
+  assert.deepEqual(practicalSections.map(({ id }) => id).sort(), [
+    'T2-GL-01', 'T2-GR-01', 'T3-2D-05', 'T3-2D-07', 'T3-DH-04', 'T4-3D-03',
+  ]);
+  for (const { practicalActivity: activity } of practicalSections) {
+    assert.ok(activity.tasks.length >= 3 && activity.reasoning.length >= 2, activity.title);
+  }
+});

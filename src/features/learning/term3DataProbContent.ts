@@ -273,6 +273,20 @@ export const DATA_HANDLING_SECTIONS: readonly FormulaPathwaySection<DataHandling
         solution: "Among respondents, the second class had a median 6 min higher. The early-arrival sample may misrepresent all learners in either class, so do not generalise without better sampling."
       }
     },
+    practicalActivity: {
+      title: "Plan, graph and report a small study",
+      scenario: "A school garden group wants to compare seedlings raised in two areas. Five heights in centimetres are 7, 8, 8, 9 and 13 in Area A and 8, 9, 9, 10 and 10 in Area B. The group picked the five plants nearest the path in each area.",
+      tasks: [
+        "Write a question, name the population and describe one sampling change that would give plants away from the path a chance to be included.",
+        "Make a frequency table for the heights in each area. Draw grouped bars on a count axis that starts at zero, or describe the non-zero bars with labels and counts.",
+        "Compare the median and range for the observed plants. Write a two-sentence report with a finding and a limit."
+      ],
+      reasoning: [
+        "One question is whether seedlings in the two areas have different typical heights. The population is all seedlings in those areas. Number the plants and randomly choose five per area.",
+        "Area A has one at 7, two at 8, one at 9 and one at 13. Area B has one at 8, two at 9 and two at 10. Label height in cm and frequency as a plant count.",
+        "The observed median is 8 cm in A and 9 cm in B. A has a wider observed range, 6 cm compared with 2 cm. The path-side sample limits what we can say about all plants."
+      ]
+    },
     formulaCard: {
       title: 'Critical graph & data checklist',
       primaryFormula: '\\dfrac{h_2}{h_1}=\\dfrac{v_2}{v_1}\\quad (\\text{common linear scale from zero},\\;v_1>0)',
