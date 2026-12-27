@@ -215,7 +215,10 @@ test('Packet 06A algebra lesson moves from intuition and faded examples to bank 
       cognitive: 'routine', skillCode: skill, skillName: 'Difference of two squares', topicCode: topic, figure: null,
       reason: 'focus', hints: [], hasNextHint: false,
     },
-    feedback: assessed ? { attemptId: id, answer: '(x-11)^2', status: 'incorrect', solution: 'Multiply the factors with opposite signs.' } : null,
+    feedback: assessed ? {
+      attemptId: id, answer: '(x-11)^2', status: 'incorrect', assisted: false,
+      misconceptionCode: 'ALG_DOTS_AS_BINOMIAL_SQUARE', solution: 'Multiply the factors with opposite signs.',
+    } : null,
   } }));
   await page.route('**/functions/v1/evaluate-learning-attempt', (request) => {
     assessed = true;
@@ -246,6 +249,7 @@ test('Packet 06A algebra lesson moves from intuition and faded examples to bank 
   await page.getByRole('link', { name: 'Practise', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Open recorded practice' }).first()).toHaveAttribute('href', /ACT.DOTS.*section=T2-AE-09/);
   await page.getByRole('link', { name: 'Start question-bank practice' }).click();
+  await expect(page.getByText('Lesson focus')).toContainText('Special products and trinomials');
   await expect(page.getByRole('combobox', { name: 'Skill', exact: true })).toHaveValue(skill);
   await page.getByRole('button', { name: 'Start practice' }).click();
   await expect(page.getByRole('heading', { name: /Factorise/ })).toBeVisible();
@@ -256,6 +260,9 @@ test('Packet 06A algebra lesson moves from intuition and faded examples to bank 
   await page.getByText('Show worked explanation').click();
   await expect(page.getByText('Multiply the factors with opposite signs.')).toBeVisible();
   await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByText(/Always check your factors by multiplying back/)).toBeVisible();
+  await expect(page.getByText('Independent attempt', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Try a follow-up' })).toBeVisible();
   await page.getByRole('link', { name: 'Back to lesson' }).click();
   await expect(page).toHaveURL(/section=T2-AE-09&step=practise/);
 
@@ -266,6 +273,11 @@ test('Packet 06A algebra lesson moves from intuition and faded examples to bank 
   await page.getByText('Compare your reasoning').click();
   await expect(page.getByText('The second is larger', { exact: false })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('apply-desktop.png') });
+  await page.getByRole('link', { name: 'Find a bank problem-solving question' }).click();
+  await expect(page.getByRole('combobox', { name: 'Thinking level' })).toHaveValue('problem_solving');
+  await expect(page.getByRole('button', { name: 'Start practice' })).toBeDisabled();
+  await page.getByRole('link', { name: 'Back to lesson' }).click();
+  await expect(page).toHaveURL(/section=T2-AE-09&step=apply/);
 
   bankAvailable = false;
   await page.goto(route + '&step=practise', { waitUntil: 'domcontentloaded' });

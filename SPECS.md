@@ -46,6 +46,8 @@ Use the standalone prototype for learning flow and composition. The official Pro
 
 ### 5. Learning design and mathematics
 
+Packet 06C links Practise and Apply to eligible Grade 9 bank questions through the current lesson skill and ATP subtopic. Guided examples progress from a full model to completing the working. Practice fades hints after independent success and saves attempt-specific feedback. Apply opens the problem-solving filter and retains a contextual reasoning activity for skills with sparse bank coverage. See the [practice delivery notes](docs/content/INDEPENDENT_LEARNING_PRACTICE.md) for eligibility, supported responses and release checks.
+
 Grade 9 instructional follow-through adds five advanced Guided examples, six practical Apply activities and a first-party practice batch released through the standard deployment. The [coverage matrix](docs/content/GRADE9_INSTRUCTIONAL_COVERAGE.md) records the work and the remaining release and curriculum boundaries.
 
 Packet 06B uses the existing Grade 9 pathways to teach prerequisite ideas, explain the reason for rules and offer independent concept checks across Terms 1?4. The [coverage matrix](docs/content/GRADE9_INSTRUCTIONAL_COVERAGE.md) maps the 77 ATP subtopics to the lesson sections and distinguishes shared instruction from separately recorded evidence.

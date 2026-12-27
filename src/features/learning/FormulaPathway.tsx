@@ -156,7 +156,10 @@ function OptionalVisualSlot({ sectionId }: { sectionId: string }) {
 }
 
 function FormulaExampleCard({ example, index }: { example: FormulaWorkedExample; index: number }) {
-  const startingSteps = example.completionPrompt ? 1 : 0;
+  const completionPrompt = example.completionPrompt ?? (index === 2
+    ? 'The first step is started for you. Finish the working in your book and explain why your next step follows.'
+    : undefined);
+  const startingSteps = completionPrompt ? 1 : 0;
   const [visible, setVisible] = useState(startingSteps);
   const done = visible >= example.steps.length;
 
@@ -177,8 +180,8 @@ function FormulaExampleCard({ example, index }: { example: FormulaWorkedExample;
           </li>
         ))}
       </ol>
-      {visible === startingSteps && example.completionPrompt && (
-        <p className="learning-muted"><MathText value={example.completionPrompt} /></p>
+      {visible === startingSteps && completionPrompt && (
+        <p className="learning-muted"><MathText value={completionPrompt} /></p>
       )}
       {done ? (
         <div className="int-answer" role="status">
@@ -186,9 +189,11 @@ function FormulaExampleCard({ example, index }: { example: FormulaWorkedExample;
         </div>
       ) : (
         <button className="learning-secondary" type="button" onClick={() => setVisible((v) => v + 1)}>
-          {visible === 0 ? 'Show first step' : visible === startingSteps && example.completionPrompt ? 'Compare the next step' : 'Show next step'}
+          {visible === 0 ? 'Show first step' : visible === startingSteps && completionPrompt ? 'Compare the next step' : 'Show next step'}
         </button>
       )}
+      {index === 0 && !done && <button className="learning-text-link" type="button"
+        onClick={() => setVisible(example.steps.length)}>Show all steps</button>}
       {visible > startingSteps ? (
         <button className="learning-text-link" type="button" onClick={() => setVisible(startingSteps)}>Reset steps</button>
       ) : null}
@@ -361,7 +366,7 @@ export function FormulaPathwayLesson<TVisual extends string>({
   const recordedPractice = practiceRoute ? `${practiceRoute}&section=${encodeURIComponent(section.id)}` : undefined;
   const previousStage = stages[stages.indexOf(stage) - 1];
   const { instruction, teaching } = section;
-  const bankPractice = independentPracticeLink(topicCode, skillCode, section.id);
+  const bankPractice = independentPracticeLink(topicCode, skillCode, section.id, section.subtopicId);
   const thinkingGuide = (
     <Suspense fallback={<p role="status" className="learning-muted">Loading Level 3–4 thinking guide…</p>}>
       <ApplyLevelScaffold topicCode={topicCode} />
@@ -438,9 +443,15 @@ export function FormulaPathwayLesson<TVisual extends string>({
                 Next example <ArrowRight size={16} aria-hidden="true" />
               </button>
             ) : (
-              <Link className="learning-primary int-primary" to={route('practise')}>
-                Practise now <ArrowRight size={16} aria-hidden="true" />
-              </Link>
+              <>
+                <details className="int-disclosure">
+                  <summary>Try a guided problem</summary>
+                  <UnscoredCheck {...section.guided} />
+                </details>
+                <Link className="learning-primary int-primary" to={route('practise')}>
+                  Practise now <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              </>
             )}
           </>
         ) : null}
@@ -463,7 +474,6 @@ export function FormulaPathwayLesson<TVisual extends string>({
             <details className="int-disclosure">
               <summary>Try extra self-checks</summary>
               <p className="learning-muted">These checks are unscored. Try them in your book before comparing.</p>
-              <UnscoredCheck {...section.guided} />
               <ol className="int-practice-list">
                 {section.independent.map((item) => (
                   <li key={item.prompt}><UnscoredCheck {...item} /></li>
@@ -504,6 +514,10 @@ export function FormulaPathwayLesson<TVisual extends string>({
                 <UnscoredCheck {...section.application} />
               </>
             )}
+            <Link className="learning-secondary"
+              to={independentPracticeLink(topicCode, skillCode, section.id, section.subtopicId, 'apply')}>
+              Find a bank problem-solving question
+            </Link>
             <div className="int-between">
               {recordedPractice ? (
                 <Link className="learning-primary int-primary" to={recordedPractice}>

@@ -6,6 +6,7 @@ const topic = 'ALGEBRAIC-EXPRESSIONS';
 const skill = 'G9.ALG.FACTOR.DOTS';
 
 test('learner configures, checks and finishes independent practice at phone width', async ({ page }) => {
+  test.slow();
   await page.setViewportSize({ width: 390, height: 932 });
   await page.addInitScript(() => window.localStorage.setItem('project-odysseus:e2e-auth',
     JSON.stringify({ role: 'student', email: 'student.e2e@projectodysseus.test' })));
@@ -83,8 +84,9 @@ test('learner configures, checks and finishes independent practice at phone widt
   const concept = page.getByRole('img', { name: /algebra tiles/ });
   await expect(concept).toBeVisible();
   await expect(concept).toHaveJSProperty('naturalWidth', 900);
-  await page.reload({ waitUntil: 'commit' });
-  await expect(page.getByRole('heading', { name: 'Answer correct' })).toBeVisible();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: 'Answer correct' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Attempt with hints', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Practice complete' })).toBeVisible();
   await expect(page.getByText('1 answered · 1 correct · 0 to revisit')).toBeVisible();

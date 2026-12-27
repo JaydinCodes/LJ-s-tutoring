@@ -61,6 +61,8 @@ export interface PracticeQuestion {
   reason: 'focus' | 'weakness' | 'prerequisite' | 'variation';
   hints: LearnerHint[];
   hasNextHint: boolean;
+  hintSupport?: 'full' | 'limited' | 'independent';
+  answerInstruction?: string | null;
 }
 
 export interface PracticeSession {
@@ -76,6 +78,9 @@ export interface PracticeSession {
     answer: string;
     status: 'correct' | 'incorrect' | 'needs_review' | 'checking';
     solution: string | null;
+    assisted?: boolean;
+    misconceptionCode?: string | null;
+    distractorExplanation?: string | null;
   } | null;
   counts: {
     presented: number;
