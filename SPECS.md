@@ -46,7 +46,7 @@ Use the standalone prototype for learning flow and composition. The official Pro
 
 ### 5. Learning design and mathematics
 
-Grade 9 instructional follow-through adds five advanced Guided examples, six practical Apply activities and a review-ready practice batch. The [coverage matrix](docs/content/GRADE9_INSTRUCTIONAL_COVERAGE.md) records the work and the remaining release and curriculum boundaries.
+Grade 9 instructional follow-through adds five advanced Guided examples, six practical Apply activities and a first-party practice batch released through the standard deployment. The [coverage matrix](docs/content/GRADE9_INSTRUCTIONAL_COVERAGE.md) records the work and the remaining release and curriculum boundaries.
 
 Packet 06B uses the existing Grade 9 pathways to teach prerequisite ideas, explain the reason for rules and offer independent concept checks across Terms 1?4. The [coverage matrix](docs/content/GRADE9_INSTRUCTIONAL_COVERAGE.md) maps the 77 ATP subtopics to the lesson sections and distinguishes shared instruction from separately recorded evidence.
 
