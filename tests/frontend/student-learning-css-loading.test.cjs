@@ -17,11 +17,12 @@ test('library build defers student CSS and explicitly loads it before learning r
   assert.match(app, /Promise\.all\(\[ensureStudentLearningCss\(\), importer\(\)\]\)/);
   assert.match(app, /import\.meta\.env\.DEV/);
   const routeImports = app.match(/loadWithStudentLearningCss\(\(\) => import\('\.\.\/features\/learning\/[^']+'\)\)/g) || [];
-  assert.equal(routeImports.length, 8, 'all eight lazy learning route components must load the stylesheet');
+  assert.equal(routeImports.length, 9, 'all nine lazy learning route components must load the stylesheet');
   for (const name of [
     'StudentLearningRoute',
     'StudentDiagnosticRoute',
     'StudentActivityRoute',
+    'StudentIndependentPracticeRoute',
     'StudentLearningTopicRoute',
     'StudentLearningLessonRoute',
     'StudentLearningBridgeRoute',

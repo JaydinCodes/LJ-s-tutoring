@@ -104,6 +104,7 @@ const StudentDiagnosticRoute = lazy(() =>
     }))
 );
 const StudentActivityRoute = lazy(() => loadWithStudentLearningCss(() => import('../features/learning/StudentActivityRoute')).then((module) => ({ default: module.StudentActivityRoute })));
+const StudentIndependentPracticeRoute = lazy(() => loadWithStudentLearningCss(() => import('../features/learning/StudentIndependentPracticeRoute')).then((module) => ({ default: module.StudentIndependentPracticeRoute })));
 const StudentLearningTopicRoute = lazy(() => loadWithStudentLearningCss(() => import('../features/learning/StudentLearningTopicRoute')).then((module) => ({ default: module.StudentLearningTopicRoute })));
 const StudentLearningLessonRoute = lazy(() => loadWithStudentLearningCss(() => import('../features/learning/StudentLearningLessonRoute')).then((module) => ({ default: module.StudentLearningLessonRoute })));
 const StudentLearningBridgeRoute = lazy(() => loadWithStudentLearningCss(() => import('../features/learning/StudentLearningBridgeRoute')).then((module) => ({ default: module.StudentLearningBridgeRoute })));
@@ -191,6 +192,7 @@ export function App() {
         <Route path="/dashboard/tutor/settings" element={<ProtectedRoute roles={['tutor']}><PortalSettingsRoute role="tutor" /></ProtectedRoute>} />
 <Route path="/dashboard/student/learning/activity/:activityCode" element={<ProtectedRoute roles={['student']}><StudentActivityRoute /></ProtectedRoute>} />
         <Route path="/dashboard/student/learning/bridge/:skillCode" element={<ProtectedRoute roles={['student']}><StudentLearningBridgeRoute /></ProtectedRoute>} />
+        <Route path="/dashboard/student/learning/practice" element={<ProtectedRoute roles={['student']}><StudentIndependentPracticeRoute /></ProtectedRoute>} />
         <Route path="/dashboard/student/learning/topic/:topicCode/lesson/:skillCode" element={<ProtectedRoute roles={['student']}><StudentLearningLessonRoute /></ProtectedRoute>} />
         <Route path="/dashboard/student/learning/assessment/session/:sessionId" element={<ProtectedRoute roles={['student']}><StudentAssessmentSessionRoute /></ProtectedRoute>} />
         <Route path="/dashboard/student/learning/assessment/:definitionId" element={<ProtectedRoute roles={['student']}><StudentAssessmentIntroductionRoute /></ProtectedRoute>} />

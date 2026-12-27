@@ -168,6 +168,11 @@ export function StudentLearningRoute() {
             {hasNextAction ? <Link className="learning-primary" to={primary.route}>{primaryActionLabel(primary.action)}<ArrowRight size={16} aria-hidden="true" /></Link>
               : canChooseTopic ? <a className="learning-primary" href="#learning-path">Choose a topic <ArrowRight size={16} aria-hidden="true" /></a>
                 : <p className="learning-muted learning-notice">No learning action is available yet.</p>}
+            {canChooseTopic && <div className="mt-3">
+              <Link className="learning-text-link" to={`/dashboard/student/learning/practice?term=${activeTerm}`}>
+                Independent practice <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </div>}
             {showWholeNumbersPreview ? <div>
               <Link className="learning-text-link" to="/dashboard/student/learning/topic/WHOLE-NUMBERS">Explore Whole Numbers <ArrowRight size={16} aria-hidden="true" /></Link>
             </div> : null}

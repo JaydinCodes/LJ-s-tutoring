@@ -2361,6 +2361,162 @@ export type Database = {
           },
         ]
       }
+      independent_practice_questions: {
+        Row: {
+          assigned_at: string
+          attempt_id: string | null
+          attempt_key: string
+          hint_ids: string[]
+          item_id: string
+          position: number
+          reason: string
+          session_id: string
+          skill_id: string
+          version_id: string
+        }
+        Insert: {
+          assigned_at?: string
+          attempt_id?: string | null
+          attempt_key?: string
+          hint_ids?: string[]
+          item_id: string
+          position: number
+          reason: string
+          session_id: string
+          skill_id: string
+          version_id: string
+        }
+        Update: {
+          assigned_at?: string
+          attempt_id?: string | null
+          attempt_key?: string
+          hint_ids?: string[]
+          item_id?: string
+          position?: number
+          reason?: string
+          session_id?: string
+          skill_id?: string
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "independent_practice_questions_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: true
+            referencedRelation: "learning_attempts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "independent_practice_questions_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "question_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "independent_practice_questions_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "independent_practice_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "independent_practice_questions_skill_id_fkey"
+            columns: ["skill_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_skills"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "independent_practice_questions_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "question_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      independent_practice_sessions: {
+        Row: {
+          cognitive_level:
+            | Database["public"]["Enums"]["caps_cognitive_level"]
+            | null
+          completed_at: string | null
+          created_at: string
+          id: string
+          initial_difficulty: number
+          question_limit: number
+          request_id: string
+          skill_id: string | null
+          student_id: string
+          topic_id: string
+        }
+        Insert: {
+          cognitive_level?:
+            | Database["public"]["Enums"]["caps_cognitive_level"]
+            | null
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          initial_difficulty: number
+          question_limit: number
+          request_id: string
+          skill_id?: string | null
+          student_id: string
+          topic_id: string
+        }
+        Update: {
+          cognitive_level?:
+            | Database["public"]["Enums"]["caps_cognitive_level"]
+            | null
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          initial_difficulty?: number
+          question_limit?: number
+          request_id?: string
+          skill_id?: string | null
+          student_id?: string
+          topic_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "independent_practice_sessions_skill_id_fkey"
+            columns: ["skill_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_skills"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "independent_practice_sessions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "independent_practice_sessions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "independent_practice_sessions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "independent_practice_sessions_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       intervention_catalogue: {
         Row: {
           code: string
@@ -9549,6 +9705,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      advance_my_independent_practice: {
+        Args: { p_position: number; p_session: string }
+        Returns: Json
+      }
       anonymize_student: { Args: { p_student_id: string }; Returns: Json }
       apply_automatic_learning_evaluation: {
         Args: {
@@ -11027,6 +11187,11 @@ export type Database = {
         Args: { p_topic_code: string }
         Returns: Json
       }
+      get_my_independent_practice: {
+        Args: { p_session: string }
+        Returns: Json
+      }
+      get_my_independent_practice_catalogue: { Args: never; Returns: Json }
       get_my_learning_activity: {
         Args: { p_activity_code: string }
         Returns: Json
@@ -11289,6 +11454,21 @@ export type Database = {
         Args: { p_dry_run?: boolean; p_records: Json }
         Returns: Json
       }
+      independent_practice_pool: {
+        Args: never
+        Returns: {
+          cognitive: Database["public"]["Enums"]["caps_cognitive_level"]
+          difficulty: number
+          item_id: string
+          representation: Database["public"]["Enums"]["math_representation"]
+          signature: string
+          skill_id: string
+          topic_id: string
+          version_id: string
+          version_number: number
+        }[]
+      }
+      independent_practice_student: { Args: never; Returns: string }
       insert_session_history: {
         Args: {
           p_after_json: Json
@@ -11485,6 +11665,10 @@ export type Database = {
           p_school?: string
           p_subjects?: string[]
         }
+        Returns: Json
+      }
+      open_my_independent_practice_hint: {
+        Args: { p_opened: number; p_position: number; p_session: string }
         Returns: Json
       }
       payroll_week_start: { Args: { p_date: string }; Returns: string }
@@ -12314,6 +12498,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      select_independent_practice_question: {
+        Args: { p_position: number; p_session: string }
+        Returns: undefined
+      }
       session_date_pay_period_locked: {
         Args: { p_date: string }
         Returns: boolean
@@ -12397,6 +12585,17 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      start_my_independent_practice: {
+        Args: {
+          p_cognitive?: Database["public"]["Enums"]["caps_cognitive_level"]
+          p_count: number
+          p_difficulty: number
+          p_request: string
+          p_skill?: string
+          p_topic: string
+        }
+        Returns: string
+      }
       start_my_learning_activity: {
         Args: { p_activity_code: string }
         Returns: string
@@ -12429,6 +12628,20 @@ export type Database = {
           p_question_version_id: string
           p_response: Json
           p_time_spent_seconds?: number
+        }
+        Returns: {
+          attempt_id: string
+          attempt_status: Database["public"]["Enums"]["attempt_status"]
+        }[]
+      }
+      submit_my_independent_practice_attempt: {
+        Args: {
+          p_idempotency_key: string
+          p_position: number
+          p_practice_session_id: string
+          p_question_version_id: string
+          p_response: Json
+          p_time_spent_seconds: number
         }
         Returns: {
           attempt_id: string

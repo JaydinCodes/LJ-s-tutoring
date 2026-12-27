@@ -536,7 +536,12 @@ export function StudentLearningTopicRoute() {
           </>}
           <p className="learning-muted learning-topic-evidence">Practice helps you build each skill. <strong>Assessments confirm mastery.</strong>{journeyTopic.status === 'mastered' ? ' This topic has been mastered.' : ''}</p>
         </div>
-        <button className="learning-secondary" type="button" disabled={setContext.isPending || selectedTopic} onClick={() => setContext.mutate({ topicCode })}>{setContext.isPending ? 'Saving focus...' : selectedTopic ? 'This is my current topic' : 'Make this my current topic'}</button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link className="learning-text-link" to={'/dashboard/student/learning/practice?' + new URLSearchParams({ topic: topicCode })}>
+            Practise this topic <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+          <button className="learning-secondary" type="button" disabled={setContext.isPending || selectedTopic} onClick={() => setContext.mutate({ topicCode })}>{setContext.isPending ? 'Saving focus...' : selectedTopic ? 'This is my current topic' : 'Make this my current topic'}</button>
+        </div>
         {setContext.isError ? <p className="learning-error" role="alert">Your current topic could not be saved. Please try again.</p> : null}
       </section>
       {recommended ? <section className="learning-topic-next" aria-label="Recommended next action"><p className="learning-eyebrow">Up next</p><h2>{recommended.title}</h2><p className="learning-muted">{recommended.description}</p><Link className="learning-primary" to={recommended.route}>{recommended.action === 'resume_assessment' ? 'Resume assessment' : recommended.action === 'start_baseline' ? 'Start your baseline' : recommended.action === 'start_endline' ? 'Start your endline' : recommended.action === 'start_mastery_challenge' ? 'Open mastery challenge' : 'Continue lesson'}<ArrowRight size={16} aria-hidden="true" /></Link></section>

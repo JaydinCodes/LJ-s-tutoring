@@ -3,6 +3,7 @@
   "rootAssets": ["/assets", "/react-app-dist", "/images", "/favicon.svg", "/sw.js", "/health.json", "/robots.txt", "/sitemap.xml"],
   "portalHosts": ["admin.projectodysseus.live", "tutor.projectodysseus.live", "student.projectodysseus.live"],
   "routes": [
+    { "path": "/dashboard/student/learning/practice", "shell": true },
     { "path": "/", "shell": true, "public": true, "title": "CAPS Tutoring and Learning Intelligence", "description": "Project Odysseus combines Grade 8-12 CAPS tutoring with learning intelligence that helps tutors identify misconceptions, target intervention, and review progress over time." },
     { "path": "/login", "shell": true, "public": true },
     { "path": "/about", "shell": true, "public": true, "title": "About Project Odysseus", "description": "Project Odysseus is a community-rooted education organisation in Mitchell’s Plain. Discover our mission, educational philosophy, values and Vision 2035." },
