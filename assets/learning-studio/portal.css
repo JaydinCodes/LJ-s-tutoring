@@ -74,8 +74,9 @@
 .studio-profile > :last-child { max-width: 12rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .studio-profile { padding: .25rem .5rem; font-size: .85rem; font-weight: 600; }
 .studio-profile > :first-child { border-radius: 50%; background: rgb(var(--academy-deep)); color: white; padding: .4rem; min-width: 2rem; text-align: center; }
-.studio-shell .studio-rail { background: rgb(var(--academy-navy)); --studio-focus: var(--studio-accent); }
+.studio-shell .studio-rail { background: rgb(var(--academy-navy)); --studio-focus: var(--studio-accent); border-right: 1px solid rgb(255 255 255 / .08); }
 .studio-rail-item { display: flex; align-items: center; gap: .8rem; min-height: 44px; border-radius: .45rem; padding: .5rem .8rem; color: rgb(var(--academy-marble)); font-size: .9rem; }
+.studio-rail-item-compact { justify-content: center; gap: 0; padding: .5rem 0; }
 .studio-rail-item:hover { background: rgb(255 255 255 / .09); }
 .studio-rail-item[aria-current="page"] { box-shadow: inset 3px 0 var(--studio-accent); background: rgb(var(--academy-deep)); color: white; font-weight: 650; }
 .studio-rail-item[aria-current="page"] svg { color: var(--studio-accent); }

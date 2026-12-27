@@ -33,17 +33,17 @@ test('student app header allows long page titles to wrap on phone screens', () =
   assert.equal(shell.includes('mt-1 truncate text-2xl'), false, 'student top heading must not clip long titles');
 });
 
-test('student navigation can collapse on desktop and opens as a mobile drawer', () => {
+test('student navigation uses a desktop hover-reveal rail without a toggle button and keeps the mobile drawer', () => {
   const shell = read('src', 'components', 'dashboard', 'DashboardShell.tsx');
 
-  assert.ok(shell.includes("sessionStorage.getItem('odysseus-student-sidebar-collapsed')"), 'student sidebar preference should persist for the browser session');
-  assert.ok(shell.includes("sessionStorage.setItem('odysseus-student-sidebar-collapsed'"), 'student sidebar preference should update when toggled');
-  assert.match(shell, /Collapse navigation/);
-  assert.match(shell, /Expand navigation/);
-  assert.match(shell, /transition-\[grid-template-columns\] duration-200/);
-  assert.match(shell, /const hidden = role === 'student' && collapsed/);
-  assert.match(shell, /aria-hidden=\{hidden \|\| undefined\}/);
-  assert.match(shell, /tabIndex=\{hidden \? -1 : undefined\}/);
+  assert.ok(shell.includes("student: 'lg:grid-cols-[4.25rem_minmax(0,1fr)]'"), 'student desktop sidebar should reserve a slim icon rail column');
+  assert.ok(shell.includes("const studentHoverRail = role === 'student'"), 'student desktop sidebar should use the hover-reveal rail pattern');
+  assert.ok(shell.includes('onMouseEnter={hoverRail ? () => setHoverExpanded(true) : undefined}'), 'hover rail should expand on pointer hover');
+  assert.ok(shell.includes('onFocus={hoverRail ? () => setHoverExpanded(true) : undefined}'), 'hover rail should expand for keyboard focus');
+  assert.ok(shell.includes("event.key === 'Escape'"), 'hover rail should collapse on Escape');
+  assert.ok(shell.includes("w-[14.5rem] border-r border-white/15 shadow-2xl"), 'hover rail should float over content without shifting layout');
+  assert.equal(shell.includes('Collapse navigation'), false, 'student header should not show the desktop collapse sidebar toggle button');
+  assert.equal(shell.includes('Expand navigation'), false, 'student header should not show the desktop expand sidebar toggle button');
   assert.match(shell, /fixed inset-y-0 left-0/);
   assert.match(shell, /aria-label="Open navigation"/);
 });

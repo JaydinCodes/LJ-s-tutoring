@@ -63,9 +63,13 @@ test('branded login, authenticated shell and accessible mobile navigation', asyn
   await mobile.getByRole('link', { name: 'Home', exact: true }).click();
   await expect(page.getByTestId('student-primary-action')).toBeVisible();
   await checkLayout(page, info, 'home');
-  await page.getByRole('button', { name: 'Collapse navigation' }).click();
-  await expect(page.getByTestId('student-desktop-sidebar')).toHaveAttribute('aria-hidden', 'true');
-  await page.getByRole('button', { name: 'Expand navigation' }).click();
+  await expect(page.getByRole('button', { name: 'Collapse navigation' })).toHaveCount(0);
+  const sidebar = page.getByTestId('student-desktop-sidebar');
+  await expect(sidebar).toHaveAttribute('data-rail-expanded', 'false');
+  await sidebar.hover();
+  await expect(sidebar).toHaveAttribute('data-rail-expanded', 'true');
+  await page.mouse.move(700, 300);
+  await expect(sidebar).toHaveAttribute('data-rail-expanded', 'false');
   await page.setViewportSize(viewports[2]);
   await expect(mobile.getByRole('link')).toHaveText(['Home', 'Learn', 'Assignments', 'Progress']);
   const more = mobile.getByRole('button', { name: 'More' });
