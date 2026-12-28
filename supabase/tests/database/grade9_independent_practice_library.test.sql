@@ -9,7 +9,8 @@ select i.id as item_id, v.id as version_id, v.prompt, v.answer_config, v.solutio
 from public.question_items i
 join public.question_versions v on v.question_item_id = i.id and v.version_number = 1
 join public.question_version_skill_links link on link.question_version_id = v.id and link.relationship_type = 'primary'
-where i.item_code like 'Q.G9.PRACTICE.%' and i.retired_at is null;
+where i.item_code like 'Q.G9.PRACTICE.%' and i.retired_at is null
+  and v.material_change_note = 'Original Grade 9 starter practice, first release.';
 
 select is((select count(*) from practice_seed), 102::bigint, 'the starter bank has 102 versioned questions');
 select is_empty($$

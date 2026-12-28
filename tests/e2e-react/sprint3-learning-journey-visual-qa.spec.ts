@@ -529,7 +529,7 @@ test('lesson steps survive refresh, browser back and existing skill bookmarks', 
 
 test('incorrect practice can revisit the example and retry the same saved question', async ({ page }) => {
   await useScenario(page, 'practice', {}, [{ status: 'incorrect', marksAwarded: 0, marksAvailable: 1, distractorExplanation: 'Check the direction of your move on the number line.' }]);
-  await page.goto(`/dashboard/student/learning/activity/${activityCode}?topic=${integers}&skill=G9-INT-SIGNED-OPERATIONS&retentionCheck=review-test`);
+  await page.goto(`/dashboard/student/learning/activity/${activityCode}?topic=${integers}&skill=G9-INT-SIGNED-OPERATIONS`);
   await page.getByRole('radio', { name: '−4', exact: true }).check();
   await page.getByRole('button', { name: 'Check answer', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Not quite yet' })).toBeFocused();
@@ -537,7 +537,7 @@ test('incorrect practice can revisit the example and retry the same saved questi
   await page.getByRole('link', { name: 'Review examples', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Worked example', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Move up a level', exact: true }).click();
-  await expect(page).toHaveURL(/retentionCheck=review-test/);
+  await expect(page).toHaveURL(/question=question-1/);
   await expect(page.getByText('Question 1 of 1', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Calculate: −6 + 10.' })).toBeVisible();
   await page.getByRole('radio', { name: '4', exact: true }).check();
