@@ -15,7 +15,7 @@ export const primaryStyle = 'min-h-10 rounded-lg bg-brand-aegean px-4 py-2 text-
 export function QuestionMath({ value }: { value: string }) {
   const text = value.trim();
   if (text.includes('\\(') || text.includes('\\[')) return <MathText value={value} />;
-  // Packet 01 emits standalone formulas alongside ordinary prose. Existing
+  // The extractor emits standalone formulas alongside ordinary sentences. Existing
   // authored text continues to use the shared explicit math delimiters.
   if (text.length <= 500 && /^[\w\\{}()[\]+*/^=−×÷.,\s-]+$/u.test(text)
     && /\d/.test(text) && /[+*/^=−×÷-]|\\frac/.test(text)
