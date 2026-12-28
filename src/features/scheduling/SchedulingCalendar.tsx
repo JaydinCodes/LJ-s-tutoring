@@ -37,24 +37,25 @@ function dateLabel(value: string) {
   return saDateLabel.format(parseSaDate(value));
 }
 
+function calendarMonthStart(anchor: string, offset = 0) {
+  const [year, month] = anchor.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1 + offset, 1)).toISOString().slice(0, 10);
+}
+
 function rangeFor(view: CalendarView, anchor: string) {
   if (view === 'day') return { from: anchor, to: anchor };
   if (view === 'week') {
     const from = startOfWeek(anchor);
     return { from, to: addCalendarDays(from, 6) };
   }
-  const date = parseSaDate(anchor);
-  const first = new Date(date.getFullYear(), date.getMonth(), 1, 12);
-  const last = new Date(date.getFullYear(), date.getMonth() + 1, 0, 12);
-  return { from: `${first.getFullYear()}-${String(first.getMonth() + 1).padStart(2, '0')}-01`, to: `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}-${String(last.getDate()).padStart(2, '0')}` };
+  const from = startOfWeek(calendarMonthStart(anchor));
+  return { from, to: addCalendarDays(from, 41) };
 }
 
 function shiftAnchor(view: CalendarView, anchor: string, direction: number) {
   if (view === 'day') return addCalendarDays(anchor, direction);
   if (view === 'week') return addCalendarDays(anchor, direction * 7);
-  const date = parseSaDate(anchor);
-  const shifted = new Date(date.getFullYear(), date.getMonth() + direction, 1, 12);
-  return `${shifted.getFullYear()}-${String(shifted.getMonth() + 1).padStart(2, '0')}-01`;
+  return calendarMonthStart(anchor, direction);
 }
 
 export function SchedulingCalendar({ role }: { role: 'admin' | 'tutor' }) {
@@ -112,17 +113,8 @@ export function SchedulingCalendar({ role }: { role: 'admin' | 'tutor' }) {
 function CalendarGrid({ context, anchor, view, onSelect }: { context: CalendarContext; anchor: string; view: CalendarView; onSelect: (id: string) => void }) {
   const dates = useMemo(() => {
     if (view === 'day') return [anchor];
-    if (view === 'week') {
-      const start = startOfWeek(anchor);
-      return Array.from({ length: 7 }, (_, index) => addCalendarDays(start, index));
-    }
-    const date = parseSaDate(anchor);
-    const first = new Date(date.getFullYear(), date.getMonth(), 1, 12);
-    const firstDay = first.getDay();
-    const mondayOffset = firstDay === 0 ? -6 : 1 - firstDay;
-    const start = `${first.getFullYear()}-${String(first.getMonth() + 1).padStart(2, '0')}-01`;
-    const gridStart = addCalendarDays(start, mondayOffset);
-    return Array.from({ length: 42 }, (_, index) => addCalendarDays(gridStart, index));
+    const { from } = rangeFor(view, anchor);
+    return Array.from({ length: view === 'week' ? 7 : 42 }, (_, index) => addCalendarDays(from, index));
   }, [anchor, view]);
 
   if (view === 'day') {

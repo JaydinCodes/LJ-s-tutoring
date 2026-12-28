@@ -19,7 +19,7 @@ import { Card } from '../../components/ui/Card';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { toUserFacingError } from '../../lib/utils/errors';
-import { formatDate } from '../../lib/utils/format';
+import { formatDate, southAfricanDateKey } from '../../lib/utils/format';
 import type { TutorDashboardView } from '../../types/lms';
 import { useAuth } from '../auth/AuthProvider';
 import { loadTutorDashboard } from './tutorDashboardRepository';
@@ -48,7 +48,7 @@ function TutorDashboard({ data }: { data: TutorDashboardView }) {
   const nextSession = sessions[0];
   const nextLearner = nextSession ? data.learnerProgress.find((learner) => learner.student_id === nextSession.student_id) : data.learnerProgress[0];
   const attentionLearners = data.learnerProgress.filter((learner) => learner.pending_submissions > 0 || (learner.average_mark != null && learner.average_mark < 60));
-  const today = new Date().toISOString().slice(0, 10);
+  const today = southAfricanDateKey();
   const sessionsToday = data.sessions.filter((session) => session.date === today).length;
 
   return (

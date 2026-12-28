@@ -1,4 +1,5 @@
 import { requireSupabase } from '../../lib/supabase/client';
+import { southAfricanDateKey, startOfCalendarWeek } from '../../lib/utils/format';
 import type { Database, Json } from '../../types/database';
 
 export type CalendarSession = Database['public']['Views']['tutoring_calendar_sessions']['Row'];
@@ -18,24 +19,18 @@ export type SchedulingAllocation = {
 export type CalendarView = 'day' | 'week' | 'month';
 export type RecurrenceInput = { frequency: 'daily' | 'weekly' | 'monthly'; interval: number; count: number } | null;
 
-function saDate(date = new Date()) {
-  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Africa/Johannesburg' }).format(date);
-}
-
 export function schedulingToday() {
-  return saDate();
+  return southAfricanDateKey();
 }
 
 export function addCalendarDays(value: string, days: number) {
   const date = new Date(`${value}T12:00:00+02:00`);
   date.setUTCDate(date.getUTCDate() + days);
-  return saDate(date);
+  return southAfricanDateKey(date);
 }
 
 export function startOfWeek(value: string) {
-  const day = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'Africa/Johannesburg' }).format(new Date(`${value}T12:00:00+02:00`));
-  const offsets: Record<string, number> = { Mon: 0, Tue: -1, Wed: -2, Thu: -3, Fri: -4, Sat: -5, Sun: -6 };
-  return addCalendarDays(value, offsets[day] ?? 0);
+  return startOfCalendarWeek(value);
 }
 
 async function loadNames(ids: string[]) {

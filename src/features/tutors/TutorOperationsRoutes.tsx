@@ -91,15 +91,15 @@ export function TutorReportsRoute() {
     }
   }
 
-  async function regenerate(studentId?: string) {
-    if (!studentId) {
+  async function regenerate(studentId?: string, weekStart?: string) {
+    if (!studentId || !weekStart) {
       return;
     }
     setBusy(true);
     setMessage(null);
     setActionError(null);
     try {
-      const result = await regenerateTutorReport(studentId);
+      const result = await regenerateTutorReport(studentId, weekStart);
       setSelectedReport(result.report);
       setMessage('Report regenerated.');
       await reload();
@@ -137,7 +137,7 @@ export function TutorReportsRoute() {
                   </div>
                   <div className="flex gap-2">
                     <button disabled={busy} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 disabled:opacity-60" onClick={() => void openReport(report.id)}>View</button>
-                    <button disabled={busy || !report.student_id} className="rounded-lg bg-slate-950 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60" onClick={() => void regenerate(report.student_id)}>Regenerate</button>
+                    <button disabled={busy || !report.student_id || !(report.week_start || report.weekStart)} className="rounded-lg bg-slate-950 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60" onClick={() => void regenerate(report.student_id, report.week_start || report.weekStart)}>Regenerate</button>
                   </div>
                 </div>
               </article>
