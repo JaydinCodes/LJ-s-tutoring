@@ -246,37 +246,6 @@ export function AdminRetentionRoute() {
   );
 }
 
-export function AdminReconciliationRoute() {
-  const { data, loading, error, reload } = useAsyncResource(loadRetentionSummary, []);
-
-  return (
-    <DashboardShell title="Reconciliation" subtitle="Operational reconciliation surface while finance parity moves into React." section="admin">
-      <Card>
-        <StatusLine loading={loading} error={error} onRetry={reload} />
-        <div className="grid gap-4 xl:grid-cols-3">
-          <Summary label="Legacy finance API" value="Connected" />
-          <Summary label="Retention events" value={data?.latestEvent ? 'Available' : 'Pending'} />
-          <Summary label="Next migration" value="Invoice parity" />
-        </div>
-      </Card>
-    </DashboardShell>
-  );
-}
-
-export function AdminResultsRoute() {
-  return (
-    <DashboardShell title="Results Analytics" subtitle="Learner result aggregation and reporting overview." section="admin">
-      <Card>
-        <div className="grid gap-4 xl:grid-cols-3">
-          <Summary label="React route" value="Ready" />
-          <Summary label="Data source" value="student_progress" />
-          <Summary label="Cutover status" value="Pending charts" />
-        </div>
-      </Card>
-    </DashboardShell>
-  );
-}
-
 export function AdminAiGradingRoute() {
   const [message, setMessage] = useState<string | null>(null);
   const { data, loading, error, reload } = useAsyncResource(loadAdminAiGradingQueue, []);
@@ -348,18 +317,24 @@ export function AdminAiGradingRoute() {
   );
 }
 
+const governanceWorkflows = [
+  { to: '/dashboard/admin/audit', label: 'Audit trail', description: 'Review recorded actions and filter the audit history.' },
+  { to: '/dashboard/admin/privacy-requests', label: 'Privacy requests', description: 'Record and process requests to access, correct or erase personal information.' },
+  { to: '/dashboard/admin/retention', label: 'Retention', description: 'Review eligible records and the latest cleanup activity.' },
+];
+
 export function AdminOpsRunbookRoute() {
   return (
-    <DashboardShell title="Ops Runbook" subtitle="Operational checklist route for release, incident, privacy, and rollback procedures." section="admin">
+    <DashboardShell title="Operations runbook" subtitle="Choose the workflow for the task you need to complete." section="admin">
       <Card>
-        <div className="grid gap-3 md:grid-cols-2">
-          {['Release evidence', 'Audit export', 'Privacy requests', 'Retention cleanup', 'Rollback plan', 'Monitoring alerts'].map((item) => (
-            <div key={item} className="rounded-lg border border-slate-200 p-4">
-              <p className="font-semibold text-slate-950">{item}</p>
-              <p className="mt-1 text-sm text-slate-600">Runbook item preserved for React cutover tracking.</p>
-            </div>
+        <ul className="grid gap-3 md:grid-cols-3">
+          {governanceWorkflows.map(({ to, label, description }) => (
+            <li key={to} className="rounded-lg border border-slate-200 p-4 dark:border-white/15">
+              <Link to={to} className="inline-flex min-h-11 items-center font-semibold text-brand-aegean underline dark:text-brand-gold">{label}</Link>
+              <p className="text-sm text-slate-600 dark:text-slate-300">{description}</p>
+            </li>
           ))}
-        </div>
+        </ul>
       </Card>
     </DashboardShell>
   );

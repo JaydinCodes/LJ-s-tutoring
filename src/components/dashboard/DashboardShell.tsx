@@ -106,7 +106,6 @@ const navigation = {
         { to: '/dashboard/admin/payments', label: 'Finance', icon: WalletCards },
         { to: '/dashboard/admin/invoices', label: 'Invoices', icon: FileText },
         { to: '/dashboard/admin/payroll', label: 'Payroll', icon: TrendingUp },
-        { to: '/dashboard/admin/reconciliation', label: 'Reconciliation', icon: Clock },
       ],
     },
     {

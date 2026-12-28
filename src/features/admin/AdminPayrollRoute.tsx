@@ -329,7 +329,7 @@ export function AdminPayrollRoute() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="font-display text-xl font-semibold text-academy-navy dark:text-white">Payroll payment history</h2>
-                  <p className="mt-0.5 text-sm text-academy-muted">Synchronized with Packet 01 Finance expenses. Settled payouts immediately enter cash profit reports.</p>
+                  <p className="mt-0.5 text-sm text-academy-muted">Settled payouts appear in Finance and in cash profit reports.</p>
                 </div>
                 <Link className={financeSecondary} to="/dashboard/admin/payments?view=payouts">All payouts</Link>
               </div>

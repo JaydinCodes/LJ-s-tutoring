@@ -83,12 +83,12 @@ export function ErrorState({
   return (
     <Card background={false} className="border-red-200/80 bg-red-50/80 dark:border-red-900/60 dark:bg-red-950/30">
       <div className="flex items-start gap-4">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-red-100 text-red-700">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-200">
           <AlertTriangle className="h-5 w-5" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-semibold text-red-950">{title}</h2>
-          <p className="mt-2 text-sm leading-6 text-red-800">{description}</p>
+          <h2 className="text-lg font-semibold text-red-950 dark:text-red-100">{title}</h2>
+          <p className="mt-2 break-words text-sm leading-6 text-red-800 dark:text-red-200">{description}</p>
           <StateActions
             primaryAction={onRetry ? { label: 'Retry', onClick: onRetry } : undefined}
             secondaryAction={{ label: 'Go back to dashboard', href: dashboardHref }}
