@@ -178,23 +178,33 @@ Deno.serve(async (req) => {
       if (manifestError) throw manifestError;
       const manifest = z.array(z.string().min(1)).safeParse(manifestData);
       if (!manifest.success) throw new Error('tutor_storage_manifest_invalid');
-      const paths = manifest.data;
+      const draftPayslips = await admin.rpc('get_tutor_deletion_draft_payslip_paths', claim);
+      if (draftPayslips.error) throw draftPayslips.error;
+      const draftPaths = z.array(z.string().min(1)).safeParse(draftPayslips.data);
+      if (!draftPaths.success) throw new Error('tutor_storage_manifest_invalid');
+      const storageTargets = [
+        { bucket: 'tutor-documents', paths: manifest.data },
+        { bucket: 'tutor-payslip-documents', paths: draftPaths.data },
+      ];
+      const pathCount = manifest.data.length + draftPaths.data.length;
 
       const { error: manifestReceiptError } = await admin.rpc(
         'record_tutor_deletion_storage_manifest',
-        { ...claim, p_files_expected: paths.length },
+        { ...claim, p_files_expected: pathCount },
       );
       if (manifestReceiptError) throw manifestReceiptError;
 
-      for (const batch of chunks(paths, 1000)) {
-        await renewLease();
-        const { error } = await admin.storage.from('tutor-documents').remove(batch);
-        if (error) throw error;
+      for (const { bucket, paths } of storageTargets) {
+        for (const batch of chunks(paths, 1000)) {
+          await renewLease();
+          const { error } = await admin.storage.from(bucket).remove(batch);
+          if (error) throw error;
+        }
       }
 
       const { error: markStorageError } = await admin.rpc('mark_tutor_deletion_storage_deleted', {
         ...claim,
-        p_files_removed: paths.length,
+        p_files_removed: pathCount,
       });
       if (markStorageError) throw markStorageError;
       processingState = 'storage_deleted';

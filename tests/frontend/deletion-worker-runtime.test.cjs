@@ -32,6 +32,14 @@ function worker(name, overrides = {}) {
     auth: {
       getUser: async () => ({ data: { user: { id: 'admin-user' } }, error: null }),
     },
+    storage: {
+      from: (bucket) => ({
+        remove: async (paths) => {
+          calls.push(['remove', { bucket, paths }]);
+          return overrides.remove?.(bucket) ?? { error: null };
+        },
+      }),
+    },
     from: () => ({
       select: () => ({
         eq: () => ({
@@ -120,6 +128,35 @@ test('tutor worker keeps a competing claim intact after a busy response', async 
   });
   assert.equal((await request()).status, 409);
   assert.deepEqual(calls.map(([name]) => name), ['claim_tutor_deletion']);
+});
+
+function claimedTutor(rpc) {
+  if (rpc === 'claim_tutor_deletion') return { data: { processing_state: 'auth_banned' }, error: null };
+  if (rpc === 'get_tutor_deletion_storage_manifest') return { data: ['tutor/reference.pdf'], error: null };
+  if (rpc === 'get_tutor_deletion_draft_payslip_paths') return { data: ['tutor/invoice/payslip_invoice-draft.pdf'], error: null };
+  return { data: null, error: null };
+}
+
+test('tutor worker removes draft payslip paths before moving on to database erasure', async () => {
+  const { calls, request } = worker('process-tutor-deletion', { rpc: claimedTutor });
+  assert.equal((await request()).status, 200);
+  assert.deepEqual(calls.filter(([method]) => method === 'remove').map(([, args]) => args.bucket),
+    ['tutor-documents', 'tutor-payslip-documents']);
+  assert.deepEqual(calls.filter(([method]) => method === 'remove').map(([, args]) => args.paths[0]),
+    ['tutor/reference.pdf', 'tutor/invoice/payslip_invoice-draft.pdf']);
+  const receipt = calls.find(([name]) => name === 'mark_tutor_deletion_storage_deleted')[1];
+  assert.equal(receipt.p_files_removed, 2);
+});
+
+test('a failed draft payslip removal leaves the tutor deletion retryable', async () => {
+  const { calls, request } = worker('process-tutor-deletion', {
+    rpc: claimedTutor,
+    remove: (bucket) => bucket === 'tutor-payslip-documents' ? { error: { message: 'temporary_storage_error' } } : { error: null },
+  });
+  assert.equal((await request()).status, 500);
+  assert.ok(!calls.some(([name]) => name === 'mark_tutor_deletion_storage_deleted' || name === 'erase_tutor_data'));
+  const failure = calls.find(([name]) => name === 'record_tutor_deletion_error')[1];
+  assert.equal(failure.p_claim_token, calls[0][1].p_claim_token);
 });
 
 for (const name of ['process-tutor-deletion', 'process-privacy-deletion']) {

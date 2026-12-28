@@ -11696,6 +11696,10 @@ export type Database = {
           student_id: string
         }[]
       }
+      get_tutor_deletion_draft_payslip_paths: {
+        Args: { p_claim_token: string; p_request_id: string }
+        Returns: string[]
+      }
       get_tutor_deletion_storage_manifest: {
         Args: { p_request_id: string }
         Returns: Json

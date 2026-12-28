@@ -62,10 +62,11 @@ retention tests; the functions do not discover schema additions automatically.
 
 ## Tutor account deletion
 
-`request_tutor_deletion(tutor_id, reason)` is an AAL2 platform-admin entry
-point. It invokes `process-tutor-deletion`, a resumable trusted worker that
-locks the tutor, bans Auth access, deletes their private `tutor-documents`,
-erases onboarding/availability/volunteer/community data, removes their Auth
+`request_tutor_deletion(tutor_id, reason)` requires an active platform admin.
+The candidate requires AAL2 when the `enforce_admin_aal2` flag is enabled.
+The resumable `process-tutor-deletion` worker locks the tutor, bans Auth access,
+removes their private `tutor-documents` and cached draft payslips, erases covered
+onboarding, availability, volunteer and community data, removes their Auth
 account, and writes an immutable completion receipt. Tutor payments, historical
 classes, allocations, sessions, and audit events remain as inactive,
 de-identified records so finance and operational retention is not broken by a
@@ -94,7 +95,7 @@ remediation branch. Production status is tracked in the remediation tracker.
 | Progress-report records and PDFs, submission staging attempts, notification outbox | Remove subject Storage objects through the Storage API before database erasure. Remove subject records and pending notification payloads. | Exercise partial Storage failures and retry. |
 | Communication preferences and messages | Delete preferences and non-financial messages. Redact financial message snapshots, cancel pending sends, and retain transaction references. Export allowlisted communications fields and delivery events. | Confirm the financial retention basis and provider-side disposition. |
 | Moodle learner links and tokens | Keep each local link until remote suspension is confirmed. Export link metadata without credentials. Delete local links and tokens after suspension. | Verify Moodle plugin and worker compatibility. Decide how Moodle profiles, grades, submissions, logs and non-manual enrolments are retained or erased. |
-| Tutor data, payslips and financial history | The worker erases tutor identity and operational records covered by its manifest. Financial history is retained. | Verify payslip PDF retention and access rules with the finance owner. Tutor payslip Storage coverage remains open. |
+| Tutor data, payslips and financial history | The worker erases tutor identity and operational records covered by its manifest. The candidate also removes previously cached draft payslips under the subject's invoice paths and renders new drafts without storing them. Approved and paid PDFs and payroll records stay under the existing financial retention controls. | Finance-owner approval is still required for the retention period and disposition of approved and paid PDFs. |
 | Expired private objects in scheduled retention | The draft apply path rejects cleanup while a qualifying Storage object remains. A dry run preserves the object references for Storage API cleanup. | Supply and verify the approved Storage cleanup procedure before enabling scheduled apply. |
 
 Claim-bound worker stage writes prevent an expired worker from advancing a
