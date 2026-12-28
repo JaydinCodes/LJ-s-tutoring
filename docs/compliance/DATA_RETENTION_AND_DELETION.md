@@ -82,3 +82,22 @@ foreign-key cascade.
 
 Legal review is required before these technical controls are treated as a full
 POPIA retention and data-subject-rights programme.
+
+## Pending remediation release
+
+The forward migrations and matching workers add these controls on the
+remediation branch. Production status is tracked in the remediation tracker.
+
+| Records | Disposition | Verification or policy still required |
+| --- | --- | --- |
+| Independent Practice questions, sessions and learning attempts | Export subject records. Erase practice questions and sessions before their referenced attempts. | Replay against populated synthetic data and verify another learner's records survive. |
+| Progress-report records and PDFs, submission staging attempts, notification outbox | Remove subject Storage objects through the Storage API before database erasure. Remove subject records and pending notification payloads. | Exercise partial Storage failures and retry. |
+| Communication preferences and messages | Delete preferences and non-financial messages. Redact financial message snapshots, cancel pending sends, and retain transaction references. Export allowlisted communications fields and delivery events. | Confirm the financial retention basis and provider-side disposition. |
+| Moodle learner links and tokens | Keep each local link until remote suspension is confirmed. Export link metadata without credentials. Delete local links and tokens after suspension. | Verify Moodle plugin and worker compatibility. Decide how Moodle profiles, grades, submissions, logs and non-manual enrolments are retained or erased. |
+| Tutor data, payslips and financial history | The worker erases tutor identity and operational records covered by its manifest. Financial history is retained. | Verify payslip PDF retention and access rules with the finance owner. Tutor payslip Storage coverage remains open. |
+| Expired private objects in scheduled retention | The draft apply path rejects cleanup while a qualifying Storage object remains. A dry run preserves the object references for Storage API cleanup. | Supply and verify the approved Storage cleanup procedure before enabling scheduled apply. |
+
+Claim-bound worker stage writes prevent an expired worker from advancing a
+request or releasing a new worker's lease. An external Moodle failure leaves
+the request pending and eligible for a retry. For the release sequence, see
+[Production release guardrails](../deployment/PRODUCTION_RELEASE_GUARDRAILS.md).

@@ -177,6 +177,10 @@ The ordered, immutable migrations below are the canonical database and RLS polic
 | `20261228130000_grade9_spaced_revision_content.sql` | `f372cce715716642acda2d9632728a1f4599b8cda60a734925947f6a7bc06980` |
 | `20261228131000_spaced_revision_delivery.sql` | `ed2e6b6dac3615090e8dcac88d61bf20bc17e45a59ed613c2de642cac082f60a` |
 | `20261228140000_grade9_educational_quality.sql` | `744ba304c7cc757110d7f16bb74c258f08c30e30b2a937cfc2caab2b2f426c91` |
+| `20261229095000_packet11a_curriculum_table_rls.sql` | `f2279223fc066f29a07fd9e0b22e38b744fd4b07026743cf24c07c50ec75eed9` |
+| `20261229100000_packet11a_rls_and_active_principal_hardening.sql` | `8494a1977246fa58eb015c71f281e814703f7f9f105ffca68d91d4d263c6eb29` |
+| `20261229101000_packet11a_popia_erasure_export_retention_hardening.sql` | `2254da16e5af86b5d42647f1770454d4123fc0fb9964c1ed94e3c9c47058d8ad` |
+| `20261229110000_packet12_moodle_sync_hardening.sql` | `4ed061ce1744c6b49b8a8524097b2e1f15512c2248c876fd2ff7b0bfc9454272` |
 
 ## Regeneration
 
