@@ -27,6 +27,16 @@ The audit reviewed each section’s curriculum placement, prerequisite explanati
 | t1-proportion | T1-WN-08, T1-WN-09 | Strengthened · Line through zero and fixed worker-hour model |
 | t1-finance | T1-WN-10, T1-WN-11, T1-WN-12, T1-WN-13, T1-WN-14, T1-WN-15, T1-WN-16, T1-WN-17, T1-WN-18, T1-WN-19 | Strengthened · Hundred square, receipts, balance and interest models |
 
+### Whole Numbers route comparison
+
+| Learner surface | Coverage relevant to consolidation |
+| --- | --- |
+| Interactive studio | Six scenes cover number families, factor arrays, two factor-tree choices, HCF and LCM, proportional reasoning, and a discount and VAT receipt. The three factor-related discoveries have direct links. |
+| Guided pathway | Nineteen sections cover the mapped Whole Numbers subtopics. The pathway also teaches budgets, simple and compound interest, loans, exchange rates, and commission with worked examples and practice. |
+| Reviewed lesson | Serves the approved explanation and worked example for the mapped skill and links to the existing recorded activity where available. |
+
+Keep all three routes available. Retiring a route requires a per-section check of its examples, interactive choices, recorded practice links and direct discovery links against the proposed replacement. A shared skill code establishes curriculum placement only.
+
 ## Term 1 · Integers
 
 | ATP subtopic ID | Existing section(s) | Instructional evidence and level of change |

@@ -45,6 +45,12 @@ sudo MOODLE_DOMAIN=moodle.projectodysseus.live \
 
 ## Link Classes, Learners, and Tokens
 
+### Existing Azure deployment verification
+
+The public login returned HTTP 200, and the Azure App Service was running with HTTPS-only enabled. Read-only Azure inspection found the registry admin account enabled, managed-identity image pulls disabled, and PostgreSQL using the Azure-wide firewall rule. Schedule an approved cutover that verifies the managed-identity image pull and the scoped database connection before removing the existing access paths.
+
+The candidate erasure worker requires a response with `privacyconfirmed` from the Moodle sync plugin. Before enabling that worker in production, check plugin version `2026122900` or later and verify suspension and repeat requests with an authorised synthetic learner. A successful login-page check only confirms the public HTTPS route.
+
 Use the Admin portal (**Classes & Moodle → Moodle 1-Click Sync**) once `MOODLE_BASE_URL` and `MOODLE_ADMIN_TOKEN` are configured in Supabase Edge Function secrets.
 
 For CLI fallback / token rotation on the Moodle host:

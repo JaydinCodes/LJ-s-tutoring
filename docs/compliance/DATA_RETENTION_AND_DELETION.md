@@ -72,6 +72,9 @@ classes, allocations, sessions, and audit events remain as inactive,
 de-identified records so finance and operational retention is not broken by a
 foreign-key cascade.
 
+The Storage receipt counts paths the worker cleared. A path already absent
+when the worker resumes counts as cleared.
+
 ## Minimum evidence per request
 
 - requester identity and guardian authority where the learner is a minor;
