@@ -157,7 +157,12 @@ async function activityState(email: string, activityCode: string) {
   const client = await authenticatedClient(email);
   const { data, error } = await client.rpc('get_my_learning_activity_state', { p_activity_code: activityCode });
   expect(error).toBeNull();
-  return data as Array<{ attempt_id: string | null; attempt_status: string | null }>;
+  return data as Array<{
+    attempt_id: string | null;
+    attempt_status: string | null;
+    question_version_id: string;
+    stage_type: string;
+  }>;
 }
 
 test('A — a new Grade 9 learner completes a real Integers baseline and receives a persisted recommendation', async ({ page }, testInfo) => {
@@ -211,10 +216,15 @@ test('C — Grade 8 bridge support preserves return context to the original Grad
   await page.goto('/dashboard/student/learning/topic/INTEGERS');
   await page.getByRole('button', { name: /Make this my current topic|This is my current topic/ }).click();
 
-  // First create actual weak Grade 8 prerequisite evidence through the same
-  // learner-facing activity and evaluator used in a real session.
-  await page.goto('/dashboard/student/learning/bridge/G8-NUM-INTEGERS-OPERATIONS?returnTopic=INTEGERS');
-  await page.getByRole('link', { name: 'Practise this foundation' }).click();
+  const bridgeActivity = 'A.G8.S4.G8-INTEGERS';
+  const practice = await activityState(emails.bridge, bridgeActivity);
+  const question = practice.find((item) => item.stage_type === 'independent_practice');
+  expect(question).toBeDefined();
+
+  // A fresh unassisted response in the bridge's independent stage can reveal
+  // a prerequisite weakness without counting its guided questions as mastery.
+  const independentQuestionPath = `/dashboard/student/learning/activity/${bridgeActivity}?question=${question!.question_version_id}`;
+  await page.goto(independentQuestionPath);
   await completeActivity(page, 'incorrect', true);
   const bridgeClient = await authenticatedClient(emails.bridge);
   const { data: bridgeMastery, error: bridgeMasteryError } = await bridgeClient.rpc('get_my_learning_mastery_summary');
@@ -227,26 +237,31 @@ test('C — Grade 8 bridge support preserves return context to the original Grad
   await page.goto('/dashboard/student/learning/activity/A.G9.S4.INTEGER-OPS');
   await completeActivity(page, 'incorrect', true);
   await page.goto('/dashboard/student/learning');
-  await expect(page.getByRole('link', { name: 'Open the bridge lesson' })).toBeVisible();
-  await page.getByRole('link', { name: 'Open the bridge lesson' }).click();
+  await expect(page.getByRole('link', { name: 'Review a prerequisite' })).toBeVisible();
+  await page.getByRole('link', { name: 'Review a prerequisite' }).click();
   await expect(page.getByRole('heading', { name: /Grade 8 (support|foundation)/ })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Return to your Grade 9 topic' })).toHaveAttribute('href', '/dashboard/student/learning/topic/INTEGERS');
   await capture(page, testInfo, 'grade8-bridge', 390, 844);
-  await page.getByRole('link', { name: 'Practise this foundation' }).click();
+  await expect(page.getByRole('link', { name: 'Practise this foundation' })).toBeVisible();
+  await page.goto(independentQuestionPath);
   await completeActivity(page, 'correct', true);
-  const bridgeProgress = await activityState(emails.bridge, 'A.G8.S4.G8-INTEGERS');
-  // Retrying the same guided-practice question updates the existing
-  // retry-safe attempt rather than manufacturing a second evidence row.
+  const bridgeProgress = await activityState(emails.bridge, bridgeActivity);
+  // Retrying the same question updates the existing retry-safe attempt.
   // Prove that the bridge practice remains durably evaluated without
   // treating a retry as independent evidence.
   expect(bridgeProgress.filter((item) => item.attempt_id && item.attempt_status === 'evaluated')).toHaveLength(1);
   await page.goto('/dashboard/student/learning/bridge/G8-NUM-INTEGERS-OPERATIONS?returnTopic=INTEGERS');
   await page.getByRole('link', { name: 'Return to your Grade 9 topic' }).click();
   await expect(page).toHaveURL('/dashboard/student/learning/topic/INTEGERS');
-  const { data: journey, error: journeyError } = await bridgeClient.rpc('get_my_grade9_term1_learning_journey');
-  expect(journeyError).toBeNull();
-  expect(JSON.stringify(journey)).toContain('PREREQUISITE_NOT_SECURE');
-  expect(JSON.stringify(journey)).toContain('G8-NUM-INTEGERS-OPERATIONS');
+  const { data: nextStep, error: nextStepError } = await bridgeClient.rpc('get_my_next_learning_step');
+  expect(nextStepError).toBeNull();
+  expect(nextStep).toMatchObject({
+    evidenceRecommendation: {
+      action: 'prerequisite',
+      targetSkillCode: 'G8-NUM-INTEGERS-OPERATIONS',
+      topicCode: 'INTEGERS',
+    },
+  });
   writeEvidence(testInfo, 'C-grade8-bridge', { authenticatedUser: emails.bridge, originalTopic: 'INTEGERS', persistedPrerequisiteState: 'emerging', observed: 'learner-generated prerequisite evidence produced the Grade 8 recommendation; the approved bridge opened through the learner route with return-topic context preserved' });
 });
 

@@ -40,8 +40,13 @@ language sql stable set search_path = '' as $$
           then 'topic'
         when exists (select 1 from public.independent_practice_questions q where q.attempt_id = attempt.id)
           then case when evidence.cognitive_level = 'problem_solving' then 'transfer' else 'independent' end
-        when version.activity_type in ('independent_practice','interleaved_review','investigation')
-          and not exists (
+        when (version.activity_type in ('independent_practice','interleaved_review','investigation')
+          or exists (
+            select 1 from public.learning_activity_stage_questions q
+            join public.learning_activity_stages stage on stage.id = q.learning_activity_stage_id
+            where q.question_version_id = version.id
+              and stage.stage_type in ('independent_practice','interleaved_review','exit_check')
+          )) and not exists (
             select 1 from public.learning_activity_stage_questions q
             join public.learning_activity_stages stage on stage.id = q.learning_activity_stage_id
             where q.question_version_id = version.id
@@ -325,8 +330,14 @@ begin
       from public.grade9_learning_recommendations r
       left join public.learning_recommendation_reasons reason on reason.recommendation_id=r.id
       where r.student_id=v_student_id and r.status='open'
-        and not exists (select 1 from public.recommendation_rule_sets rule
-          where rule.id = r.rule_set_id and rule.code = 'GRADE9-EVIDENCE-RECOMMENDATIONS-V2')
+        -- Explicit activity recommendations, including demo fixtures, are
+        -- available through the established approved-activity lookup.
+        and not exists (
+          select 1 from public.recommendation_rule_sets rule
+          join public.skill_mastery_evaluations evaluation on evaluation.id = r.mastery_evaluation_id
+          where rule.id = r.rule_set_id and rule.code = 'GRADE9-EVIDENCE-RECOMMENDATIONS-V2'
+            and evaluation.automatic_evidence_fingerprint like 'v2:%'
+        )
       group by r.id order by r.created_at desc limit 1
     ) recommendation
     join public.curriculum_skills skill on skill.id=recommendation.skill_id

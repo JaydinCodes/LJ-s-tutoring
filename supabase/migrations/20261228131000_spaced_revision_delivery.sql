@@ -610,8 +610,13 @@ language sql stable security definer set search_path = '' as $$
           then 'topic'
         when exists (select 1 from public.independent_practice_questions q where q.attempt_id = attempt.id)
           then case when evidence.cognitive_level = 'problem_solving' then 'transfer' else 'independent' end
-        when version.activity_type in ('independent_practice','interleaved_review','investigation')
-          and not exists (
+        when (version.activity_type in ('independent_practice','interleaved_review','investigation')
+          or exists (
+            select 1 from public.learning_activity_stage_questions q
+            join public.learning_activity_stages stage on stage.id = q.learning_activity_stage_id
+            where q.question_version_id = version.id
+              and stage.stage_type in ('independent_practice','interleaved_review','exit_check')
+          )) and not exists (
             select 1 from public.learning_activity_stage_questions q
             join public.learning_activity_stages stage on stage.id = q.learning_activity_stage_id
             where q.question_version_id = version.id
