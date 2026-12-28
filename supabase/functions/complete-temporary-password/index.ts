@@ -34,6 +34,7 @@ Deno.serve(async (req) => {
     .from('profiles')
     .select('role')
     .eq('auth_user_id', user.id)
+    .eq('account_status', 'active')
     .maybeSingle();
   if (profileError || (profile as { role?: string } | null)?.role !== 'student') return json({ error: 'student_required' }, 403);
   if (user.app_metadata?.require_password_change !== true) return json({ error: 'temporary_password_not_required' }, 409);

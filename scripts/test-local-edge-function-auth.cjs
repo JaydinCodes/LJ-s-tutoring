@@ -120,8 +120,15 @@ async function main() {
   assertLocal(local.API_URL);
   const studentToken = await passwordToken(local.API_URL, local.ANON_KEY, studentEmail);
   const tutorToken = await passwordToken(local.API_URL, local.ANON_KEY, tutorEmail);
-  const [studentProfile] = await api(local.API_URL, local.SERVICE_ROLE_KEY, `/rest/v1/profiles?select=id&email=eq.${encodeURIComponent(studentEmail)}`);
+  const [studentProfile] = await api(local.API_URL, local.SERVICE_ROLE_KEY, `/rest/v1/profiles?select=id,auth_user_id,account_status&email=eq.${encodeURIComponent(studentEmail)}`);
   if (!studentProfile?.id) throw new Error('Run npm run test:e2e:supabase before the Edge authorization matrix.');
+  if (!studentProfile.auth_user_id || studentProfile.account_status !== 'active') {
+    throw new Error('The local Edge authorization student fixture must have an active profile and linked Auth user.');
+  }
+  const studentUser = await api(local.API_URL, local.SERVICE_ROLE_KEY, `/auth/v1/admin/users/${studentProfile.auth_user_id}`);
+  if (studentUser?.id !== studentProfile.auth_user_id || studentUser.app_metadata?.require_password_change === true) {
+    throw new Error('The local Edge authorization student fixture must already have completed its password change.');
+  }
   const [student] = await api(local.API_URL, local.SERVICE_ROLE_KEY, `/rest/v1/students?select=id,status&profile_id=eq.${studentProfile.id}`);
   if (!student?.id) throw new Error('The local student fixture is missing.');
 
@@ -148,6 +155,7 @@ async function main() {
     const gatewayChecked = {
       'grade-submission': {},
       'odie-careers-chat-stream': {},
+      'complete-temporary-password': { password },
       'refresh-stale-weekly-reports': {},
       'admin-invite-user': { mode: 'list' },
     };
@@ -250,9 +258,31 @@ async function main() {
     }
 
     await setStudentStatus(local.API_URL, local.SERVICE_ROLE_KEY, student.id, 'active');
-    for (const name of ['grade-submission', 'odie-careers-chat-stream']) {
-      const result = await edge(local.API_URL, local.ANON_KEY, name, studentToken, {});
-      if ([401, 403].includes(result.status)) throw new Error(`${name} must admit an active learner before processing the request; received ${result.status}: ${result.body}`);
+
+    const profilePath = `/rest/v1/profiles?id=eq.${studentProfile.id}`;
+    const learnerHandlers = {
+      'grade-submission': { body: {}, activeStatus: 400 },
+      'odie-careers-chat-stream': { body: {}, activeStatus: 400 },
+      'complete-temporary-password': { body: { password }, activeStatus: 409 },
+    };
+    try {
+      await api(local.API_URL, local.SERVICE_ROLE_KEY, profilePath, {
+        method: 'PATCH',
+        body: { account_status: 'suspended' },
+      });
+      for (const [name, { body }] of Object.entries(learnerHandlers)) {
+        await expectEdgeStatus(local.API_URL, local.ANON_KEY, name, studentToken, body, 403,
+          'must reject a previously issued JWT when the profile is suspended and the learner record remains active');
+      }
+    } finally {
+      await api(local.API_URL, local.SERVICE_ROLE_KEY, profilePath, {
+        method: 'PATCH',
+        body: { account_status: studentProfile.account_status },
+      });
+    }
+    for (const [name, { body, activeStatus }] of Object.entries(learnerHandlers)) {
+      await expectEdgeStatus(local.API_URL, local.ANON_KEY, name, studentToken, body, activeStatus,
+        'must admit the restored active profile before validating the operation');
     }
 
     const serviceWorker = await edge(local.API_URL, local.ANON_KEY, 'grade-submission', local.SERVICE_ROLE_KEY, { submissionId: '00000000-0000-0000-0000-000000000099' });
