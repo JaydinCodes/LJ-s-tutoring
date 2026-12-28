@@ -3,8 +3,8 @@ select plan(8);
 
 -- 1-2: Unprivileged roles cannot execute Moodle service-role RPCs.
 select ok(
-  not has_function_privilege('anon', 'public.admin_moodle_get_sync_state()', 'EXECUTE')
-  and not has_function_privilege('authenticated', 'public.admin_moodle_get_sync_state()', 'EXECUTE'),
+  not has_function_privilege('anon', 'public.admin_moodle_get_sync_state(uuid[])', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'public.admin_moodle_get_sync_state(uuid[])', 'EXECUTE'),
   'anon and authenticated cannot execute admin_moodle_get_sync_state'
 );
 
@@ -16,7 +16,7 @@ select ok(
 
 -- 3: service_role has EXECUTE on both RPCs.
 select ok(
-  has_function_privilege('service_role', 'public.admin_moodle_get_sync_state()', 'EXECUTE')
+  has_function_privilege('service_role', 'public.admin_moodle_get_sync_state(uuid[])', 'EXECUTE')
   and has_function_privilege('service_role', 'public.get_moodle_learner_context(uuid, uuid, uuid[])', 'EXECUTE'),
   'service_role can execute Moodle sync RPCs'
 );

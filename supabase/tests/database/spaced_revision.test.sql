@@ -168,6 +168,7 @@ select is(public.complete_my_learning_retention_check(current_setting('revision.
   'the second item can provide new conflicting evidence');
 select is(public.get_my_revision_overview()#>>'{focus,0,signal}','weak','two distinct errors warrant a refresher');
 reset role;
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
 select is((public.get_skill_mastery_evidence_input(pg_temp.rev(21),(select skill_id from baseline_form),30)#>>'{retention,signal}'),
   'weak','the existing mastery engine sees the actual retention signal');
 select ok(not exists (select 1 from public.assignment_submissions where student_id=pg_temp.rev(21)),
