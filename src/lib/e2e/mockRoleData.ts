@@ -540,10 +540,14 @@ export function getE2ENgoReports(): { reports: NgoAggregateReport[] } {
       ngo_partner_id: 'e2e-ngo-1',
       ngo_partner_name: 'ProVision Launch Partner',
       student_count: 1,
-      released_results: 1,
-      average_mark: 78,
-      active_classes: 1,
-      progress_topic_count: 2,
+      marked_submissions: null,
+      session_count: null,
+      attended_session_count: null,
+      attendance_rate: null,
+      competency_evidence_count: null,
+      average_competency_score: null,
+      intervention_count: null,
+      suppressed: true,
     }],
   };
 }

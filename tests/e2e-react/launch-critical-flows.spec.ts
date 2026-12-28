@@ -263,6 +263,8 @@ test('NGO partner can view permitted cohort reports', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Cohort impact' })).toBeVisible();
   await expect(page.getByText('ProVision Launch Partner').first()).toBeVisible();
   await expect(page.getByText('Learners').first()).toBeVisible();
+  await expect(page.getByText('Withheld', { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText('Some outcomes are withheld because the cohort is below the minimum reporting size.')).toBeVisible();
 });
 
 test('logout clears session and protected routes require login again', async ({ page }) => {

@@ -11,10 +11,13 @@ import { loadNgoReports, type NgoAggregateReport } from './ngoReportsRepository'
 export function NgoReportsRoute() {
   const { data, loading, error, reload } = useAsyncResource(loadNgoReports, []);
   const reports = data?.reports || [];
+  const hasSuppressedReports = reports.some((report) => report.suppressed);
+  const sessions = sumReported(reports.map((report) => report.session_count));
+  const attendance = sumReported(reports.map((report) => report.attended_session_count));
   const metrics: DashboardMetric[] = [
     { label: 'Partner reports', value: String(reports.length), helper: 'Aggregate rows visible to your partner role.', tone: 'teal' },
     { label: 'Learners', value: String(reports.reduce((total, report) => total + report.student_count, 0)), helper: 'Learner count only, no names exposed.', tone: 'blue' },
-    { label: 'Marked submissions', value: String(reports.reduce((total, report) => total + report.released_results, 0)), helper: 'Aggregate marked work, not a learner outcome count.', tone: 'amber' },
+    { label: 'Marked submissions', value: formatMetric(sumReported(reports.map((report) => report.marked_submissions))), helper: 'Total marked work across your cohorts.', tone: 'amber' },
   ];
 
   return (
@@ -27,11 +30,12 @@ export function NgoReportsRoute() {
       ) : null}
       {data && reports.length ? (
         <>
+        {hasSuppressedReports ? <p role="status">Some outcomes are withheld because the cohort is below the minimum reporting size.</p> : null}
         <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <ImpactMetric label="Session delivery" value={String(reports.reduce((total, report) => total + (report.session_count || 0), 0))} helper="Scheduled tutor sessions captured across visible cohorts." />
-          <ImpactMetric label="Attendance" value={formatRate(reports)} helper="Present or late sessions as a share of recorded sessions." />
-          <ImpactMetric label="Competency evidence" value={String(reports.reduce((total, report) => total + (report.competency_evidence_count || 0), 0))} helper="Released rubric criteria supporting the learning view." />
-          <ImpactMetric label="Interventions shared" value={String(reports.reduce((total, report) => total + (report.intervention_count || 0), 0))} helper="Released feedback items with a next learning action." />
+          <ImpactMetric label="Session delivery" value={formatMetric(sessions)} helper="Tutor sessions recorded across your cohorts." />
+          <ImpactMetric label="Attendance" value={formatMetric(sessions && attendance != null ? Math.round(attendance / sessions * 100) : null, '%')} helper="Present or late sessions as a share of recorded sessions." />
+          <ImpactMetric label="Competency evidence" value={formatMetric(sumReported(reports.map((report) => report.competency_evidence_count)))} helper="Recorded competency evidence across your cohorts." />
+          <ImpactMetric label="Interventions shared" value={formatMetric(sumReported(reports.map((report) => report.intervention_count)))} helper="Released feedback items with a next learning action." />
         </section>
         <Card>
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -47,12 +51,11 @@ export function NgoReportsRoute() {
               columns={[
                 { key: 'partner', label: 'Partner', render: (row) => <span className="font-semibold text-slate-950">{row.ngo_partner_name}</span> },
                 { key: 'learners', label: 'Learners', render: (row) => row.student_count },
-                { key: 'results', label: 'Marked work', render: (row) => row.released_results },
-                { key: 'average', label: 'Average mark', render: (row) => row.average_mark == null ? '--' : `${row.average_mark}%` },
-                { key: 'classes', label: 'Active classes', render: (row) => row.active_classes },
-                { key: 'signals', label: 'Progress signals', render: (row) => row.progress_topic_count },
-                { key: 'attendance', label: 'Attendance', render: (row) => row.attendance_rate == null ? '--' : `${row.attendance_rate}%` },
-                { key: 'evidence', label: 'Competency evidence', render: (row) => row.competency_evidence_count || 0 },
+                { key: 'availability', label: 'Outcomes', render: (row) => row.suppressed ? 'Withheld' : 'Available' },
+                { key: 'results', label: 'Marked work', render: (row) => formatMetric(row.marked_submissions) },
+                { key: 'average', label: 'Average competency score', render: (row) => formatMetric(row.average_competency_score, '%') },
+                { key: 'attendance', label: 'Attendance', render: (row) => formatMetric(row.attendance_rate, '%') },
+                { key: 'evidence', label: 'Competency evidence', render: (row) => formatMetric(row.competency_evidence_count) },
               ]}
             />
           </div>
@@ -64,4 +67,15 @@ export function NgoReportsRoute() {
 }
 
 function ImpactMetric({ label, value, helper }: { label: string; value: string; helper: string }) { return <Card><p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-aegean">Delivery & outcomes</p><p className="mt-2 text-2xl font-semibold text-slate-950">{value}</p><p className="mt-1 font-semibold text-slate-950">{label}</p><p className="mt-2 text-sm leading-6 text-slate-600">{helper}</p></Card>; }
-function formatRate(reports: NgoAggregateReport[]) { const sessions = reports.reduce((total, report) => total + (report.session_count || 0), 0); const attended = reports.reduce((total, report) => total + (report.attended_session_count || 0), 0); return sessions ? `${Math.round(attended / sessions * 100)}%` : '--'; }
+function sumReported(values: (number | null)[]): number | null {
+  let total = 0;
+  for (const value of values) {
+    if (value === null) return null;
+    total += value;
+  }
+  return total;
+}
+
+function formatMetric(value: number | null, suffix = '') {
+  return value === null ? '—' : `${value}${suffix}`;
+}
