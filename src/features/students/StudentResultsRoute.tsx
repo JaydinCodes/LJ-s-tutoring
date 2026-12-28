@@ -111,7 +111,7 @@ function ReleasedMarks() {
 
 function MoodleGradebookSection() {
   const gradebook = useMoodleGradebook();
-  if (!gradebook) return null;
+  if (!gradebook || gradebook.state === 'unlinked') return null;
   return (
     <section className="record-section" aria-labelledby="moodle-gradebook-title">
       <h2 id="moodle-gradebook-title">Moodle gradebook &amp; feedback</h2>

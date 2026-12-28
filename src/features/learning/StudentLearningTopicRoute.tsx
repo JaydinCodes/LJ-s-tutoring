@@ -299,8 +299,8 @@ export function StudentLearningTopicRoute() {
   const topicQuery = useGrade9LearningTopic(topicCode);
   const mapQuery = useGrade9Term1TopicLearningMap(topicCode);
   const videosQuery = useApprovedLearningVideos();
-  const moodleGuides = useGrade9MoodleLevelGuides();
   const [thinkingGuideOpen, setThinkingGuideOpen] = useState(false);
+  const moodleGuides = useGrade9MoodleLevelGuides(thinkingGuideOpen);
   const topicTerm = mapQuery.data?.term ?? topicQuery.data?.term ?? (isGrade9Term1TopicCode(topicCode) ? 1 : term4TopicCodes.has(topicCode) ? 4 : term3TopicCodes.has(topicCode) ? 3 : 2);
   const journeyQuery = useGrade9Term1LearningJourney(topicTerm);
   const setContext = useSetGrade9Term1LearningContextMutation();

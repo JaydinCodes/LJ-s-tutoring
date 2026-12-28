@@ -1,16 +1,51 @@
 // Production Admin -> Moodle 1-Click Sync handler.
 //
 // Security invariants:
-// - Strictly requires an active platform administrator JWT (verified via Supabase Auth + profiles)
+// - Strictly requires an active platform administrator JWT (`account_status === 'active'`)
 //   BEFORE checking optional Moodle configuration or making any outbound request.
+// - Restricts CORS strictly to allowlisted Project Odysseus origins (never `*`).
 // - Enforces public HTTPS-only MOODLE_BASE_URL (rejecting http://, loopback, and private IP ranges).
 // - Uses server-side-only MOODLE_ADMIN_TOKEN against Moodle's restricted `odysseus_admin_sync` service.
 // - Never returns raw Moodle learner tokens or Moodle admin tokens to the browser.
-// - Strips HTML strictly into plain text for admin review and rejects angle brackets/control chars on publish.
+// - Canonicalises Moodle HTML via the shared fail-closed parser (`../_shared/moodle-html.ts`)
+//   so admin-approved plain text matches `moodle-courses` identically.
+// - Protects Moodle admins/teachers from `odysseusrest` `CAP_PROHIBIT` role assignment.
+// - Bounds `sync_class_students` to chunked batches with compensating rollback on DB write failure.
+// - Fails loudly on remote Moodle revocation failure and keeps failed revocations retryable.
+// - Scopes sync state and mutating actions by organisation membership.
+
+import {
+  canonicalizeMoodlePlainText,
+  normalizeHttpsMoodleBaseUrl,
+} from '../_shared/moodle-html.ts';
+import { revokeMoodleLearner } from '../_shared/moodle-revocation.ts';
+
+export { canonicalizeMoodlePlainText, normalizeHttpsMoodleBaseUrl };
 
 const UUID_PATTERN = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const SUBTOPIC_PATTERN = /^[a-z][a-z0-9-]{1,59}$/;
 const TOPIC_CODE_PATTERN = /^[A-Z0-9-]{2,48}$/;
+
+const DEFAULT_SYNC_BATCH_LIMIT = 5;
+const MAX_SYNC_BATCH_LIMIT = 10;
+const SYNC_TIME_BUDGET_MS = 35_000;
+
+const RESERVED_MOODLE_USERNAMES = new Set(['guest', 'admin', 'odysseusadmin']);
+
+const PRODUCTION_ORIGINS = new Set([
+  'https://projectodysseus.live',
+  'https://www.projectodysseus.live',
+  'https://student.projectodysseus.live',
+  'https://tutor.projectodysseus.live',
+  'https://admin.projectodysseus.live',
+]);
+
+const LOCAL_DEV_ORIGINS = new Set([
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:8080',
+  'http://127.0.0.1:8080',
+]);
 
 export type Transport = (url: string, options: RequestInit) => Promise<Response>;
 
@@ -19,13 +54,6 @@ export type AdminMoodleSyncConfig = {
   serviceRoleKey: string;
   moodleBaseUrl: string;
   moodleAdminToken: string;
-};
-
-const CORS_HEADERS: Record<string, string> = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type',
-  'access-control-allow-methods': 'POST, OPTIONS',
-  'cache-control': 'no-store',
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -37,56 +65,37 @@ const isValidUuid = (value: unknown): value is string =>
 const isPositiveInt = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 
-export function normalizeHttpsMoodleBaseUrl(raw: string | undefined): string | null {
-  const trimmed = (raw ?? '').trim().replace(/\/+$/, '');
-  if (!trimmed) return null;
-  let parsed: URL;
-  try {
-    parsed = new URL(trimmed);
-  } catch {
-    return null;
-  }
-  if (parsed.protocol !== 'https:') return null;
-  if (parsed.username || parsed.password || parsed.search || parsed.hash) return null;
-  if (parsed.pathname !== '' && parsed.pathname !== '/') return null;
-
-  const host = parsed.hostname.toLowerCase();
-  if (
-    !host
-    || host === 'localhost'
-    || host.endsWith('.local')
-    || host === '::1'
-    || /^127\./.test(host)
-    || /^10\./.test(host)
-    || /^169\.254\./.test(host)
-    || /^192\.168\./.test(host)
-    || /^172\.(?:1[6-9]|2\d|3[0-1])\./.test(host)
-    || /^\[?fe80:/i.test(host)
-    || /^\[?fc|^\[?fd/i.test(host)
-  ) {
-    return null;
-  }
-  return parsed.origin;
+function isLocalSupabaseOrigin(supabaseUrl: string): boolean {
+  return /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/i.test(supabaseUrl);
 }
 
-const HTML_ENTITIES: Record<string, string> = {
-  nbsp: ' ',
-  amp: '&',
-  quot: '"',
-  '#39': "'",
-  apos: "'",
-};
+function resolveAllowedOrigin(request: Request, supabaseUrl: string): string {
+  const origin = request.headers.get('origin')?.trim() ?? '';
+  if (
+    PRODUCTION_ORIGINS.has(origin)
+    || /^https:\/\/[a-z0-9-]+\.projectodysseus\.live$/i.test(origin)
+  ) {
+    return origin;
+  }
+  if (isLocalSupabaseOrigin(supabaseUrl) && LOCAL_DEV_ORIGINS.has(origin)) {
+    return origin;
+  }
+  return 'https://projectodysseus.live';
+}
 
-export function extractPlainTextFromMoodleHtml(raw: unknown): string {
-  if (typeof raw !== 'string') return '';
-  return raw
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&(nbsp|amp|quot|#39|apos);/gi, (_match, entity: string) => HTML_ENTITIES[entity.toLowerCase()] ?? '')
-    .replace(/[<>]/g, '')
-    .replace(/[\p{Cc}]/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 500);
+function buildCorsHeaders(request: Request, supabaseUrl: string): Record<string, string> {
+  return {
+    'access-control-allow-origin': resolveAllowedOrigin(request, supabaseUrl),
+    'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type',
+    'access-control-allow-methods': 'POST, OPTIONS',
+    'cache-control': 'no-store',
+    vary: 'Origin',
+  };
+}
+
+export function extractPlainTextFromMoodleHtml(raw: unknown, maxLength = 500): string {
+  const result = canonicalizeMoodlePlainText(raw, maxLength);
+  return result.ok ? result.text : '';
 }
 
 function makeMoodleUsername(email: string, studentId: string): string {
@@ -110,10 +119,6 @@ function generateStrongPassword(): string {
   crypto.getRandomValues(bytes);
   const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
   return `Od!${hex}9a`;
-}
-
-function respond(status: number, body: unknown): Response {
-  return Response.json(body, { status, headers: CORS_HEADERS });
 }
 
 async function supabaseJson(
@@ -151,7 +156,10 @@ async function verifyActiveAdmin(
   supabaseUrl: string,
   serviceRoleKey: string,
   token: string,
-): Promise<{ ok: true; authUserId: string; profileId: string } | { ok: false; status: number; error: string }> {
+): Promise<
+  | { ok: true; authUserId: string; profileId: string; allowedOrgIds: string[] | null }
+  | { ok: false; status: number; error: string }
+> {
   const authRes = await send(`${supabaseUrl}/auth/v1/user`, {
     method: 'GET',
     redirect: 'error',
@@ -189,10 +197,37 @@ async function verifyActiveAdmin(
   if (!isRecord(profile) || profile.role !== 'admin' || !isValidUuid(profile.id)) {
     return { ok: false, status: 403, error: 'admin_required' };
   }
-  if (profile.account_status === 'suspended') {
+  if (profile.account_status !== 'active') {
     return { ok: false, status: 403, error: 'account_suspended' };
   }
-  return { ok: true, authUserId: user.id, profileId: profile.id };
+
+  const orgQuery = new URLSearchParams({
+    select: 'organization_id',
+    profile_id: `eq.${profile.id}`,
+    status: 'eq.active',
+  });
+  const orgRes = await supabaseJson(send, supabaseUrl, serviceRoleKey, `/rest/v1/organization_members?${orgQuery}`);
+  if (!orgRes.ok || !Array.isArray(orgRes.data)) {
+    return { ok: false, status: 503, error: 'org_scope_unavailable' };
+  }
+  const orgIds = Array.from(
+    new Set(
+      orgRes.data
+        .filter((row): row is Record<string, unknown> => isRecord(row) && isValidUuid(row.organization_id))
+        .map((row) => String(row.organization_id)),
+    ),
+  );
+
+  return {
+    ok: true,
+    authUserId: user.id,
+    profileId: profile.id,
+    allowedOrgIds: orgIds.length > 0 ? orgIds : null,
+  };
+}
+
+function isOrgAllowed(allowedOrgIds: string[] | null, organizationId: string): boolean {
+  return allowedOrgIds === null || allowedOrgIds.includes(organizationId);
 }
 
 async function callMoodleAdmin(
@@ -249,6 +284,27 @@ async function recordAudit(
   }).catch(() => {});
 }
 
+async function hasActiveStaffProfileForEmail(
+  send: Transport,
+  supabaseUrl: string,
+  serviceRoleKey: string,
+  email: string,
+): Promise<boolean> {
+  const query = new URLSearchParams({
+    select: 'id,role',
+    email: `ilike.${email}`,
+    role: 'in.(admin,tutor)',
+    account_status: 'eq.active',
+    limit: '1',
+  });
+  const res = await supabaseJson(send, supabaseUrl, serviceRoleKey, `/rest/v1/profiles?${query}`);
+  if (!res.ok) {
+    // Fail closed if we cannot verify staff-email protection.
+    throw new Error('staff_email_check_unavailable');
+  }
+  return Array.isArray(res.data) && res.data.length > 0;
+}
+
 export function createAdminMoodleSyncHandler(
   config: AdminMoodleSyncConfig,
   send: Transport = fetch,
@@ -257,8 +313,12 @@ export function createAdminMoodleSyncHandler(
   const serviceRoleKey = config.serviceRoleKey.trim();
 
   return async (request: Request): Promise<Response> => {
+    const corsHeaders = buildCorsHeaders(request, supabaseUrl);
+    const respond = (status: number, body: unknown) =>
+      Response.json(body, { status, headers: corsHeaders });
+
     if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: CORS_HEADERS });
+      return new Response(null, { status: 204, headers: corsHeaders });
     }
     if (request.method !== 'POST') {
       return respond(405, { error: 'method_not_allowed' });
@@ -283,14 +343,25 @@ export function createAdminMoodleSyncHandler(
       return respond(400, { error: 'invalid_action' });
     }
 
+    let scopedOrgIds: string[] | null = adminAuth.allowedOrgIds;
+    if (body.organizationId !== undefined && body.organizationId !== null) {
+      if (!isValidUuid(body.organizationId)) {
+        return respond(400, { error: 'invalid_organization_id' });
+      }
+      if (!isOrgAllowed(adminAuth.allowedOrgIds, body.organizationId)) {
+        return respond(403, { error: 'organization_scope_denied' });
+      }
+      scopedOrgIds = [body.organizationId];
+    }
+
     const moodleBaseUrl = normalizeHttpsMoodleBaseUrl(config.moodleBaseUrl);
     const moodleAdminToken = config.moodleAdminToken.trim();
     const configured = Boolean(moodleBaseUrl && moodleAdminToken);
 
-    // Load current Supabase private sync state (always available even before MOODLE_ADMIN_TOKEN is set).
+    // Load org-scoped Supabase private sync state (never exposes raw ws_token).
     const stateRes = await supabaseJson(send, supabaseUrl, serviceRoleKey, '/rest/v1/rpc/admin_moodle_get_sync_state', {
       method: 'POST',
-      body: {},
+      body: { p_organization_ids: scopedOrgIds },
     });
     if (!stateRes.ok || !isRecord(stateRes.data)) {
       const pgDetail = isRecord(stateRes.data) && typeof stateRes.data.message === 'string'
@@ -300,7 +371,16 @@ export function createAdminMoodleSyncHandler(
     }
     const syncState = stateRes.data as {
       classLinks: Array<{ id: string; organizationId: string; classId: string; moodleCourseId: number; status: string }>;
-      learnerLinks: Array<{ id: string; organizationId: string; studentId: string; moodleUserId: number; hasActiveToken: boolean; tokenExpiresAt: string | null }>;
+      learnerLinks: Array<{
+        id: string;
+        organizationId: string;
+        studentId: string;
+        moodleUserId: number;
+        status: string;
+        hasActiveToken: boolean;
+        tokenExpiresAt: string | null;
+        revocationError?: string | null;
+      }>;
       resourceMappings: Array<{ id: string; classId: string; resourceKind: string; sectionId: number; moduleId: number; topicCode: string | null; subtopicId: string; cognitiveLevel: number | null; approvedPlainText: string }>;
       gradeItemMappings: Array<{ id: string; classId: string; moodleItemId: number; title: string; marksReleased: boolean; feedbackReleased: boolean; approvedFeedbackText: string }>;
     };
@@ -369,7 +449,6 @@ export function createAdminMoodleSyncHandler(
       return respond(503, { error: 'moodle_admin_sync_not_configured' });
     }
 
-    // Mutating actions: link_class | create_and_link_course | sync_class_students | revoke_student | discover_course_content | publish_resource | publish_grade_item
     if (body.action === 'link_class' || body.action === 'create_and_link_course') {
       if (!isValidUuid(body.classId)) return respond(400, { error: 'invalid_class_id' });
       const classQuery = new URLSearchParams({
@@ -383,6 +462,9 @@ export function createAdminMoodleSyncHandler(
       }
       const cls = classRes.data[0];
       const orgId = String(cls.organization_id);
+      if (!isOrgAllowed(scopedOrgIds, orgId)) {
+        return respond(403, { error: 'organization_scope_denied' });
+      }
 
       let moodleCourseId = isPositiveInt(body.moodleCourseId) ? body.moodleCourseId : 0;
       if (body.action === 'create_and_link_course') {
@@ -426,17 +508,36 @@ export function createAdminMoodleSyncHandler(
       if (!isValidUuid(body.classId)) return respond(400, { error: 'invalid_class_id' });
       const classLink = syncState.classLinks.find((item) => item.classId === body.classId);
       if (!classLink) return respond(400, { error: 'class_not_linked_to_moodle' });
+      if (!isOrgAllowed(scopedOrgIds, classLink.organizationId)) {
+        return respond(403, { error: 'organization_scope_denied' });
+      }
+
+      const rawOffset = body.offset;
+      const rawLimit = body.limit;
+      const offset = typeof rawOffset === 'number' && Number.isSafeInteger(rawOffset) && rawOffset >= 0 ? rawOffset : 0;
+      const limit = typeof rawLimit === 'number' && Number.isSafeInteger(rawLimit) && rawLimit > 0
+        ? Math.min(rawLimit, MAX_SYNC_BATCH_LIMIT)
+        : DEFAULT_SYNC_BATCH_LIMIT;
 
       const enrolQuery = new URLSearchParams({
         select: 'student_id,students!inner(id,organization_id,status,profile_id,profiles!inner(full_name,email))',
         class_id: `eq.${body.classId}`,
         status: 'eq.active',
         'students.status': 'eq.active',
+        order: 'student_id.asc',
       });
       const enrolRes = await supabaseJson(send, supabaseUrl, serviceRoleKey, `/rest/v1/class_enrollments?${enrolQuery}`);
       if (!enrolRes.ok || !Array.isArray(enrolRes.data)) {
         return respond(500, { error: 'enrolments_load_failed' });
       }
+
+      const eligibleRows = enrolRes.data.filter(
+        (row): row is Record<string, unknown> & {
+          students: Record<string, unknown> & { profiles: Record<string, unknown> };
+        } => isRecord(row) && isRecord(row.students) && isRecord(row.students.profiles),
+      );
+      const totalEnrolled = eligibleRows.length;
+      const batch = eligibleRows.slice(offset, offset + limit);
 
       const results: Array<{
         studentId: string;
@@ -445,33 +546,64 @@ export function createAdminMoodleSyncHandler(
         moodleUserId: number | null;
         status: 'synced' | 'error';
         tokenExpiresAt?: string;
+        rollbackSucceeded?: boolean;
         error?: string;
       }> = [];
 
-      for (const row of enrolRes.data) {
-        if (!isRecord(row) || !isRecord(row.students) || !isRecord(row.students.profiles)) continue;
+      const startedAt = Date.now();
+      let processedCount = 0;
+
+      for (const row of batch) {
+        if (processedCount > 0 && Date.now() - startedAt > SYNC_TIME_BUDGET_MS) {
+          break;
+        }
+        processedCount += 1;
+
         const student = row.students;
-        const profile = student.profiles as Record<string, unknown>;
+        const profile = student.profiles;
         const studentId = String(student.id);
         const orgId = String(student.organization_id);
         const fullName = String(profile.full_name ?? 'Odysseus Learner');
         const email = String(profile.email ?? '').trim().toLowerCase();
+
+        if (orgId !== classLink.organizationId) {
+          results.push({
+            studentId,
+            fullName,
+            email,
+            moodleUserId: null,
+            status: 'error',
+            error: 'student_organization_mismatch',
+          });
+          continue;
+        }
         if (!email) {
           results.push({ studentId, fullName, email: '', moodleUserId: null, status: 'error', error: 'missing_email' });
           continue;
         }
 
+        let issuedMoodleUserId: number | null = null;
         try {
-          // 1. Reuse existing linked Moodle user ID, or look up by email, or create in Moodle.
-          let moodleUserId = syncState.learnerLinks.find((l) => l.studentId === studentId)?.moodleUserId ?? 0;
+          // 1. Reuse existing linked Moodle user ID, or look up by email (with staff-account guard), or create in Moodle.
+          let moodleUserId = syncState.learnerLinks.find((l) => l.studentId === studentId && l.status === 'active')?.moodleUserId ?? 0;
           if (!moodleUserId) {
+            const isStaffEmail = await hasActiveStaffProfileForEmail(send, supabaseUrl, serviceRoleKey, email);
+            if (isStaffEmail) {
+              throw new Error('email_belongs_to_staff_account');
+            }
+
             const lookup = await callMoodleAdmin(send, moodleBaseUrl, moodleAdminToken, 'core_user_get_users', {
               'criteria[0][key]': 'email',
               'criteria[0][value]': email,
             });
             const users = isRecord(lookup) && Array.isArray(lookup.users) ? lookup.users : [];
             if (users.length && isRecord(users[0]) && isPositiveInt(users[0].id)) {
-              moodleUserId = users[0].id;
+              const matchedId = users[0].id;
+              const matchedUsername = typeof users[0].username === 'string' ? users[0].username.trim().toLowerCase() : '';
+              if (matchedId <= 2 || RESERVED_MOODLE_USERNAMES.has(matchedUsername)) {
+                throw new Error('moodle_privileged_account_protected');
+              }
+              moodleUserId = matchedId;
             } else {
               const { firstname, lastname } = splitName(fullName);
               const created = await callMoodleAdmin(send, moodleBaseUrl, moodleAdminToken, 'core_user_create_users', {
@@ -489,14 +621,12 @@ export function createAdminMoodleSyncHandler(
             }
           }
 
-          // 2. Enrol learner as Student (roleid=5) in the linked Moodle course.
-          await callMoodleAdmin(send, moodleBaseUrl, moodleAdminToken, 'enrol_manual_enrol_users', {
-            'enrolments[0][roleid]': '5',
-            'enrolments[0][userid]': String(moodleUserId),
-            'enrolments[0][courseid]': String(classLink.moodleCourseId),
-          });
+          if (moodleUserId <= 2) {
+            throw new Error('moodle_privileged_account_protected');
+          }
 
-          // 3. Authorise on odysseus_live_readonly + issue bounded 30-day token.
+          // 2. Authorise on odysseus_live_readonly + issue bounded 30-day token FIRST
+          //    (Moodle's issue_learner_token also rejects site admins, managers, and teachers).
           const issued = await callMoodleAdmin(send, moodleBaseUrl, moodleAdminToken, 'local_odysseus_sync_issue_learner_token', {
             userid: String(moodleUserId),
             ttlseconds: String(30 * 24 * 60 * 60),
@@ -504,6 +634,14 @@ export function createAdminMoodleSyncHandler(
           if (!isRecord(issued) || typeof issued.token !== 'string' || typeof issued.expiresat !== 'string') {
             throw new Error('local_odysseus_sync_issue_learner_token did not return token/expiresat');
           }
+          issuedMoodleUserId = moodleUserId;
+
+          // 3. Enrol learner as Student (roleid=5) in the linked Moodle course.
+          await callMoodleAdmin(send, moodleBaseUrl, moodleAdminToken, 'enrol_manual_enrol_users', {
+            'enrolments[0][roleid]': '5',
+            'enrolments[0][userid]': String(moodleUserId),
+            'enrolments[0][courseid]': String(classLink.moodleCourseId),
+          });
 
           // 4. Persist link + token in Supabase private schema (never returned to browser).
           const saveRes = await supabaseJson(send, supabaseUrl, serviceRoleKey, '/rest/v1/rpc/admin_moodle_upsert_learner_link', {
@@ -516,7 +654,9 @@ export function createAdminMoodleSyncHandler(
               p_expires_at: issued.expiresat,
             },
           });
-          if (!saveRes.ok) throw new Error('Could not save learner link in Supabase');
+          if (!saveRes.ok) {
+            throw new Error('Could not save learner link in Supabase');
+          }
 
           results.push({
             studentId,
@@ -527,52 +667,113 @@ export function createAdminMoodleSyncHandler(
             tokenExpiresAt: issued.expiresat,
           });
         } catch (error) {
+          let rollbackSucceeded: boolean | undefined;
+          if (issuedMoodleUserId !== null) {
+            // Compensating rollback so no unrecorded active Moodle token remains issued.
+            try {
+              const rev = await callMoodleAdmin(send, moodleBaseUrl, moodleAdminToken, 'local_odysseus_sync_revoke_learner', {
+                userid: String(issuedMoodleUserId),
+              });
+              rollbackSucceeded = isRecord(rev) && rev.revoked === true;
+            } catch {
+              rollbackSucceeded = false;
+            }
+          }
           results.push({
             studentId,
             fullName,
             email,
             moodleUserId: null,
             status: 'error',
+            ...(rollbackSucceeded !== undefined ? { rollbackSucceeded } : {}),
             error: error instanceof Error ? error.message : 'sync_failed',
           });
         }
       }
 
       const syncedCount = results.filter((r) => r.status === 'synced').length;
+      const failedCount = results.length - syncedCount;
+      const nextOffset = offset + processedCount;
+      const hasMore = nextOffset < totalEnrolled;
+
       await recordAudit(send, supabaseUrl, serviceRoleKey, adminAuth.authUserId, 'moodle_sync_class_students', body.classId, {
         moodleCourseId: classLink.moodleCourseId,
-        total: results.length,
+        offset,
+        processedCount,
+        totalEnrolled,
         syncedCount,
+        failedCount,
+        hasMore,
       });
-      return respond(200, { syncedCount, total: results.length, results });
+
+      return respond(200, {
+        syncedCount,
+        failedCount,
+        total: processedCount,
+        processedCount,
+        totalEnrolled,
+        offset,
+        nextOffset,
+        hasMore,
+        results,
+      });
     }
 
     if (body.action === 'revoke_student') {
       if (!isValidUuid(body.studentId)) return respond(400, { error: 'invalid_student_id' });
       const existing = syncState.learnerLinks.find((l) => l.studentId === body.studentId);
-      if (!existing) return respond(200, { revoked: false });
+      if (!existing) return respond(200, { revoked: false, status: 'not_linked' });
+      if (!isOrgAllowed(scopedOrgIds, existing.organizationId)) {
+        return respond(403, { error: 'organization_scope_denied' });
+      }
 
-      await supabaseJson(send, supabaseUrl, serviceRoleKey, '/rest/v1/rpc/admin_moodle_revoke_learner_link', {
-        method: 'POST',
-        body: {
-          p_organization_id: existing.organizationId,
-          p_student_id: existing.studentId,
-        },
+      const revResult = await revokeMoodleLearner({
+        supabaseUrl,
+        serviceRoleKey,
+        moodleBaseUrl,
+        moodleAdminToken,
+        studentId: existing.studentId,
+        organizationId: existing.organizationId,
+        mode: 'admin',
+        send: send as typeof fetch,
       });
-      await callMoodleAdmin(send, moodleBaseUrl, moodleAdminToken, 'local_odysseus_sync_revoke_learner', {
-        userid: String(existing.moodleUserId),
-      }).catch(() => {});
+
+      if (revResult.status === 'failed') {
+        await recordAudit(send, supabaseUrl, serviceRoleKey, adminAuth.authUserId, 'moodle_revoke_learner_failed', body.studentId, {
+          moodleUserId: revResult.moodleUserId ?? existing.moodleUserId,
+          error: revResult.error,
+        });
+        return respond(502, {
+          revoked: false,
+          retryable: true,
+          status: 'revoking',
+          error: revResult.error,
+          detail: revResult.detail,
+        });
+      }
+
+      if (revResult.status === 'not_linked') {
+        return respond(200, { revoked: false, status: 'not_linked' });
+      }
 
       await recordAudit(send, supabaseUrl, serviceRoleKey, adminAuth.authUserId, 'moodle_revoke_learner', body.studentId, {
-        moodleUserId: existing.moodleUserId,
+        moodleUserId: revResult.moodleUserId,
+        status: revResult.status,
       });
-      return respond(200, { revoked: true });
+      return respond(200, {
+        revoked: true,
+        status: revResult.status,
+        moodleUserId: revResult.moodleUserId,
+      });
     }
 
     if (body.action === 'discover_course_content') {
       if (!isValidUuid(body.classId)) return respond(400, { error: 'invalid_class_id' });
       const classLink = syncState.classLinks.find((item) => item.classId === body.classId);
       if (!classLink) return respond(400, { error: 'class_not_linked_to_moodle' });
+      if (!isOrgAllowed(scopedOrgIds, classLink.organizationId)) {
+        return respond(403, { error: 'organization_scope_denied' });
+      }
 
       try {
         const rawSections = await callMoodleAdmin(send, moodleBaseUrl, moodleAdminToken, 'core_course_get_contents', {
@@ -588,6 +789,7 @@ export function createAdminMoodleSyncHandler(
           name: string;
           plainText: string;
         }> = [];
+        let skippedUnsafeLabels = 0;
 
         if (Array.isArray(rawSections)) {
           for (const section of rawSections) {
@@ -596,22 +798,26 @@ export function createAdminMoodleSyncHandler(
             if (!Array.isArray(section.modules)) continue;
             for (const mod of section.modules) {
               if (!isRecord(mod) || !isPositiveInt(mod.id) || mod.modname !== 'label' || mod.visible !== 1) continue;
-              const plainText = extractPlainTextFromMoodleHtml(mod.description);
-              if (!plainText) continue;
+              const canonical = canonicalizeMoodlePlainText(mod.description, 500);
+              if (!canonical.ok) {
+                if (canonical.reason !== 'empty_text') skippedUnsafeLabels += 1;
+                continue;
+              }
               labels.push({
                 sectionId: section.id,
                 sectionName,
                 moduleId: mod.id,
                 name: typeof mod.name === 'string' ? mod.name.trim() : `Note ${mod.id}`,
-                plainText,
+                plainText: canonical.text,
               });
             }
           }
         }
 
-        // Also discover grade items if at least one learner in this org is linked in Moodle.
         const gradeItems: Array<{ itemId: number; title: string; maxMarks: number | null }> = [];
-        const sampleLearner = syncState.learnerLinks.find((l) => l.organizationId === classLink.organizationId);
+        const sampleLearner = syncState.learnerLinks.find(
+          (l) => l.organizationId === classLink.organizationId && l.status === 'active',
+        );
         if (sampleLearner) {
           const rawGrades = await callMoodleAdmin(send, moodleBaseUrl, moodleAdminToken, 'gradereport_user_get_grade_items', {
             courseid: String(classLink.moodleCourseId),
@@ -623,11 +829,11 @@ export function createAdminMoodleSyncHandler(
             : [];
           for (const item of items) {
             if (!isRecord(item) || !isPositiveInt(item.id) || item.itemtype === 'course') continue;
-            const title = extractPlainTextFromMoodleHtml(item.itemname ?? `Grade item ${item.id}`).slice(0, 200);
-            if (!title) continue;
+            const titleCanon = canonicalizeMoodlePlainText(item.itemname ?? `Grade item ${item.id}`, 200);
+            if (!titleCanon.ok) continue;
             gradeItems.push({
               itemId: item.id,
-              title,
+              title: titleCanon.text,
               maxMarks: typeof item.grademax === 'number' && Number.isFinite(item.grademax) ? item.grademax : null,
             });
           }
@@ -637,6 +843,7 @@ export function createAdminMoodleSyncHandler(
           classId: body.classId,
           moodleCourseId: classLink.moodleCourseId,
           labels,
+          skippedUnsafeLabels,
           gradeItems,
         });
       } catch (error) {
@@ -651,6 +858,9 @@ export function createAdminMoodleSyncHandler(
       if (!isValidUuid(body.classId)) return respond(400, { error: 'invalid_class_id' });
       const classLink = syncState.classLinks.find((item) => item.classId === body.classId);
       if (!classLink) return respond(400, { error: 'class_not_linked_to_moodle' });
+      if (!isOrgAllowed(scopedOrgIds, classLink.organizationId)) {
+        return respond(403, { error: 'organization_scope_denied' });
+      }
 
       const resourceKind = body.resourceKind === 'level_guide' ? 'level_guide' : body.resourceKind === 'study_note' ? 'study_note' : null;
       const sectionId = body.sectionId;
@@ -658,17 +868,18 @@ export function createAdminMoodleSyncHandler(
       const subtopicId = body.subtopicId;
       const topicCode = body.topicCode ?? null;
       const cognitiveLevel = body.cognitiveLevel ?? null;
-      const approvedPlainText = typeof body.approvedPlainText === 'string' ? body.approvedPlainText.trim() : '';
+      const rawText = typeof body.approvedPlainText === 'string' ? body.approvedPlainText : '';
+      const canonical = canonicalizeMoodlePlainText(rawText, 500);
 
+      // Explicitly reject raw HTML/angle brackets on publish (admins must publish canonical plain text).
       if (
         !resourceKind
         || !isPositiveInt(sectionId)
         || !isPositiveInt(moduleId)
         || typeof subtopicId !== 'string'
         || !SUBTOPIC_PATTERN.test(subtopicId)
-        || !approvedPlainText
-        || approvedPlainText.length > 500
-        || /[<>\p{Cc}]/u.test(approvedPlainText)
+        || /[<>\p{Cc}]/u.test(rawText)
+        || !canonical.ok
       ) {
         return respond(400, { error: 'invalid_resource_mapping' });
       }
@@ -693,7 +904,7 @@ export function createAdminMoodleSyncHandler(
           p_topic_code: resourceKind === 'level_guide' ? topicCode : null,
           p_subtopic_id: subtopicId,
           p_cognitive_level: resourceKind === 'level_guide' ? cognitiveLevel : null,
-          p_approved_plain_text: approvedPlainText,
+          p_approved_plain_text: canonical.text,
         },
       });
       if (!upsertRes.ok) return respond(400, { error: 'publish_resource_failed', detail: upsertRes.data });
@@ -710,6 +921,9 @@ export function createAdminMoodleSyncHandler(
       if (!isValidUuid(body.classId)) return respond(400, { error: 'invalid_class_id' });
       const classLink = syncState.classLinks.find((item) => item.classId === body.classId);
       if (!classLink) return respond(400, { error: 'class_not_linked_to_moodle' });
+      if (!isOrgAllowed(scopedOrgIds, classLink.organizationId)) {
+        return respond(403, { error: 'organization_scope_denied' });
+      }
 
       const moodleItemId = body.moodleItemId;
       const title = typeof body.title === 'string' ? body.title.trim() : '';
