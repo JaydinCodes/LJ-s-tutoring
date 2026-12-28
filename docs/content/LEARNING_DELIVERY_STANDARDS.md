@@ -62,4 +62,3 @@ A read-only check of the available local Supabase fixtures found three eligible 
 2. Check the maths, example/non-example, formula conditions, units and transfer reasoning. Inspect MathML at phone width and operate visual controls and disclosures by keyboard.
 3. Follow Practise to the same curriculum skill. Try a hint, an incorrect and a correct answer, the solution reveal, and the empty state. Reload a session and return to the lesson.
 4. Confirm fixed practice and formal checkpoints remain reachable. Check that any new authored material fits the local publication and review boundary.
-
