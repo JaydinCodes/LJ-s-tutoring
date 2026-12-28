@@ -11300,6 +11300,7 @@ export type Database = {
           stage_type: Database["public"]["Enums"]["learning_activity_stage_type"]
         }[]
       }
+      get_my_revision_overview: { Args: never; Returns: Json }
       get_or_create_pay_period: {
         Args: { p_period_start_date: string }
         Returns: {

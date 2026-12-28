@@ -76,7 +76,7 @@ from public.mastery_rule_sets where code='PILOT-MASTERY';
 insert into public.learning_retention_checks(id,student_id,skill_id,source_mastery_evaluation_id,rule_set_id,stage,due_at,status,created_at)
 select pg_temp.packet7(61),pg_temp.packet7(21),current_setting('packet7.skill')::uuid,pg_temp.packet7(60),id,
   'short_delay',now()-interval '2 days','due',now()-interval '7 days'
-from public.learning_retention_rule_sets where is_active;
+from public.learning_retention_rule_sets where code='grade9_default' and version=1;
 
 set local role authenticated;
 select set_config('request.jwt.claim.role','authenticated',true);

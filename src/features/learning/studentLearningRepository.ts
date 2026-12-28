@@ -1,3 +1,4 @@
+import { revisionActivityCode } from './revisionLinks';
 import { requireSupabase } from '../../lib/supabase/client';
 
 export type LearnerConfidence = 1 | 2 | 3 | 4;
@@ -99,6 +100,23 @@ export type EvidenceRecommendation = {
 
 export type DueRetentionStep = NextLearningStep & {
   retentionCheckId: string;
+};
+
+export type RevisionHistoryItem = {
+  id: string;
+  skillCode: string;
+  skillName: string;
+  topicCode: string | null;
+  signal: 'strong' | 'partial' | 'weak';
+};
+
+export type RevisionOverview = {
+  dueCount: number;
+  recommended: Array<DueRetentionStep & { dueAt: string }>;
+  recent: Array<RevisionHistoryItem & { completedAt: string; solution: string | null }>;
+  focus: Array<RevisionHistoryItem & {
+    prerequisite?: { skillCode: string; skillName: string; topicCode: string | null; bridge: boolean } | null;
+  }>;
 };
 
 export type ActivityProgressItem = DiagnosticProgressItem & {
@@ -550,7 +568,21 @@ export async function loadDueRetentionStep(): Promise<DueRetentionStep | null> {
   return row as DueRetentionStep;
 }
 
+export async function loadRevisionOverview(): Promise<RevisionOverview> {
+  const { data, error } = await requireSupabase().rpc('get_my_revision_overview');
+  if (error) throw error;
+  const row = objectValue(data);
+  if (!row || typeof row.dueCount !== 'number' || !Array.isArray(row.recommended)
+    || !Array.isArray(row.recent) || !Array.isArray(row.focus)) {
+    throw new Error('Revision could not be loaded.');
+  }
+  return row as RevisionOverview;
+}
+
 export async function loadLearnerActivity(activityCode: string, startActivity = true): Promise<LearnerActivity> {
+  if (activityCode === revisionActivityCode && !startActivity) {
+    return { activityCode, name: 'Quick revision', description: '', targetSkillCode: '', stages: [] };
+  }
   const client = requireSupabase();
   if (startActivity) {
     const { error: startError } = await client.rpc('start_my_learning_activity', { p_activity_code: activityCode });

@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ErrorState, PageShell } from '../../components/dashboard/DashboardDesignSystem';
 import type { AvailableLearningAssessment, AvailableLearningDiagnostic, DueRetentionStep, EvidenceRecommendation, LearnerVideoResource, LearningJourney } from './studentLearningRepository';
+import { StudentRevisionArea } from './StudentRevisionArea';
+import { revisionPath } from './revisionLinks';
 import { independentPracticeLink } from './independentPracticeLinks';
 import { Grade9YearPlan } from './Grade9YearPlan';
 import { JourneyMap } from './LearningMap';
@@ -64,6 +66,11 @@ function parseTermParam(value: string | null): number {
 }
 
 export function StudentLearningRoute() {
+  const [params] = useSearchParams();
+  return params.get('view') === 'revision' ? <StudentRevisionArea /> : <LearningOverview />;
+}
+
+function LearningOverview() {
   const [showAllActions, setShowAllActions] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTerm = parseTermParam(searchParams.get('term'));
@@ -175,6 +182,7 @@ export function StudentLearningRoute() {
       section="student"
     >
       <div className="learning-overview studio-course">
+        <Link className="learning-text-link" to={revisionPath}>Spaced revision <ArrowRight size={16} aria-hidden="true" /></Link>
         {availableTerms.length > 1 ? (
           <nav className="learning-term-tabs" aria-label="Grade 9 Mathematics terms">
             {availableTerms.map((term) => (

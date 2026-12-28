@@ -46,6 +46,8 @@ Use the standalone prototype for learning flow and composition. The official Pro
 
 ### 5. Learning design and mathematics
 
+Packet 08 adds a Spaced revision area with short, interleaved recall sets, recent review history and corrective next steps. New scheduled checks use the versioned worksheet cadence, and existing checks keep their original dates and evidence. See [Spaced revision](docs/content/SPACED_REVISION.md).
+
 Packet 07 uses a versioned skill evidence rule to evaluate fresh independent responses across occasions, formats and cognitive levels. The learner can follow an evidence-based suggestion or continue the normal curriculum. Formal assessment forms show their CAPS mark profile in the assessment editor. See the [assessment and mastery evidence guide](docs/content/ASSESSMENT_MASTERY_EVIDENCE.md) for the rules and coverage gaps.
 
 Packet 06C links Practise and Apply to eligible Grade 9 bank questions through the current lesson skill and ATP subtopic. Guided examples progress from a full model to completing the working. Practice fades hints after independent success and saves attempt-specific feedback. Apply opens the problem-solving filter and retains a contextual reasoning activity for skills with sparse bank coverage. See the [practice delivery notes](docs/content/INDEPENDENT_LEARNING_PRACTICE.md) for eligibility, supported responses and release checks.

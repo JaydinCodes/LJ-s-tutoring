@@ -11,6 +11,7 @@ interface EvidenceInput {
   misconceptions: Array<LearnerMisconceptionSignal & { id: string }>;
   prerequisites: Array<{ id: string; code: string; state: MasteryState }>;
   retention: (RetentionEvidence & { id: string }) | null;
+  passedRetentionEvidenceIds?: string[];
 }
 
 const integerThresholds = [
@@ -64,6 +65,7 @@ export async function updateSkillMastery(client: SupabaseClient, studentId: stri
     const input = data as EvidenceInput;
     const mastery = evaluateEvidenceMastery(input.evidence, policy, {
       misconceptions: input.misconceptions, retention: input.retention ?? undefined,
+      passedRetentionEvidenceIds: input.passedRetentionEvidenceIds,
     });
     const fresh = selectMasteryQuestions(input.evidence).filter((item) =>
       item.isTargetSkill && item.purpose !== 'diagnostic').slice(-policy.maximumScoreQuestions);
@@ -76,6 +78,7 @@ export async function updateSkillMastery(client: SupabaseClient, studentId: stri
       prerequisites: input.prerequisites, misconceptions: input.misconceptions,
       complexAccuracyThreshold, hintDependencyThreshold,
       failedDelayedRetrieval: mastery.reasonCodes.includes('FAILED_DELAYED_RETRIEVAL'),
+      partialDelayedRetrieval: input.retention?.signal === 'partial',
       evidencePolicy: 'distinct_questions_v2',
       hasTransferEvidence: fresh.some((item) => item.purpose === 'transfer' && item.independent && item.correct),
     });
@@ -87,6 +90,7 @@ export async function updateSkillMastery(client: SupabaseClient, studentId: stri
       misconceptionIds: input.misconceptions.map(({ id }) => id),
       misconceptions: input.misconceptions,
       retention: input.retention,
+      passedRetentionEvidenceIds: input.passedRetentionEvidenceIds,
       prerequisites: input.prerequisites,
       policy,
       recommendationPolicy: { complexAccuracyThreshold, hintDependencyThreshold },

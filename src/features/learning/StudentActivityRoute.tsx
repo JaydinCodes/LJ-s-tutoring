@@ -1,3 +1,4 @@
+import { revisionActivityCode, revisionActivityLink, revisionPath } from './revisionLinks';
 import { MathText } from './LearnerMath';
 import { ArrowLeft, ArrowRight, Check, Lightbulb, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -8,7 +9,7 @@ import { LessonSteps } from './LearningMap';
 import { getConfidenceFeedback, getMisconceptionExplanation, type MisconceptionDetail } from './misconceptionExplanations';
 import { QuestionResponseInput } from './QuestionResponseInput';
 import { isGrade9Term1TopicCode, type LearnerConfidence } from './studentLearningRepository';
-import { useActivityProgress, useCompleteLearningActivityMutation, useGrade9LearningTopic, useGrade9Term1LearningJourney, useGrade9Term1TopicLearningMap, useLearnerActivity, useLearnerQuestion, useSubmitLearningAttemptMutation } from './studentLearningQueries';
+import { useActivityProgress, useDueRetentionStep, useCompleteLearningActivityMutation, useGrade9LearningTopic, useGrade9Term1LearningJourney, useGrade9Term1TopicLearningMap, useLearnerActivity, useLearnerQuestion, useSubmitLearningAttemptMutation } from './studentLearningQueries';
 import './student-learning.css';
 
 interface QuestionFeedbackState {
@@ -27,6 +28,10 @@ export function StudentActivityRoute() {
   const activityCode = useParams().activityCode ?? '';
   const [searchParams, setSearchParams] = useSearchParams();
   const retentionCheckId = searchParams.get('retentionCheck');
+  const bankRevision = activityCode === revisionActivityCode && Boolean(retentionCheckId);
+  const inRevisionArea = bankRevision || searchParams.has('revisionRemaining');
+  const revisionRemaining = Math.min(3, Math.max(1, Number(searchParams.get('revisionRemaining')) || 1));
+  const dueRevision = useDueRetentionStep(Boolean(retentionCheckId));
   const requestedTopicCode = searchParams.get('topic');
   const activityTerm = requestedTopicCode && !isGrade9Term1TopicCode(requestedTopicCode) ? 2 : 1;
   const journeyQuery = useGrade9Term1LearningJourney(activityTerm);
@@ -58,7 +63,7 @@ export function StudentActivityRoute() {
   const feedbackHeading = useRef<HTMLHeadingElement>(null);
   const contextSkill = topicQuery.data?.skills.find((skill) => skill.activityCode === activityCode
     && skill.skillCode === activityQuery.data?.targetSkillCode && (!returnSkillCode || skill.skillCode === returnSkillCode));
-  const topicRoute = contextSkill ? `/dashboard/student/learning/topic/${encodeURIComponent(returnTopicCode)}` : '/dashboard/student/learning';
+  const topicRoute = inRevisionArea ? revisionPath : contextSkill ? `/dashboard/student/learning/topic/${encodeURIComponent(returnTopicCode)}` : '/dashboard/student/learning';
   const lessonParams = contextSkill ? new URLSearchParams({ lesson: contextSkill.skillCode }) : null;
   const subtopic = searchParams.get('subtopic');
   const section = searchParams.get('section');
@@ -110,7 +115,9 @@ export function StudentActivityRoute() {
   if (!current) {
     if (retentionPendingReview) return <PageShell title="Quick review saved" subtitle={activity.name} section="student">
       <p>Your answer is awaiting feedback. You can continue learning while it is reviewed.</p>
-      <Link className="learning-text-link" to="/dashboard/student/learning">Return to Learning</Link>
+      <Link className="learning-text-link" to={inRevisionArea ? revisionPath : '/dashboard/student/learning'}>
+        {inRevisionArea ? 'Return to revision' : 'Return to Learning'}
+      </Link>
     </PageShell>;
     if (progress.length === 0) {
       return <PageShell title="Practice unavailable" subtitle={activity.name} section="student"><div className="learning-overview"><EmptyState title="No reviewed questions available" description="Return to Learning for another available step." /><Link className="learning-text-link" to={topicRoute}>{contextSkill ? 'Return to topic' : 'Return to Learning'}</Link></div></PageShell>;
@@ -129,7 +136,13 @@ export function StudentActivityRoute() {
         <section className="learning-reading"><p className="learning-eyebrow">Practice recorded</p><h2 ref={questionHeading} tabIndex={-1}>{contextSkill?.skillName ?? activity.name}</h2><p className="learning-description">{progress.length} {progress.length === 1 ? 'question completed' : 'questions completed'}. Your answers and feedback are saved.</p><p className="learning-muted learning-notice">Practice supports your learning. Topic mastery is recorded through formal assessments.</p></section>
         {reviewedMisconceptions.length ? <details className="learning-lesson-resources"><summary>Review feedback from this session</summary><div className="learning-resource-list">{reviewedMisconceptions.map((misconception, index) => <div key={`${misconception.code}-${index}`}><h3>{misconception.title}</h3><p className="learning-muted">{misconception.guidance}</p></div>)}</div></details> : null}
         {nextSkill ? <section className="learning-topic-next"><p className="learning-eyebrow">Next lesson</p><h2>{nextSkill.skillName}</h2><Link className="learning-primary" to={`${topicRoute}?${new URLSearchParams({ lesson: nextSkill.skillCode })}`}>Next lesson <ArrowRight size={16} aria-hidden="true" /></Link></section> : null}
-        <nav className="learning-lesson-footer" aria-label="Continue after practice"><Link className={nextSkill ? 'learning-text-link' : 'learning-primary'} to={topicRoute}>{contextSkill ? 'Return to topic' : 'Continue learning'}<ArrowRight size={16} aria-hidden="true" /></Link><Link className="learning-text-link" to="/dashboard/student/progress">View updated progress</Link></nav>
+        {retentionCheckId && inRevisionArea && revisionRemaining > 1 && dueRevision.data
+          && dueRevision.data.retentionCheckId !== retentionCheckId && (
+          <Link className="learning-primary" to={revisionActivityLink(dueRevision.data, revisionRemaining - 1)}>
+            Next revision question <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        )}
+        <nav className="learning-lesson-footer" aria-label="Continue after practice"><Link className={nextSkill ? 'learning-text-link' : 'learning-primary'} to={topicRoute}>{inRevisionArea ? 'Review my results' : contextSkill ? 'Return to topic' : 'Continue learning'}<ArrowRight size={16} aria-hidden="true" /></Link><Link className="learning-text-link" to="/dashboard/student/progress">View updated progress</Link></nav>
       </div>
     </PageShell>;
   }
@@ -141,7 +154,7 @@ export function StudentActivityRoute() {
   if (!question) {
     return <PageShell title={activity.name} subtitle={current.stageInstruction} section="student"><div className="learning-overview" role="status" aria-busy="true"><span className="sr-only">Loading your question...</span><div className="learning-placeholder" aria-hidden="true" /></div></PageShell>;
   }
-  const availableHint = question.hints.find((hint) => !hintIds.includes(hint.id));
+  const availableHint = bankRevision ? undefined : question.hints.find((hint) => !hintIds.includes(hint.id));
   const completed = progress.filter((item) => item.attemptId).length;
   const questionNumber = progress.findIndex((item) => item.questionVersionId === current.questionVersionId) + 1;
 

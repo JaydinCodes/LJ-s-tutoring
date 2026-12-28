@@ -99,6 +99,7 @@ export interface MasteryQuestionEvidence extends SkillEvidence {
   promptKey: string;
   purpose: EvidencePurpose;
   format: string;
+  retentionSignal?: 'strong' | 'partial' | 'weak' | null;
 }
 
 export interface MasteryEvidencePolicy {
@@ -116,6 +117,7 @@ export interface MasteryEvidencePolicy {
 export interface RetentionEvidence {
   evidenceId: string;
   outcome: 'passed' | 'assisted' | 'failed';
+  signal?: 'strong' | 'partial' | 'weak' | null;
 }
 
 export interface RecommendationInput {
@@ -126,6 +128,7 @@ export interface RecommendationInput {
   complexAccuracyThreshold: number;
   hintDependencyThreshold: number;
   failedDelayedRetrieval?: boolean;
+  partialDelayedRetrieval?: boolean;
   evidencePolicy?: 'distinct_questions_v2';
   hasTransferEvidence?: boolean;
   /** Whether a delayed-retrieval item has already been scheduled or completed. */
@@ -291,11 +294,13 @@ export function evaluateEvidenceMastery(
   options: {
     misconceptions: LearnerMisconceptionSignal[];
     retention?: RetentionEvidence;
+    passedRetentionEvidenceIds?: string[];
   },
 ): MasteryEvaluation {
   const firstQuestions = selectMasteryQuestions(evidence);
   const independent = firstQuestions.filter((item) => item.independent && item.isTargetSkill
-    && (item.purpose === 'independent' || item.purpose === 'transfer' || item.purpose === 'retention'))
+    && (item.purpose === 'independent' || item.purpose === 'transfer' || item.purpose === 'retention')
+    && (item.correct || item.retentionSignal !== 'partial'))
     .slice(-policy.maximumScoreQuestions);
   const successes = independent.filter((item) => item.correct);
   const independentAccuracy = accuracy(independent);
@@ -307,9 +312,11 @@ export function evaluateEvidenceMastery(
   const conflicting = recentErrors > policy.maximumRecentErrors;
   const currentMisconception = options.misconceptions.some((signal) => signal.critical && signal.state !== 'resolved');
   const retention = options.retention;
-  const retrievalFailed = retention?.outcome === 'failed';
-  const retentionSuccess = retention?.outcome === 'passed'
-    && successes.some((item) => item.id === retention.evidenceId && item.purpose === 'retention');
+  const retrievalFailed = retention?.outcome === 'failed' && retention.signal !== 'partial';
+  const retentionSuccess = Boolean(retention && (retention.outcome === 'passed' || retention.signal === 'partial')
+    && successes.some((item) => item.purpose === 'retention'
+      && ((retention.outcome === 'passed' && item.id === retention.evidenceId)
+        || options.passedRetentionEvidenceIds?.includes(item.id))));
   const citedIds = independent.map((item) => item.id);
   if (retention) citedIds.push(retention.evidenceId);
 
@@ -408,6 +415,15 @@ export function generateRecommendations(input: RecommendationInput): Recommendat
       sequence: ['retrieval_practice', 'guided_practice', 'retrieval_practice'],
       reason: 'A formerly secure skill needs delayed retrieval support.',
       reasonCodes: ['FAILED_DELAYED_RETRIEVAL'],
+    };
+  }
+
+  if (input.partialDelayedRetrieval) {
+    return {
+      recommendationType: 'guided_practice',
+      sequence: ['guided_practice', 'retrieval_practice'],
+      reason: 'Try a short correction before the next revision check.',
+      reasonCodes: ['PARTIAL_DELAYED_RETRIEVAL'],
     };
   }
 

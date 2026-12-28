@@ -359,3 +359,26 @@ test('version 2 recommendations distinguish practice, application and delayed re
   assert.equal(suggest(questions, { hasTransferEvidence: true }), null);
   assert.ok(suggest(questions, { failedDelayedRetrieval: true }).reasonCodes.includes('FAILED_DELAYED_RETRIEVAL'));
 });
+
+test('a single missed revision preserves prior retention evidence and recommends correction', () => {
+  const { evaluateEvidenceMastery, generateRecommendations } = loadEngine();
+  const successful = freshQuestion('first-review', true, '2026-02-12', {
+    purpose: 'retention', retentionSignal: 'strong',
+  });
+  const missed = freshQuestion('second-review', false, '2026-02-26', {
+    purpose: 'retention', retentionSignal: 'partial',
+  });
+  const items = [...secureQuestions(), successful, missed];
+  const mastery = evaluateEvidenceMastery(items, evidencePolicy, {
+    misconceptions: [],
+    retention: { evidenceId: missed.id, outcome: 'failed', signal: 'partial' },
+    passedRetentionEvidenceIds: [successful.id],
+  });
+  assert.equal(mastery.state, 'retained');
+  const recommendation = generateRecommendations({
+    mastery, evidence: items, misconceptions: [], prerequisites: [],
+    complexAccuracyThreshold: 0.6, hintDependencyThreshold: 0.5,
+    evidencePolicy: 'distinct_questions_v2', partialDelayedRetrieval: true,
+  });
+  assert.deepEqual(recommendation.reasonCodes, ['PARTIAL_DELAYED_RETRIEVAL']);
+});

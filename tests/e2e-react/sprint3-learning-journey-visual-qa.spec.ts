@@ -865,3 +865,74 @@ test('a scheduled quick review submits a separate delayed answer and records its
   await expect(page.getByRole('heading', { name: 'Activity complete' })).toBeVisible({ timeout: 20_000 });
   expect(completed).toBe(true);
 });
+
+test('spaced revision interleaves two approved skills and releases working after recall', async ({ page }, testInfo) => {
+  test.slow();
+  await page.setViewportSize({ width: 390, height: 840 });
+  const firstId = '5f800000-0000-4000-8000-000000000001';
+  const secondId = '5f800000-0000-4000-8000-000000000002';
+  const bankActivity = 'REVISION-G9';
+  const first = {
+    retentionCheckId: firstId, activityCode: bankActivity, targetSkillName: 'Signed integer operations',
+    topicCode: 'INTEGERS', estimatedMinutes: 3,
+  };
+  const second = {
+    retentionCheckId: secondId, activityCode: bankActivity, targetSkillName: 'Ratio and rate',
+    topicCode: 'WHOLE-NUMBERS', estimatedMinutes: 3,
+  };
+  let submitted = false;
+  let completed = false;
+  await useScenario(page, 'practice');
+  await page.route('**/rest/v1/rpc/get_my_revision_overview', (route) => route.fulfill({ json: {
+    dueCount: completed ? 4 : 5,
+    recommended: completed ? [second] : [first, second],
+    focus: [],
+    recent: completed ? [{
+      id: firstId, skillCode: 'G9-NUM-INTEGERS-OPERATIONS', skillName: first.targetSkillName, topicCode: 'INTEGERS',
+      completedAt: '2026-12-28T10:00:00Z', signal: 'strong', solution: 'Start at negative six and move ten places to the right.',
+    }] : [],
+  } }));
+  await page.route('**/rest/v1/rpc/get_my_due_learning_retention_step', (route) => route.fulfill({
+    json: completed ? second : first,
+  }));
+  await page.route('**/rest/v1/rpc/get_my_retention_activity_state', async (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({ p_retention_check_id: firstId, p_activity_code: bankActivity });
+    await route.fulfill({ json: [{
+      question_version_id: 'question-1', stage_id: 'revision-stage', stage_sequence: 1,
+      stage_type: 'delayed_retrieval', stage_instruction: 'Try this from memory first.', question_sequence: 1,
+      attempt_id: submitted ? 'revision-attempt' : null, attempt_status: submitted ? 'evaluated' : null,
+    }] });
+  });
+  await page.route('**/functions/v1/evaluate-learning-attempt', async (route) => {
+    const body = route.request().postDataJSON();
+    expect(body).toMatchObject({ p_activity_code: bankActivity, p_retention_check_id: firstId });
+    if (body.p_complete_retention) {
+      completed = submitted;
+      await route.fulfill({ json: { retention_outcome: 'passed' } });
+      return;
+    }
+    expect(body.p_hint_ids).toEqual([]);
+    expect(body.p_response).toEqual({ answer: '4' });
+    submitted = true;
+    await route.fulfill({ json: { attempt_id: 'revision-attempt', attempt_status: 'evaluated',
+      evaluation: { status: 'correct', marksAwarded: 1, marksAvailable: 1 } } });
+  });
+
+  await page.goto('/dashboard/student/learning?view=revision');
+  await expect(page.getByRole('link', { name: 'Start short revision' })).toBeVisible({ timeout: 120_000 });
+  await expect(page.getByText(/3 more skills are ready/)).toBeVisible();
+  await expect(page.getByText('Compare the worked answer')).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath('revision-phone.png') });
+  await page.getByRole('link', { name: 'Start short revision' }).click();
+  await expect(page.getByText('Try this from memory first.')).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByRole('button', { name: 'Show a hint' })).toHaveCount(0);
+  await page.getByRole('radio', { name: '4', exact: true }).check();
+  await page.getByRole('button', { name: 'Check answer' }).click();
+  await expect(page.getByRole('heading', { name: 'Answer correct' })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Continue to next step' }).click();
+  await expect(page.getByRole('link', { name: 'Next revision question' })).toHaveAttribute(
+    'href', `/dashboard/student/learning/activity/${bankActivity}?retentionCheck=${secondId}&revisionRemaining=1`, { timeout: 20_000 });
+  await page.getByRole('link', { name: 'Review my results' }).click();
+  await page.getByText('Compare the worked answer').click();
+  await expect(page.getByText('Start at negative six and move ten places to the right.')).toBeVisible();
+});
