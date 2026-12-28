@@ -89,3 +89,8 @@ test('advanced worked examples and hands-on tasks extend stable section IDs', ()
     assert.ok(activity.tasks.length >= 3 && activity.reasoning.length >= 2, activity.title);
   }
 });
+
+test('the educational quality coverage summary matches the Grade 9 pathways', () => {
+  const { execFileSync } = require('node:child_process');
+  execFileSync(process.execPath, ['scripts/generate-grade9-pathway-coverage.cjs', '--check'], { cwd: root });
+});

@@ -47,3 +47,5 @@ npm run build
 ```
 
 The SQL fixture exercises permissions, small-cohort suppression, Grade 9 scoping, and an 8-second statement timeout with 5,000 additional retries. The browser test covers responsive display, filters, recommendations and version review navigation. Production-sized load and live data coverage require measurement after rollout. Rolling back the frontend entry leaves existing reports and learning records available.
+
+Run `node scripts/generate-grade9-pathway-coverage.cjs` after changing the Grade 9 pathway content to refresh the dashboard coverage summary.
