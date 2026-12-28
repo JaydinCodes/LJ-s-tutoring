@@ -173,9 +173,9 @@ The ordered, immutable migrations below are the canonical database and RLS polic
 | `20261228100000_grade9_instruction_followthrough_practice.sql` | `5dc316a52508cdb007fe53364f4fe64c040df289406648a7c7d171d5f8316239` |
 | `20261228101000_release_grade9_instruction_followthrough.sql` | `932b286ca3eaf4439058b3ccd429c016fb5e5fbbc487b479d6a718285ff42a82` |
 | `20261228110000_guided_bank_progression.sql` | `4f876d193541cbaf933f1bc6d64710a747f8fb43246bcba56b348833f83c7d3f` |
-| `20261228120000_assessment_mastery_intelligence.sql` | `04ae20dc5f9dc20ec0f608460d92e338f1c9cbb1fb6f27c7ea3a98d44eebe8cd` |
+| `20261228120000_assessment_mastery_intelligence.sql` | `a5361b0a57b77f315dc0d761046bf0d858f25fcb39ca12c78d3f0342d7e343a3` |
 | `20261228130000_grade9_spaced_revision_content.sql` | `f372cce715716642acda2d9632728a1f4599b8cda60a734925947f6a7bc06980` |
-| `20261228131000_spaced_revision_delivery.sql` | `ef3e92abe76ca91076eaabc9797494aab916dd5e7c943396eb84866b0efc5a79` |
+| `20261228131000_spaced_revision_delivery.sql` | `ed2e6b6dac3615090e8dcac88d61bf20bc17e45a59ed613c2de642cac082f60a` |
 | `20261228140000_grade9_educational_quality.sql` | `744ba304c7cc757110d7f16bb74c258f08c30e30b2a937cfc2caab2b2f426c91` |
 
 ## Regeneration
