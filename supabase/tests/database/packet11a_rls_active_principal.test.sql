@@ -1,5 +1,7 @@
 begin;
 
+create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
 select no_plan();
 
 select is_empty(
@@ -40,6 +42,34 @@ begin
 end;
 $$;
 
+create function pg_temp.suspend_profile(p_profile_id uuid, p_auth_user_id uuid)
+returns void
+language plpgsql
+as $$
+begin
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  update public.profiles set account_status = 'suspended' where id = p_profile_id;
+  perform pg_temp.authenticate_as(p_auth_user_id);
+end;
+$$;
+
+insert into public.subjects (id, name)
+values ('a11a0000-0000-4000-8000-000000000041', 'Packet 11A Mathematics');
+insert into public.curriculum_versions (id, subject_id, code, grade, name, valid_from)
+values ('a11a0000-0000-4000-8000-000000000042', 'a11a0000-0000-4000-8000-000000000041', 'PACKET-11A', 'Grade 9', 'RLS fixture', current_date);
+insert into public.curriculum_areas (id, curriculum_version_id, code, name)
+values ('a11a0000-0000-4000-8000-000000000043', 'a11a0000-0000-4000-8000-000000000042', 'NUMBER', 'Number');
+insert into public.curriculum_topics (id, curriculum_area_id, code, name)
+values ('a11a0000-0000-4000-8000-000000000044', 'a11a0000-0000-4000-8000-000000000043', 'FACTORS', 'Factors');
+insert into public.curriculum_skills (id, subject_id, grade, strand, topic, skill_code, title)
+values ('a11a0000-0000-4000-8000-000000000045', 'a11a0000-0000-4000-8000-000000000041', 'Grade 9', 'Number', 'Factors', 'PACKET-11A-FACTORS', 'Factors');
+insert into public.grade9_skill_metadata (curriculum_skill_id, curriculum_version_id, curriculum_topic_id, valid_from)
+values ('a11a0000-0000-4000-8000-000000000045', 'a11a0000-0000-4000-8000-000000000042', 'a11a0000-0000-4000-8000-000000000044', current_date);
+insert into public.learning_skill_content (id, curriculum_skill_id, title, explanation, worked_example)
+values ('a11a0000-0000-4000-8000-000000000046', 'a11a0000-0000-4000-8000-000000000045', 'Factors', 'A factor divides a number exactly.', 'Three divides six.');
+insert into public.learning_skill_content_revisions (id, learning_skill_content_id, revision_number, snapshot, change_note)
+values ('a11a0000-0000-4000-8000-000000000047', 'a11a0000-0000-4000-8000-000000000046', 1, '{}', 'Fixture revision');
+
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -66,6 +96,12 @@ values
   ('a11a0000-0000-4000-8000-000000000022', 'a11a0000-0000-4000-8000-000000000002', 'Packet 11A Tutor', 'packet11a-tutor@example.test', 'tutor'),
   ('a11a0000-0000-4000-8000-000000000023', 'a11a0000-0000-4000-8000-000000000003', 'Packet 11A Admin', 'packet11a-admin@example.test', 'admin');
 
+-- Suspending the test admin must preserve another active administrator.
+insert into auth.users (id, aud, role, email)
+values ('a11a0000-0000-4000-8000-000000000004', 'authenticated', 'authenticated', 'packet11a-second-admin@example.test');
+insert into public.profiles (id, auth_user_id, full_name, email, role)
+values ('a11a0000-0000-4000-8000-000000000024', 'a11a0000-0000-4000-8000-000000000004', 'Packet 11A Second Admin', 'packet11a-second-admin@example.test', 'admin');
+
 insert into public.students (id, profile_id, grade, school, status, organization_id)
 values ('a11a0000-0000-4000-8000-000000000031', 'a11a0000-0000-4000-8000-000000000021', 'Grade 9', 'Packet 11A School', 'active', 'a11a0000-0000-4000-8000-000000000011');
 
@@ -80,7 +116,7 @@ values
 select pg_temp.authenticate_as('a11a0000-0000-4000-8000-000000000001');
 set local role authenticated;
 
-select ok(exists(select 1 from public.grade9_skill_metadata), 'active learners can read curriculum metadata');
+select ok(exists(select 1 from public.grade9_skill_metadata where curriculum_skill_id = 'a11a0000-0000-4000-8000-000000000045'), 'active learners can read curriculum metadata');
 select is_empty('select id from public.learning_skill_content_revisions', 'learners cannot read revision snapshots');
 select is(public.current_student_org_id(), 'a11a0000-0000-4000-8000-000000000011'::uuid, 'active learner retains their own school identity');
 select results_eq(
@@ -94,7 +130,7 @@ select is(public.current_org_role('a11a0000-0000-4000-8000-000000000012'), null:
 reset role;
 
 -- Leave the JWT, membership and student record unchanged when suspending the account.
-update public.profiles set account_status = 'suspended' where id = 'a11a0000-0000-4000-8000-000000000021';
+select pg_temp.suspend_profile('a11a0000-0000-4000-8000-000000000021', 'a11a0000-0000-4000-8000-000000000001');
 set local role authenticated;
 
 select is_empty('select curriculum_skill_id from public.grade9_skill_metadata', 'suspended learners cannot read curriculum metadata');
@@ -114,7 +150,7 @@ select is_empty('select id from public.question_versions', 'pending tutor cannot
 
 reset role;
 
-update public.profiles set account_status = 'suspended' where id = 'a11a0000-0000-4000-8000-000000000022';
+select pg_temp.suspend_profile('a11a0000-0000-4000-8000-000000000022', 'a11a0000-0000-4000-8000-000000000002');
 set local role authenticated;
 
 select is(public.current_tutor_onboarding_id(), null::uuid, 'suspended tutor loses the onboarding identity');
@@ -124,11 +160,11 @@ reset role;
 select pg_temp.authenticate_as('a11a0000-0000-4000-8000-000000000003');
 set local role authenticated;
 
-select ok(exists(select 1 from public.learning_skill_content_revisions), 'active platform admins can read revision snapshots');
+select ok(exists(select 1 from public.learning_skill_content_revisions where id = 'a11a0000-0000-4000-8000-000000000047'), 'active platform admins can read revision snapshots');
 
 reset role;
 
-update public.profiles set account_status = 'suspended' where id = 'a11a0000-0000-4000-8000-000000000023';
+select pg_temp.suspend_profile('a11a0000-0000-4000-8000-000000000023', 'a11a0000-0000-4000-8000-000000000003');
 set local role authenticated;
 
 select is_empty('select id from public.learning_skill_content_revisions', 'suspended admins cannot read revision snapshots');

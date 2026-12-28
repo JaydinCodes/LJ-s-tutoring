@@ -15,9 +15,35 @@ values
   (pg_temp.privacy_id(2), 'student', 'practice-privacy-expired@example.test', 'Expired fixture', 'active'),
   (pg_temp.privacy_id(3), 'student', 'practice-privacy-current@example.test', 'Recent fixture', 'active');
 
-insert into public.students (id, profile_id, grade, status)
-select pg_temp.privacy_id(10+n), pg_temp.privacy_id(n), 'Grade 9', 'active'
+insert into public.organizations (id, name, type, status)
+values (pg_temp.privacy_id(52), 'Independent practice erasure school', 'school', 'active');
+insert into public.students (id, profile_id, grade, status, organization_id)
+select pg_temp.privacy_id(10+n), pg_temp.privacy_id(n), 'Grade 9', 'active', pg_temp.privacy_id(52)
 from generate_series(1, 3) n;
+
+insert into public.subjects (id, name)
+values (pg_temp.privacy_id(61), 'Independent practice erasure mathematics');
+insert into public.curriculum_versions (id, subject_id, code, grade, name, valid_from)
+values (pg_temp.privacy_id(62), pg_temp.privacy_id(61), 'ERASURE-FIXTURE', 'Grade 9', 'Erasure fixture', current_date);
+insert into public.curriculum_areas (id, curriculum_version_id, code, name)
+values (pg_temp.privacy_id(63), pg_temp.privacy_id(62), 'NUMBER', 'Number');
+insert into public.curriculum_topics (id, curriculum_area_id, code, name)
+values (pg_temp.privacy_id(64), pg_temp.privacy_id(63), 'FACTORS', 'Factors');
+insert into public.curriculum_skills (id, subject_id, grade, strand, topic, skill_code, title)
+values (pg_temp.privacy_id(65), pg_temp.privacy_id(61), 'Grade 9', 'Number', 'Factors', 'ERASURE-FIXTURE-FACTORS', 'Factors');
+insert into public.grade9_skill_metadata (curriculum_skill_id, curriculum_version_id, curriculum_topic_id, valid_from)
+values (pg_temp.privacy_id(65), pg_temp.privacy_id(62), pg_temp.privacy_id(64), current_date);
+insert into public.question_items (id, curriculum_version_id, item_code)
+values (pg_temp.privacy_id(66), pg_temp.privacy_id(62), 'Q.ERASURE.FIXTURE');
+insert into public.question_versions (
+  id, question_item_id, version_number, activity_type, cognitive_level, representation, prompt, answer_config, marks
+)
+values (
+  pg_temp.privacy_id(67), pg_temp.privacy_id(66), 1, 'independent_practice', 'routine',
+  'symbolic', 'Find the highest common factor of 12 and 18.', '{"type":"numeric","accepted":["6"]}', 1
+);
+insert into public.question_version_skill_links (question_version_id, skill_id, relationship_type)
+values (pg_temp.privacy_id(67), pg_temp.privacy_id(65), 'primary');
 
 create temporary view practice_privacy_fixtures as
 select pg_temp.privacy_id(10+n) as student_id,
@@ -32,7 +58,7 @@ join public.question_versions version on version.question_item_id = item.id and 
 join public.question_version_skill_links skill_link on skill_link.question_version_id = version.id
   and skill_link.relationship_type = 'primary'
 join public.grade9_skill_metadata metadata on metadata.curriculum_skill_id = skill_link.skill_id
-where item.item_code = 'Q.G9.PRACTICE.G9-NUM-WHOLE-HCF-LCM.1';
+where item.id = pg_temp.privacy_id(66);
 
 insert into public.learning_attempts (id, student_id, question_version_id, attempt_number, response,
   status, is_correct, occurred_at, evaluated_at, created_at)
