@@ -157,3 +157,19 @@ test('Term 4 Transformation Geometry renders interactive Mafs coordinate boards 
   await expect(page.getByRole('button', { name: 'Hide rule' })).toBeVisible();
   await assertWcagAndMobileClean(page, 'Transformation Geometry Identify');
 });
+
+
+test('cube net practical gives physical and model-based instructions with a hidden comparison', async ({ page }) => {
+  test.skip(process.env.VITE_WHOLE_NUMBERS_PATHWAY !== 'true', 'Requires pathway flag');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockTerm4Topic(page, 'GEOMETRY-OF-3D-OBJECTS', 'Geometry of 3D objects', [
+    ['G9.3D.PLATONIC_NETS', 'Platonic solids, curved surfaces, and nets', 'ACT.3D.1'],
+  ]);
+  await page.goto('/dashboard/student/learning/topic/GEOMETRY-OF-3D-OBJECTS?lesson=G9.3D.PLATONIC_NETS&section=T4-3D-03&step=apply', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: 'Fold and test a cube net' })).toBeVisible();
+  await expect(page.getByText('D closes the cube opposite B.', { exact: false })).toBeHidden();
+  await page.getByText('Compare your reasoning', { exact: true }).press('Enter');
+  await expect(page.getByText('D closes the cube opposite B.', { exact: false })).toBeVisible();
+  await page.getByRole('link', { name: 'Discover', exact: true }).click();
+  await expect(page.getByRole('slider', { name: /Fold net into 3D solid/ })).toBeVisible();
+});

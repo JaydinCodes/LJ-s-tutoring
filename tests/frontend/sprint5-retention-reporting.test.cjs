@@ -69,7 +69,7 @@ test('Sprint 5 protects retention authority and uses existing activity evidence'
   assert.match(migration, /evidence\.independence='independent'/);
   assert.match(migration, /v_outcome:=case when v_correct and v_independent then 'passed' when v_correct then 'assisted' else 'failed' end/);
   assert.match(edge, /p_complete_retention===true/);
-  assert.match(edge, /await recalculate\(admin,check\.student_id\)/);
+  assert.match(edge, /await updateSkillMastery\(admin, check\.student_id, \[check\.skill_id\]\)/);
 });
 
 test('learner next step prioritises a due quick review without exposing answer configuration', () => {

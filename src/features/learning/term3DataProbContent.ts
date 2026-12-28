@@ -23,8 +23,19 @@ export const DATA_HANDLING_SECTIONS: readonly FormulaPathwaySection<DataHandling
     title: 'Samples, populations & grouped histograms',
     goal: 'Choose a representative sample and organise continuous data into equal class intervals.',
     hook: 'Why can surveying ONLY the chess club bias a school-wide survey, and why do histogram bars touch?',
-    visualPrompt: 'Switch between 10-mark and 20-mark class intervals on the live Chart.js histogram.',
+    visualPrompt: 'Switch between 10-mark and 20-mark intervals. Check which observations move into the same group.',
     visual: 'histogramBins',
+    teaching: {
+      prerequisite: "Choose a measurable question such as how many minutes Grade 9 learners travel to school. Decide who belongs in the population and what you will measure.",
+      reasoning: "A sample estimates something about a population. Collect from different classes and use the same question and units. Group the responses into intervals with no overlaps so each observation contributes to exactly one frequency.",
+      notation: "N is the number of observed responses, f is the count in a group and \\(f/N\\) is its share of the total.",
+      conditions: "Exclude blanks consistently and explain the number of usable responses. Use heights to compare counts in a histogram with equal-width groups.",
+      misconception: "A convenient sample may miss a group. Intervals 0–10 and 10–20 also need a rule for the shared boundary.",
+      check: {
+        prompt: "In a survey of 25 travel times, 10 are from 10 min up to but excluding 20 min. Find the relative frequency and place a response of exactly 20 min.",
+        solution: "The share is \\(10/25=0.4=40\\%\\). Exactly 20 min belongs in the next interval beginning at 20."
+      }
+    },
     formulaCard: {
       title: 'Sampling & grouped frequency rules',
       primaryFormula: '\\text{Relative frequency} = \\dfrac{f}{N} \\qquad \\sum f = N',
@@ -91,8 +102,19 @@ export const DATA_HANDLING_SECTIONS: readonly FormulaPathwaySection<DataHandling
     title: 'Mean, median, mode, range & outliers',
     goal: 'Compute measures of centre and spread and explain how outliers pull the mean.',
     hook: 'If one extreme score shoots up, why does the MEAN jump while the MEDIAN barely moves?',
-    visualPrompt: 'Drag the extreme outlier score on the Chart.js graph to watch the Mean shift while the Median holds firm.',
+    visualPrompt: 'Change the highest score and compare how much the mean, median and range move.',
     visual: 'outlierLab',
+    teaching: {
+      prerequisite: "Order values before looking for the middle. For the mean, ask what each value would be if the total were shared equally.",
+      reasoning: "The mean uses every observation and moves when one changes. The median depends on position, so an extreme value can change the mean more than the median. The range describes the full observed spread.",
+      notation: "x stands for a value, \\(\\sum x\\) is their sum, n is the count, \\(\\bar{x}\\) is the mean, and \\(x_{\\max}\\) and \\(x_{\\min}\\) are the extremes.",
+      conditions: "Mean, median and range apply to numerical data and keep the original unit. The mode is the most frequent value or category and may have ties.",
+      misconception: "A large value is not automatically an error. Verify it before correcting or discarding it.",
+      check: {
+        prompt: "For travel times 8, 9, 10, 11 and 42 min, choose a typical measure and give the range.",
+        solution: "The median is 10 min and resists the extreme value. The range is \\(42-8=34\\) min."
+      }
+    },
     formulaCard: {
       title: 'Measures of centre & spread',
       primaryFormula: '\\bar{x} = \\dfrac{\\sum x}{n} \\qquad \\text{Range} = x_{\\max} - x_{\\min}',
@@ -158,9 +180,20 @@ export const DATA_HANDLING_SECTIONS: readonly FormulaPathwaySection<DataHandling
     skillCode: 'G9-DATA-DISPERSION-OUTLIERS',
     title: 'Bar, pie, broken-line & scatter charts',
     goal: 'Select and interpret bar graphs, pie charts, broken-line graphs, and scatter plots accurately.',
-    hook: 'Which graph shows parts of a whole, which tracks change over time, and which tests correlation?',
-    visualPrompt: 'Switch between live Chart.js Double Bar, Pie, Broken-Line, and Scatter displays and hover/tap points.',
+    hook: 'Which graph shows parts of a whole, change over time or a relationship between two measurements?',
+    visualPrompt: 'Choose a chart and explain what it helps you compare. Open the data table to check exact values.',
     visual: 'chartGallery',
+    teaching: {
+      prerequisite: "Ask what the reader should compare. Categories, proportions, time and paired measurements call for different displays.",
+      reasoning: "A pie chart allocates the full 360° in the same proportions as the counts. Bars compare categories, line graphs show ordered change, and scatter plots show an association between paired measurements.",
+      notation: "f is a category frequency and N is the total count. The fraction \\(f/N\\) is a share, so multiplying by 360° gives the sector angle in degrees.",
+      conditions: "Pie categories should partition one whole. Use a scatter plot for paired observations. Join time values only when that communicates a meaningful trend.",
+      misconception: "Histograms group numerical intervals and their bars touch. A category bar chart usually has gaps.",
+      check: {
+        prompt: "Of 40 learners, 12 walk to school. Find the pie sector angle. Which chart could compare walking and cycling counts for two classes?",
+        solution: "108°. The share \\(12/40\\) of 360° is 108°. Use a grouped bar chart to compare the two categories across classes."
+      }
+    },
     formulaCard: {
       title: 'Choosing the right graph + pie angles',
       primaryFormula: '\\text{Pie sector angle} = \\dfrac{f}{N} \\times 360^\\circ',
@@ -227,11 +260,36 @@ export const DATA_HANDLING_SECTIONS: readonly FormulaPathwaySection<DataHandling
     title: 'Comparing data sets, bias & misleading graphs',
     goal: 'Spot truncated axes, uneven scales, and sampling bias when evaluating statistical claims.',
     hook: 'How can the same 78% vs 81% data look almost equal in one chart yet twice as tall in another?',
-    visualPrompt: 'Toggle the Chart.js y-axis between Honest (starts at 0) and Truncated (starts at 74) to expose visual distortion.',
+    visualPrompt: 'Compare the bars on an axis starting at 0 and one starting at 74. What changes in the picture? What stays the same in the data?',
     visual: 'biasAxisDemo',
+    teaching: {
+      prerequisite: "Before comparing plots, read the axes, units, sample sizes and how each sample was collected.",
+      reasoning: "A truncated bar axis changes the ratio of the visible heights. For a fair report, state what was measured, compare a statistic and a spread, and use the sampling method to limit the claim. A prediction goes beyond the measured data.",
+      notation: "In a bar comparison, \\(h_1\\) and \\(h_2\\) are displayed heights. With a shared linear scale from zero, their ratio matches the values' ratio. The values are v₁ and v₂. A report should name its statistic and unit.",
+      conditions: "Use the same scale and units for comparison. Comparing unequal groups may call for percentages. A single sample supports a cautious conclusion about the measured group.",
+      misconception: "A difference of 5 can look dramatic if a bar begins near the smaller value. A graph can also share honest axes and still come from a biased sample.",
+      check: {
+        prompt: "Two classes have median travel times 14 and 20 min. Only learners arriving early replied. Write a supported finding and a limitation.",
+        solution: "Among respondents, the second class had a median 6 min higher. The early-arrival sample may misrepresent all learners in either class, so do not generalise without better sampling."
+      }
+    },
+    practicalActivity: {
+      title: "Plan, graph and report a small study",
+      scenario: "A school garden group wants to compare seedlings raised in two areas. Five heights in centimetres are 7, 8, 8, 9 and 13 in Area A and 8, 9, 9, 10 and 10 in Area B. The group picked the five plants nearest the path in each area.",
+      tasks: [
+        "Write a question, name the population and describe one sampling change that would give plants away from the path a chance to be included.",
+        "Make a frequency table for the heights in each area. Draw grouped bars on a count axis that starts at zero, or describe the non-zero bars with labels and counts.",
+        "Compare the median and range for the observed plants. Write a two-sentence report with a finding and a limit."
+      ],
+      reasoning: [
+        "One question is whether seedlings in the two areas have different typical heights. The population is all seedlings in those areas. Number the plants and randomly choose five per area.",
+        "Area A has one at 7, two at 8, one at 9 and one at 13. Area B has one at 8, two at 9 and two at 10. Label height in cm and frequency as a plant count.",
+        "The observed median is 8 cm in A and 9 cm in B. A has a wider observed range, 6 cm compared with 2 cm. The path-side sample limits what we can say about all plants."
+      ]
+    },
     formulaCard: {
       title: 'Critical graph & data checklist',
-      primaryFormula: '\\text{Honest bar ratio} = \\dfrac{h_2}{h_1} \\iff y\\text{-axis starts at } 0',
+      primaryFormula: '\\dfrac{h_2}{h_1}=\\dfrac{v_2}{v_1}\\quad (\\text{common linear scale from zero},\\;v_1>0)',
       chips: [
         { label: 'Check 1', tex: '\\text{Does y-axis start at 0?}' },
         { label: 'Check 2', tex: '\\text{Are grid steps equal?}' },
@@ -298,8 +356,19 @@ export const PROBABILITY_SECTIONS: readonly FormulaPathwaySection<ProbabilityVis
     title: 'Equally likely outcomes & complements',
     goal: 'Calculate theoretical probabilities as fractions, decimals, and percentages on the 0-to-1 scale.',
     hook: 'If you know the chance of rain is \\(35\\%\\), why is the chance of NO rain automatically \\(65\\%\\)?',
-    visualPrompt: 'Adjust red, blue, and green marble counts on the Chart.js bar chart to see probabilities always sum to 1.',
+    visualPrompt: 'Change the marble counts and check how the three colour probabilities still add to 1.',
     visual: 'marbleProbChart',
+    teaching: {
+      prerequisite: "List every possible outcome once and check whether each outcome is equally likely.",
+      reasoning: "If each elementary outcome is equally likely, it carries the same share of the total probability. Add the shares in an event. Every outcome is either in the event or its complement.",
+      notation: "S is the sample space, E an event, \\(n(S)\\) the number of possible outcomes and \\(n(E)\\) the number in E. P is a probability from 0 to 1.",
+      conditions: "Counting gives probability only with equally likely elementary outcomes. For a complement, use the same sample space and the same experiment.",
+      misconception: "Two colour names do not mean two equally likely outcomes. A bag with six green and one red counter gives different colour chances.",
+      check: {
+        prompt: "A fair six-sided die is rolled. Find the probability of not rolling a multiple of 3.",
+        solution: "The multiples are 3 and 6. Four outcomes are in the complement, so \\(4/6=2/3\\)."
+      }
+    },
     formulaCard: {
       title: 'Theoretical probability & complement',
       primaryFormula: 'P(E) = \\dfrac{n(E)}{n(S)} \\qquad 0 \\le P(E) \\le 1 \\qquad P(\\text{not } E) = 1 - P(E)',
@@ -367,8 +436,19 @@ export const PROBABILITY_SECTIONS: readonly FormulaPathwaySection<ProbabilityVis
     title: 'Compound events: two-way tables & trees',
     goal: 'Organise multi-stage outcomes with two-way tables and tree diagrams to compute compound probabilities.',
     hook: 'Why do you MULTIPLY probabilities along a tree branch (AND), yet ADD separate winning paths (OR)?',
-    visualPrompt: 'Filter events on the live two-way table and Chart.js breakdown to inspect joint and marginal probabilities.',
+    visualPrompt: 'Select events and compare the cells in the two-way table with the row and column totals.',
     visual: 'twoWayLab',
+    teaching: {
+      prerequisite: "Use a table or branches to track which outcomes can occur together and which are alternatives.",
+      reasoning: "Multiply along a path to keep only outcomes that meet both conditions. With independent events the second chance stays the same. Add disjoint paths because each outcome is counted once.",
+      notation: "A and B are events. AND means their intersection and OR includes either or both. Branch probabilities measure shares among the outcomes still possible.",
+      conditions: "Use the simple product of the two original probabilities for independent events. For dependent events update the second chance. Add directly only for disjoint events.",
+      misconception: "If outcomes overlap, adding both event totals double-counts the overlap. Drawing without replacement can change the composition for the second draw.",
+      check: {
+        prompt: "A bag has 2 red and 2 blue counters. Draw two without replacement. Find the chance of red then blue and explain the second factor.",
+        solution: "\\((2/4)(2/3)=1/3\\). The first red is removed, so two of the three remaining counters are blue."
+      }
+    },
     formulaCard: {
       title: 'Compound probability rules',
       primaryFormula: 'P(A \\text{ and } B) = P(A) \\times P(B) \\qquad (\\text{independent}) \\qquad P(A \\text{ or } B) = P(A) + P(B) \\;(\\text{disjoint})',
@@ -435,8 +515,19 @@ export const PROBABILITY_SECTIONS: readonly FormulaPathwaySection<ProbabilityVis
     title: 'Relative frequency vs theoretical probability',
     goal: 'Compare experimental relative frequency with theoretical probability and explain long-run convergence.',
     hook: 'If 10 rolls of a fair die give zero sixes, is the die rigged—or just too small a sample?',
-    visualPrompt: 'Click +10, +50, or +200 simulated die rolls on the live Chart.js graph to watch relative frequency converge onto 1/6.',
+    visualPrompt: 'Add simulated die rolls and compare the observed share of sixes with the predicted share of one-sixth.',
     visual: 'relativeFreqLab',
+    teaching: {
+      prerequisite: "Distinguish a prediction about an experiment from what you count after actually doing it.",
+      reasoning: "Relative frequency is the share of observed trials that match the event. Under stable trial conditions, large repeated samples generally vary less around the theoretical probability than small ones.",
+      notation: "The numerator is the observed event count and the denominator is the total trial count. Their ratio is unitless.",
+      conditions: "Use at least one trial and the same event definition. Experimental and theoretical probabilities can differ even after many trials.",
+      misconception: "A fair coin does not owe a tail after several heads. The chance on an independent next toss is still one-half.",
+      check: {
+        prompt: "A die lands on six 18 times in 90 rolls. Compare the observed share with a fair-die prediction.",
+        solution: "The observed share is \\(18/90=1/5\\) or 20%. A fair die predicts \\(1/6\\), about 16.7%. This difference alone does not establish bias."
+      }
+    },
     formulaCard: {
       title: 'Experimental relative frequency',
       primaryFormula: '\\text{Relative frequency} = \\dfrac{\\text{number of times event occurs}}{\\text{total number of trials}}',

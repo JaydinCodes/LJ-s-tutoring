@@ -45,6 +45,20 @@ Use the standalone prototype for learning flow and composition. The official Pro
 | Remaining pages | Keep community, sessions, reports, links and functionality available; adapt their student presentation to the system as appropriate. Do not delete or conflate workflows. | /dashboard/student/community, /sessions, /reports; inspect current feature modules. |
 
 ### 5. Learning design and mathematics
+
+Packet 09 adds Grade 9 educational quality to Admin Progress Reports. It shows curriculum coverage, sample-qualified learner evidence and content review links. See the [metric definitions](docs/content/EDUCATIONAL_QUALITY.md).
+
+Packet 08 adds a Spaced revision area with short, interleaved recall sets, recent review history and corrective next steps. New scheduled checks use the versioned worksheet cadence, and existing checks keep their original dates and evidence. See [Spaced revision](docs/content/SPACED_REVISION.md).
+
+Packet 07 uses a versioned skill evidence rule to evaluate fresh independent responses across occasions, formats and cognitive levels. The learner can follow an evidence-based suggestion or continue the normal curriculum. Formal assessment forms show their CAPS mark profile in the assessment editor. See the [assessment and mastery evidence guide](docs/content/ASSESSMENT_MASTERY_EVIDENCE.md) for the rules and coverage gaps.
+
+Packet 06C links Practise and Apply to eligible Grade 9 bank questions through the current lesson skill and ATP subtopic. Guided examples progress from a full model to completing the working. Practice fades hints after independent success and saves attempt-specific feedback. Apply opens the problem-solving filter and retains a contextual reasoning activity for skills with sparse bank coverage. See the [practice delivery notes](docs/content/INDEPENDENT_LEARNING_PRACTICE.md) for eligibility, supported responses and release checks.
+
+Grade 9 instructional follow-through adds five advanced Guided examples, six practical Apply activities and a first-party practice batch released through the standard deployment. The [coverage matrix](docs/content/GRADE9_INSTRUCTIONAL_COVERAGE.md) records the work and the remaining release and curriculum boundaries.
+
+Packet 06B uses the existing Grade 9 pathways to teach prerequisite ideas, explain the reason for rules and offer independent concept checks across Terms 1?4. The [coverage matrix](docs/content/GRADE9_INSTRUCTIONAL_COVERAGE.md) maps the 77 ATP subtopics to the lesson sections and distinguishes shared instruction from separately recorded evidence.
+
+Packet 06A adds optional instructional blocks to FormulaPathway, pilots zero and negative exponents and difference of two squares, and connects Practise to the approved bank for the current skill. See the [instructional delivery standard](docs/content/LEARNING_DELIVERY_STANDARDS.md) for the audit, publication boundaries and authoring gaps.
 The HCF example is a component pattern for lessons. PR 2 keeps the authored sports-day problem with naartjies in place of the reference chip packets and uses the same quantities and reasoning. The Whole Numbers review flag still controls the draft. Four navigation stages group the six existing steps. Discover opens the activity, Guided includes understanding and examples, Practise includes guided and independent exercises, and Apply opens the transfer problem. Only the existing recorded practice and assessment flows write learner evidence.
 - Discover: 24 chip packets and 36 juices, identical snack packs with no leftovers. Ask which of 5, 6, 8 works. Learners see a concrete result (6 packs, 4 chips and 6 juices each, no leftovers) and distinguish a common factor from the highest common factor.
 - Guided: reveal roots 24/36, decompose 24 as 4 × 6 and 36 as 6 × 6, reveal prime leaves, match exactly two 2s and one 3, derive 24 = 2³ × 3 and 36 = 2² × 3². HCF = 2 × 2 × 3 = 12. Back to context: 12 packs, 2 chips and 3 juices each. Animate short progressive steps with previous/next/replay and text equivalent; no hidden answer logic in decorative art.

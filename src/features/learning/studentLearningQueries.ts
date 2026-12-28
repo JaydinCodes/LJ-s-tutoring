@@ -16,6 +16,7 @@ import {
   loadLearnerQuestion,
   loadLearnerMasterySummary,
   loadDueRetentionStep,
+  loadRevisionOverview,
   loadGrade9LearningCatalogue,
   loadGrade9LearningTopic,
   loadGrade9TopicLearningMap,
@@ -70,6 +71,7 @@ export const studentLearningQueryKeys = {
   activityProgress: (studentScope: string, code: string) => [...studentLearningQueryKeys.activity(studentScope, code), 'progress'] as const,
   mastery: (studentScope: string) => [...studentLearningQueryKeys.all, studentScope, 'mastery'] as const,
   retention: (studentScope: string) => [...studentLearningQueryKeys.all, studentScope, 'retention'] as const,
+  revision: (studentScope: string) => [...studentLearningQueryKeys.all, studentScope, 'revision'] as const,
   catalogue: (studentScope: string) => [...studentLearningQueryKeys.all, studentScope, 'catalogue'] as const,
   topic: (studentScope: string, topicCode: string) => [...studentLearningQueryKeys.all, studentScope, 'topic', topicCode] as const,
   topicMap: (studentScope: string, topicCode: string) => [...studentLearningQueryKeys.all, studentScope, 'topic-map', topicCode] as const,
@@ -81,9 +83,14 @@ export const studentLearningQueryKeys = {
   assessmentSession: (studentScope: string, sessionId: string) => [...studentLearningQueryKeys.all, studentScope, 'assessment-session', sessionId] as const,
 };
 
-export function useDueRetentionStep() {
+export function useDueRetentionStep(enabled = true) {
   const studentScope = useStudentScope();
-  return useQuery({ queryKey: studentLearningQueryKeys.retention(studentScope), queryFn: loadDueRetentionStep, staleTime: 10_000 });
+  return useQuery({ queryKey: studentLearningQueryKeys.retention(studentScope), queryFn: loadDueRetentionStep, enabled, staleTime: 10_000 });
+}
+
+export function useRevisionOverview() {
+  const studentScope = useStudentScope();
+  return useQuery({ queryKey: studentLearningQueryKeys.revision(studentScope), queryFn: loadRevisionOverview, staleTime: 10_000 });
 }
 
 export function useLearnerMasterySummary() {
@@ -93,7 +100,18 @@ export function useLearnerMasterySummary() {
 
 export function useNextLearningStep() {
   const studentScope = useStudentScope();
-  return useQuery({ queryKey: studentLearningQueryKeys.nextStep(studentScope), queryFn: loadNextLearningStep, staleTime: 10_000 });
+  return useQuery({
+    queryKey: studentLearningQueryKeys.nextStep(studentScope), queryFn: loadNextLearningStep, staleTime: 10_000,
+    select: (data) => data.activity,
+  });
+}
+
+export function useEvidenceRecommendation() {
+  const studentScope = useStudentScope();
+  return useQuery({
+    queryKey: studentLearningQueryKeys.nextStep(studentScope), queryFn: loadNextLearningStep, staleTime: 10_000,
+    select: (data) => data.recommendation,
+  });
 }
 
 export function useGrade9LearningCatalogue() {
@@ -226,14 +244,23 @@ export function useSubmitLearningAssessmentMutation(sessionId: string) {
   });
 }
 
-export function useLearnerActivity(activityCode: string) {
+export function useLearnerActivity(activityCode: string, retentionCheckId?: string | null) {
   const studentScope = useStudentScope();
-  return useQuery({ queryKey: studentLearningQueryKeys.activity(studentScope, activityCode), queryFn: () => loadLearnerActivity(activityCode), enabled: Boolean(activityCode), staleTime: 60_000 });
+  const key = studentLearningQueryKeys.activity(studentScope, activityCode);
+  return useQuery({
+    queryKey: retentionCheckId ? [...key, 'retention', retentionCheckId] : key,
+    queryFn: () => loadLearnerActivity(activityCode, !retentionCheckId), enabled: Boolean(activityCode), staleTime: 60_000,
+  });
 }
 
-export function useActivityProgress(activityCode: string) {
+export function useActivityProgress(activityCode: string, retentionCheckId?: string | null) {
   const studentScope = useStudentScope();
-  return useQuery({ queryKey: studentLearningQueryKeys.activityProgress(studentScope, activityCode), queryFn: () => loadActivityProgress(activityCode), enabled: Boolean(activityCode), staleTime: 5_000 });
+  const key = studentLearningQueryKeys.activityProgress(studentScope, activityCode);
+  return useQuery({
+    queryKey: retentionCheckId ? [...key, 'retention', retentionCheckId] : key,
+    queryFn: () => loadActivityProgress(activityCode, retentionCheckId), enabled: Boolean(activityCode),
+    staleTime: 5_000,
+  });
 }
 
 export function useCompleteLearningActivityMutation() {
@@ -241,14 +268,15 @@ export function useCompleteLearningActivityMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ activityCode, retentionCheckId }: { activityCode: string; retentionCheckId: string | null }) => {
-      await completeLearnerActivity(activityCode);
       if (retentionCheckId) await completeLearnerRetentionCheck(retentionCheckId, activityCode);
+      else await completeLearnerActivity(activityCode);
     },
     onSuccess: async () => {
       await Promise.all([
         studentLearningQueryKeys.nextStep(studentScope),
         studentLearningQueryKeys.mastery(studentScope),
         studentLearningQueryKeys.retention(studentScope),
+        studentLearningQueryKeys.revision(studentScope),
         studentLearningQueryKeys.journeyRoot(studentScope),
         [...studentLearningQueryKeys.all, studentScope, 'topic-map'],
       ].map((queryKey) => queryClient.invalidateQueries({ queryKey })));

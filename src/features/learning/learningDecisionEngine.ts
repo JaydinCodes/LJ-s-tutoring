@@ -92,6 +92,34 @@ export interface MasteryEvaluation {
   distinctOccasions: number;
 }
 
+export type EvidencePurpose = 'diagnostic' | 'formative' | 'independent' | 'transfer' | 'retention';
+
+export interface MasteryQuestionEvidence extends SkillEvidence {
+  itemId: string;
+  promptKey: string;
+  purpose: EvidencePurpose;
+  format: string;
+  retentionSignal?: 'strong' | 'partial' | 'weak' | null;
+}
+
+export interface MasteryEvidencePolicy {
+  minimumIndependentQuestions: number;
+  minimumIndependentAccuracy: number;
+  minimumDistinctOccasions: number;
+  minimumFormats: number;
+  minimumComplexSuccesses: number;
+  minimumDevelopingSuccesses: number;
+  recentWindow: number;
+  maximumRecentErrors: number;
+  maximumScoreQuestions: number;
+}
+
+export interface RetentionEvidence {
+  evidenceId: string;
+  outcome: 'passed' | 'assisted' | 'failed';
+  signal?: 'strong' | 'partial' | 'weak' | null;
+}
+
 export interface RecommendationInput {
   mastery: MasteryEvaluation;
   evidence: SkillEvidence[];
@@ -100,6 +128,9 @@ export interface RecommendationInput {
   complexAccuracyThreshold: number;
   hintDependencyThreshold: number;
   failedDelayedRetrieval?: boolean;
+  partialDelayedRetrieval?: boolean;
+  evidencePolicy?: 'distinct_questions_v2';
+  hasTransferEvidence?: boolean;
   /** Whether a delayed-retrieval item has already been scheduled or completed. */
   delayedRetrievalAvailable?: boolean;
 }
@@ -241,12 +272,109 @@ export function evaluateSkillMastery(
 }
 
 /**
+ * V2 uses first exposure by item and prompt. Later answers to a familiar
+ * question can support feedback, while fresh unassisted work supports mastery.
+ */
+export function selectMasteryQuestions(evidence: MasteryQuestionEvidence[]) {
+  const ordered = [...evidence].sort((a, b) =>
+    Date.parse(a.occurredAt) - Date.parse(b.occurredAt) || a.id.localeCompare(b.id));
+  const items = new Set<string>();
+  const prompts = new Set<string>();
+  return ordered.filter((item) => {
+    const seen = items.has(item.itemId) || prompts.has(item.promptKey);
+    items.add(item.itemId);
+    prompts.add(item.promptKey);
+    return !seen;
+  });
+}
+
+export function evaluateEvidenceMastery(
+  evidence: MasteryQuestionEvidence[],
+  policy: MasteryEvidencePolicy,
+  options: {
+    misconceptions: LearnerMisconceptionSignal[];
+    retention?: RetentionEvidence;
+    passedRetentionEvidenceIds?: string[];
+  },
+): MasteryEvaluation {
+  const firstQuestions = selectMasteryQuestions(evidence);
+  const independent = firstQuestions.filter((item) => item.independent && item.isTargetSkill
+    && (item.purpose === 'independent' || item.purpose === 'transfer' || item.purpose === 'retention')
+    && (item.correct || item.retentionSignal !== 'partial'))
+    .slice(-policy.maximumScoreQuestions);
+  const successes = independent.filter((item) => item.correct);
+  const independentAccuracy = accuracy(independent);
+  const distinctOccasions = new Set(independent.map((item) => new Date(item.occurredAt).toISOString().slice(0, 10))).size;
+  const formats = new Set(successes.map((item) => item.format)).size;
+  const complexSuccesses = successes.filter((item) =>
+    item.cognitiveLevel === 'complex' || item.cognitiveLevel === 'problem_solving').length;
+  const recentErrors = independent.slice(-policy.recentWindow).filter((item) => !item.correct).length;
+  const conflicting = recentErrors > policy.maximumRecentErrors;
+  const currentMisconception = options.misconceptions.some((signal) => signal.critical && signal.state !== 'resolved');
+  const retention = options.retention;
+  const retrievalFailed = retention?.outcome === 'failed' && retention.signal !== 'partial';
+  const retentionSuccess = Boolean(retention && (retention.outcome === 'passed' || retention.signal === 'partial')
+    && successes.some((item) => item.purpose === 'retention'
+      && ((retention.outcome === 'passed' && item.id === retention.evidenceId)
+        || options.passedRetentionEvidenceIds?.includes(item.id))));
+  const citedIds = independent.map((item) => item.id);
+  if (retention) citedIds.push(retention.evidenceId);
+
+  const base = {
+    supportingEvidenceIds: uniqueSorted(citedIds),
+    independentAttemptCount: independent.length,
+    independentAccuracy,
+    distinctOccasions,
+  };
+  const blockers = [
+    ...(independent.length < policy.minimumIndependentQuestions ? ['INSUFFICIENT_DISTINCT_QUESTIONS'] : []),
+    ...((independentAccuracy ?? 0) < policy.minimumIndependentAccuracy ? ['INSUFFICIENT_SECURE_ACCURACY'] : []),
+    ...(distinctOccasions < policy.minimumDistinctOccasions ? ['INSUFFICIENT_OCCASIONS'] : []),
+    ...(formats < policy.minimumFormats ? ['INSUFFICIENT_FORMAT_VARIETY'] : []),
+    ...(complexSuccesses < policy.minimumComplexSuccesses ? ['INSUFFICIENT_COMPLEX_EVIDENCE'] : []),
+    ...(conflicting ? ['CONFLICTING_RECENT_EVIDENCE'] : []),
+    ...(currentMisconception ? ['UNRESOLVED_CRITICAL_MISCONCEPTION'] : []),
+  ];
+  // Later fresh successes can restore secure competence after a failed check.
+  // A subsequent completed retrieval check is required to restore retention.
+  const retentionAttempt = evidence.find((item) => item.id === retention?.evidenceId);
+  const freshAfterFailure = retentionAttempt
+    ? successes.filter((item) => Date.parse(item.occurredAt) > Date.parse(retentionAttempt.occurredAt)).length
+    : 0;
+  if (retrievalFailed && freshAfterFailure < policy.minimumDevelopingSuccesses) blockers.push('FAILED_DELAYED_RETRIEVAL');
+  const sample = `${successes.length} of ${independent.length} distinct independent questions correct across ${distinctOccasions} occasions`;
+
+  if (!blockers.length) {
+    return {
+      ...base,
+      state: retentionSuccess ? 'retained' : 'secure',
+      reason: `${sample}, with ${formats} question formats and ${complexSuccesses} complex or problem-solving successes.`,
+      reasonCodes: ['SUFFICIENT_INDEPENDENT_EVIDENCE', ...(retentionSuccess ? ['DELAYED_INDEPENDENT_SUCCESS'] : [])],
+    };
+  }
+
+  if (!independent.length || (independent.length === 1 && successes.length === 1)) {
+    return { ...base, state: 'unassessed', reason: `${sample}. More fresh independent work is needed.`,
+      reasonCodes: independent.length ? blockers : ['NO_INDEPENDENT_EVIDENCE', ...blockers] };
+  }
+
+  const developing = successes.length >= policy.minimumDevelopingSuccesses;
+  return {
+    ...base,
+    state: developing ? 'developing' : 'emerging',
+    reason: `${sample}. ${conflicting ? 'Recent answers are inconsistent.' : 'The evidence still has gaps.'}`,
+    reasonCodes: blockers,
+  };
+}
+
+/**
  * Deterministic priority order for the initial intervention rules. The output
  * is an explanation, not a prediction; it must be stored with the rule-set id.
  */
 export function generateRecommendations(input: RecommendationInput): RecommendationDecision | null {
   const confirmedOrSuspected = input.misconceptions.filter((item) => item.state !== 'resolved');
-  const hasRepeatedMisconception = confirmedOrSuspected.length >= 2 || confirmedOrSuspected.some((item) => (item.evidenceCount || 1) >= 2);
+  const hasRepeatedMisconception = confirmedOrSuspected.length >= 2 || confirmedOrSuspected.some((item) =>
+    (item.evidenceCount || 1) >= 2 || (input.evidencePolicy === 'distinct_questions_v2' && item.critical));
   const prerequisitesSecure = input.prerequisites.length > 0 && input.prerequisites.every((item) => item.state === 'secure' || item.state === 'retained');
   // Missing evidence is not evidence of a gap. A diagnostic (or a short
   // prerequisite check) may be useful, but it must not be represented as
@@ -290,12 +418,31 @@ export function generateRecommendations(input: RecommendationInput): Recommendat
     };
   }
 
+  if (input.partialDelayedRetrieval) {
+    return {
+      recommendationType: 'guided_practice',
+      sequence: ['guided_practice', 'retrieval_practice'],
+      reason: 'Try a short correction before the next revision check.',
+      reasonCodes: ['PARTIAL_DELAYED_RETRIEVAL'],
+    };
+  }
+
   if (complexAccuracy !== null && complexAccuracy < input.complexAccuracyThreshold) {
     return {
       recommendationType: 'faded_example',
       sequence: ['worked_example', 'faded_example', 'guided_practice', 'retrieval_practice'],
       reason: 'Routine evidence is not yet transferring reliably to complex tasks.',
       reasonCodes: uniqueSorted(['LOW_COMPLEX_ACCURACY', ...(prerequisitesSecure ? ['PREREQUISITES_SECURE'] : [])]),
+    };
+  }
+
+  if (input.evidencePolicy === 'distinct_questions_v2'
+    && (input.mastery.state === 'secure' || input.mastery.state === 'retained')) {
+    return input.hasTransferEvidence ? null : {
+      recommendationType: 'interleaved_practice',
+      sequence: ['interleaved_practice', 'retrieval_practice'],
+      reason: 'Use the skill in a new context and explain why your method works.',
+      reasonCodes: ['READY_FOR_APPLICATION'],
     };
   }
 
@@ -320,11 +467,21 @@ export function generateRecommendations(input: RecommendationInput): Recommendat
     };
   }
 
+  if (input.evidencePolicy === 'distinct_questions_v2'
+    && (input.mastery.state === 'developing' || (input.mastery.independentAccuracy ?? 0) > 0)) {
+    return {
+      recommendationType: 'retrieval_practice',
+      sequence: ['retrieval_practice'],
+      reason: 'Try fresh questions on your own, including a different format or a step that asks you to explain your reasoning.',
+      reasonCodes: ['MORE_INDEPENDENT_EVIDENCE', ...input.mastery.reasonCodes],
+    };
+  }
+
   if (input.mastery.state === 'unassessed' || input.mastery.state === 'emerging' || input.mastery.state === 'developing') {
     return {
       recommendationType: 'guided_practice',
       sequence: ['guided_practice', 'faded_example', 'retrieval_practice'],
-      reason: 'More independent, target-skill evidence is required by the active pilot rule set.',
+      reason: 'Work through a guided example before trying a fresh question on your own.',
       reasonCodes: input.mastery.reasonCodes,
     };
   }

@@ -201,10 +201,32 @@ test('visual QA — selected topic makes its baseline the clear next step', asyn
   await capture(page, testInfo, 'integers-topic-map', 360, mapHeading);
 });
 
+test('evidence recommendation gives an optional independent practice route on mobile', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 390, height: 840 });
+  await useScenario(page, 'selected', {
+    get_my_next_learning_step: {
+      evidenceRecommendation: {
+        recommendationId: 'practice-evidence-test', term: 1, topicCode: integers, targetTopicCode: integers,
+        targetSkillCode: 'G9-INT-SIGNED-OPERATIONS', targetSkillName: 'Signed integer operations',
+        learnerReason: 'Try fresh questions on your own.', action: 'practice',
+      },
+    },
+  });
+  await page.goto('/dashboard/student/learning');
+  const practice = page.getByRole('link', { name: 'Practise independently', exact: true });
+  await expect(practice).toHaveAttribute('href',
+    '/dashboard/student/learning/practice?topic=INTEGERS&skill=G9-INT-SIGNED-OPERATIONS', { timeout: 30_000 });
+  await expect(page.getByRole('link', { name: 'Start assessment', exact: true }).first()).toHaveAttribute('href',
+    `/dashboard/student/learning/assessment/${baselineDefinition}`);
+  await expect(page.getByText('Try fresh questions on your own.')).toBeVisible();
+});
+
 test('visual QA — learner can start a baseline on mobile', async ({ page }, testInfo) => {
   await useScenario(page, 'baseline');
   await page.goto(`/dashboard/student/learning/assessment/${baselineDefinition}`);
   await expect(page.getByRole('button', { name: 'Start assessment' })).toBeVisible();
+  await expect(page.getByText('Topic diagnostic', { exact: true })).toBeVisible();
   await capture(page, testInfo, 'baseline-introduction', 1440);
   await capture(page, testInfo, 'baseline-introduction', 390);
   await page.getByRole('button', { name: 'Start assessment' }).click();
@@ -507,7 +529,7 @@ test('lesson steps survive refresh, browser back and existing skill bookmarks', 
 
 test('incorrect practice can revisit the example and retry the same saved question', async ({ page }) => {
   await useScenario(page, 'practice', {}, [{ status: 'incorrect', marksAwarded: 0, marksAvailable: 1, distractorExplanation: 'Check the direction of your move on the number line.' }]);
-  await page.goto(`/dashboard/student/learning/activity/${activityCode}?topic=${integers}&skill=G9-INT-SIGNED-OPERATIONS&retentionCheck=review-test`);
+  await page.goto(`/dashboard/student/learning/activity/${activityCode}?topic=${integers}&skill=G9-INT-SIGNED-OPERATIONS`);
   await page.getByRole('radio', { name: '−4', exact: true }).check();
   await page.getByRole('button', { name: 'Check answer', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Not quite yet' })).toBeFocused();
@@ -515,7 +537,7 @@ test('incorrect practice can revisit the example and retry the same saved questi
   await page.getByRole('link', { name: 'Review examples', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Worked example', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Move up a level', exact: true }).click();
-  await expect(page).toHaveURL(/retentionCheck=review-test/);
+  await expect(page).toHaveURL(/question=question-1/);
   await expect(page.getByText('Question 1 of 1', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Calculate: −6 + 10.' })).toBeVisible();
   await page.getByRole('radio', { name: '4', exact: true }).check();
@@ -800,3 +822,117 @@ if (process.env.VITE_MOODLE_ATP_SANDBOX === 'true') {
     await expect(plan.getByText('No study examples are available yet.')).toBeVisible();
   });
 }
+
+test('a scheduled quick review submits a separate delayed answer and records its own completion', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 390, height: 840 });
+  await useScenario(page, 'practice');
+  const retentionId = '5f600000-0000-4000-8000-000000000001';
+  let submitted = false;
+  let completed = false;
+  await page.route('**/rest/v1/rpc/get_my_retention_activity_state', async (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({ p_retention_check_id: retentionId });
+    await route.fulfill({ json: [{
+      question_version_id: 'question-1', stage_id: 'delayed-stage', stage_sequence: 10,
+      stage_type: 'delayed_retrieval', stage_instruction: 'Try this again after a delay.', question_sequence: 1,
+      attempt_id: submitted ? 'retention-attempt' : null, attempt_status: submitted ? 'evaluated' : null,
+    }] });
+  });
+  await page.route('**/rest/v1/rpc/complete_my_learning_activity', () => {
+    throw new Error('A retention check must not complete the ordinary activity.');
+  });
+  await page.route('**/functions/v1/evaluate-learning-attempt', async (route) => {
+    const body = route.request().postDataJSON();
+    expect(body).toMatchObject({ p_activity_code: activityCode, p_retention_check_id: retentionId });
+    if (body.p_complete_retention) {
+      completed = submitted;
+      await route.fulfill({ json: { retention_outcome: 'passed' } });
+      return;
+    }
+    expect(body.p_response).toEqual({ answer: '4' });
+    submitted = true;
+    await route.fulfill({ json: {
+      attempt_id: 'retention-attempt', attempt_status: 'evaluated',
+      evaluation: { status: 'correct', marksAwarded: 1, marksAvailable: 1, misconceptionMatches: [] },
+    } });
+  });
+  await page.goto(`/dashboard/student/learning/activity/${activityCode}?retentionCheck=${retentionId}`);
+  await expect(page.getByText('delayed retrieval', { exact: true })).toBeVisible({ timeout: 120_000 });
+  await page.getByRole('radio', { name: '4', exact: true }).check();
+  await page.getByRole('button', { name: 'Check answer' }).click();
+  await expect(page.getByRole('heading', { name: 'Answer correct' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continue to next step' }).click();
+  await expect(page.getByRole('heading', { name: 'Activity complete' })).toBeVisible({ timeout: 20_000 });
+  expect(completed).toBe(true);
+});
+
+test('spaced revision interleaves two approved skills and releases working after recall', async ({ page }, testInfo) => {
+  test.slow();
+  await page.setViewportSize({ width: 390, height: 840 });
+  const firstId = '5f800000-0000-4000-8000-000000000001';
+  const secondId = '5f800000-0000-4000-8000-000000000002';
+  const bankActivity = 'REVISION-G9';
+  const first = {
+    retentionCheckId: firstId, activityCode: bankActivity, targetSkillName: 'Signed integer operations',
+    topicCode: 'INTEGERS', estimatedMinutes: 3,
+  };
+  const second = {
+    retentionCheckId: secondId, activityCode: bankActivity, targetSkillName: 'Ratio and rate',
+    topicCode: 'WHOLE-NUMBERS', estimatedMinutes: 3,
+  };
+  let submitted = false;
+  let completed = false;
+  await useScenario(page, 'practice');
+  await page.route('**/rest/v1/rpc/get_my_revision_overview', (route) => route.fulfill({ json: {
+    dueCount: completed ? 4 : 5,
+    recommended: completed ? [second] : [first, second],
+    focus: [],
+    recent: completed ? [{
+      id: firstId, skillCode: 'G9-NUM-INTEGERS-OPERATIONS', skillName: first.targetSkillName, topicCode: 'INTEGERS',
+      completedAt: '2026-12-28T10:00:00Z', signal: 'strong', solution: 'Start at negative six and move ten places to the right.',
+    }] : [],
+  } }));
+  await page.route('**/rest/v1/rpc/get_my_due_learning_retention_step', (route) => route.fulfill({
+    json: completed ? second : first,
+  }));
+  await page.route('**/rest/v1/rpc/get_my_retention_activity_state', async (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({ p_retention_check_id: firstId, p_activity_code: bankActivity });
+    await route.fulfill({ json: [{
+      question_version_id: 'question-1', stage_id: 'revision-stage', stage_sequence: 1,
+      stage_type: 'delayed_retrieval', stage_instruction: 'Try this from memory first.', question_sequence: 1,
+      attempt_id: submitted ? 'revision-attempt' : null, attempt_status: submitted ? 'evaluated' : null,
+    }] });
+  });
+  await page.route('**/functions/v1/evaluate-learning-attempt', async (route) => {
+    const body = route.request().postDataJSON();
+    expect(body).toMatchObject({ p_activity_code: bankActivity, p_retention_check_id: firstId });
+    if (body.p_complete_retention) {
+      completed = submitted;
+      await route.fulfill({ json: { retention_outcome: 'passed' } });
+      return;
+    }
+    expect(body.p_hint_ids).toEqual([]);
+    expect(body.p_response).toEqual({ answer: '4' });
+    submitted = true;
+    await route.fulfill({ json: { attempt_id: 'revision-attempt', attempt_status: 'evaluated',
+      evaluation: { status: 'correct', marksAwarded: 1, marksAvailable: 1 } } });
+  });
+
+  await page.goto('/dashboard/student/learning?view=revision');
+  await expect(page.getByRole('link', { name: 'Start short revision' })).toBeVisible({ timeout: 120_000 });
+  await expect(page.getByText(/3 more skills are ready/)).toBeVisible();
+  await expect(page.getByText('Compare the worked answer')).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath('revision-phone.png') });
+  await page.getByRole('link', { name: 'Start short revision' }).click();
+  await expect(page.getByText('Try this from memory first.')).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByRole('button', { name: 'Show a hint' })).toHaveCount(0);
+  await page.getByRole('radio', { name: '4', exact: true }).check();
+  await page.getByRole('button', { name: 'Check answer' }).click();
+  await expect(page.getByRole('heading', { name: 'Answer correct' })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Continue to next step' }).click();
+  await expect(page.getByRole('link', { name: 'Next revision question' })).toHaveAttribute(
+    'href', `/dashboard/student/learning/activity/${bankActivity}?retentionCheck=${secondId}&revisionRemaining=1`, { timeout: 20_000 });
+  await page.getByRole('link', { name: 'Review my results' }).click();
+  await page.getByText('Compare the worked answer').click();
+  await expect(page.getByText('Start at negative six and move ten places to the right.')).toBeVisible();
+});

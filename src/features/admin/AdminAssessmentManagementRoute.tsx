@@ -9,6 +9,28 @@ import { approveTopicMasteryPolicyRevision, authorizeLearningAssessmentReassessm
 type AssessmentDraft = AssessmentManagementCatalog['definitions'][number];
 type PolicyDraft = AssessmentManagementCatalog['policies'][number];
 
+function CognitiveMarkProfile({ profile }: {
+  profile: NonNullable<NonNullable<AssessmentDraft['publicationValidation']>['cognitiveProfile']>;
+}) {
+  const levels = [
+    { label: 'L1 Knowledge', marks: profile.knowledge, reference: 25 },
+    { label: 'L2 Routine procedures', marks: profile.routine, reference: 45 },
+    { label: 'L3 Complex procedures', marks: profile.complex, reference: 20 },
+    { label: 'L4 Problem-solving', marks: profile.problemSolving, reference: 10 },
+  ];
+  return <details className="mt-4 text-sm">
+    <summary className="min-h-11 cursor-pointer py-3 font-semibold">CAPS cognitive profile</summary>
+    <p>Compare the saved form's marks with the approximate proportions for a formal CAPS paper. Short topic forms can vary according to the skills assessed.</p>
+    <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+      {levels.map(({ label, marks, reference }) => <div key={label}>
+        <dt className="font-medium">{label}</dt>
+        <dd>{marks} of {profile.totalMarks} marks{profile.totalMarks > 0 ? ` (${Math.round(100 * marks / profile.totalMarks)}%)` : ''}
+          {' '}&middot; CAPS reference {reference}%</dd>
+      </div>)}
+    </dl>
+  </details>;
+}
+
 function errorText(error: unknown) {
   return error && typeof error === 'object' && 'message' in error && typeof error.message === 'string'
     ? error.message : 'The requested update could not be saved.';
@@ -243,6 +265,9 @@ function AssessmentEditor({ definition, questions, policies, onSaved, onError }:
           <p className="font-semibold">Publication blockers</p>
           <p className="mt-1">{draft.publicationValidation.errors.join(' · ')}</p>
         </div>
+      ) : null}
+      {draft.publicationValidation?.cognitiveProfile ? (
+        <CognitiveMarkProfile profile={draft.publicationValidation.cognitiveProfile} />
       ) : null}
       <form className="mt-5 grid gap-4 md:grid-cols-2" onSubmit={(event) => void save(event)}>
         <Field label="Name">

@@ -1,3 +1,4 @@
+import { revisionActivityCode, revisionActivityLink, revisionPath } from './revisionLinks';
 import { MathText } from './LearnerMath';
 import { ArrowLeft, ArrowRight, Check, Lightbulb, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -8,7 +9,7 @@ import { LessonSteps } from './LearningMap';
 import { getConfidenceFeedback, getMisconceptionExplanation, type MisconceptionDetail } from './misconceptionExplanations';
 import { QuestionResponseInput } from './QuestionResponseInput';
 import { isGrade9Term1TopicCode, type LearnerConfidence } from './studentLearningRepository';
-import { useActivityProgress, useCompleteLearningActivityMutation, useGrade9LearningTopic, useGrade9Term1LearningJourney, useGrade9Term1TopicLearningMap, useLearnerActivity, useLearnerQuestion, useSubmitLearningAttemptMutation } from './studentLearningQueries';
+import { useActivityProgress, useDueRetentionStep, useCompleteLearningActivityMutation, useGrade9LearningTopic, useGrade9Term1LearningJourney, useGrade9Term1TopicLearningMap, useLearnerActivity, useLearnerQuestion, useSubmitLearningAttemptMutation } from './studentLearningQueries';
 import './student-learning.css';
 
 interface QuestionFeedbackState {
@@ -27,6 +28,10 @@ export function StudentActivityRoute() {
   const activityCode = useParams().activityCode ?? '';
   const [searchParams, setSearchParams] = useSearchParams();
   const retentionCheckId = searchParams.get('retentionCheck');
+  const bankRevision = activityCode === revisionActivityCode && Boolean(retentionCheckId);
+  const inRevisionArea = bankRevision || searchParams.has('revisionRemaining');
+  const revisionRemaining = Math.min(3, Math.max(1, Number(searchParams.get('revisionRemaining')) || 1));
+  const dueRevision = useDueRetentionStep(Boolean(retentionCheckId));
   const requestedTopicCode = searchParams.get('topic');
   const activityTerm = requestedTopicCode && !isGrade9Term1TopicCode(requestedTopicCode) ? 2 : 1;
   const journeyQuery = useGrade9Term1LearningJourney(activityTerm);
@@ -34,10 +39,11 @@ export function StudentActivityRoute() {
   const returnSkillCode = searchParams.get('skill');
   const topicQuery = useGrade9LearningTopic(returnTopicCode);
   const topicMapQuery = useGrade9Term1TopicLearningMap(returnTopicCode);
-  const activityQuery = useLearnerActivity(activityCode);
-  const progressQuery = useActivityProgress(activityCode);
+  const activityQuery = useLearnerActivity(activityCode, retentionCheckId);
+  const progressQuery = useActivityProgress(activityCode, retentionCheckId);
   const progress = useMemo(() => progressQuery.data ?? [], [progressQuery.data]);
-  const requestedQuestion = searchParams.get('question');
+  const requestedQuestion = retentionCheckId ? null : searchParams.get('question');
+  const retentionPendingReview = Boolean(retentionCheckId && progress.some((item) => item.attemptStatus === 'submitted'));
   const current = progress.find((item) => item.questionVersionId === requestedQuestion)
     ?? progress.find((item) => !item.attemptId) ?? null;
   const questionQuery = useLearnerQuestion(current?.questionVersionId ?? null);
@@ -57,7 +63,7 @@ export function StudentActivityRoute() {
   const feedbackHeading = useRef<HTMLHeadingElement>(null);
   const contextSkill = topicQuery.data?.skills.find((skill) => skill.activityCode === activityCode
     && skill.skillCode === activityQuery.data?.targetSkillCode && (!returnSkillCode || skill.skillCode === returnSkillCode));
-  const topicRoute = contextSkill ? `/dashboard/student/learning/topic/${encodeURIComponent(returnTopicCode)}` : '/dashboard/student/learning';
+  const topicRoute = inRevisionArea ? revisionPath : contextSkill ? `/dashboard/student/learning/topic/${encodeURIComponent(returnTopicCode)}` : '/dashboard/student/learning';
   const lessonParams = contextSkill ? new URLSearchParams({ lesson: contextSkill.skillCode }) : null;
   const subtopic = searchParams.get('subtopic');
   const section = searchParams.get('section');
@@ -65,7 +71,7 @@ export function StudentActivityRoute() {
   if (lessonParams && subtopic) lessonParams.set('subtopic', subtopic);
   if (lessonParams && retentionCheckId) lessonParams.set('retentionCheck', retentionCheckId);
   if (lessonParams && current) lessonParams.set('question', current.questionVersionId);
-  const conceptRoute = contextSkill?.content && lessonParams ? `${topicRoute}?${lessonParams}` : undefined;
+  const conceptRoute = !retentionCheckId && contextSkill?.content && lessonParams ? `${topicRoute}?${lessonParams}` : undefined;
   const exampleRoute = conceptRoute ? `${conceptRoute}&step=example` : undefined;
 
   useEffect(() => {
@@ -76,11 +82,11 @@ export function StudentActivityRoute() {
     setActiveFeedback(null);
     setSubmissionMessage(null);
     startedAt.current = Date.now();
-  }, [activityCode, current?.questionVersionId]);
+  }, [activityCode, current?.questionVersionId, retentionCheckId]);
 
   useEffect(() => {
     setSessionResults([]);
-  }, [activityCode]);
+  }, [activityCode, retentionCheckId]);
 
   useEffect(() => {
     if (activeFeedback) feedbackHeading.current?.focus();
@@ -89,11 +95,11 @@ export function StudentActivityRoute() {
 
   useEffect(() => {
     if (!current && activityQuery.isSuccess && progressQuery.isSuccess && activityCode && progress.length > 0
-      && progress.every((item) => item.attemptId) && !completionPending
+      && progress.every((item) => item.attemptId) && !retentionPendingReview && !completionPending
       && (completionContext?.activityCode !== activityCode || completionContext.retentionCheckId !== retentionCheckId)) {
       complete({ activityCode, retentionCheckId });
     }
-  }, [activityCode, activityQuery.isSuccess, progressQuery.isSuccess, progress, current, retentionCheckId, complete, completionContext, completionPending]);
+  }, [activityCode, activityQuery.isSuccess, progressQuery.isSuccess, progress, current, retentionCheckId, retentionPendingReview, complete, completionContext, completionPending]);
 
   if (activityQuery.isPending || progressQuery.isPending) {
     return <PageShell title="Practice" subtitle="Preparing your next step." section="student"><div className="learning-overview" role="status" aria-busy="true"><span className="sr-only">Loading practice...</span><div className="learning-placeholder" aria-hidden="true" /></div></PageShell>;
@@ -107,6 +113,12 @@ export function StudentActivityRoute() {
   }
 
   if (!current) {
+    if (retentionPendingReview) return <PageShell title="Quick review saved" subtitle={activity.name} section="student">
+      <p>Your answer is awaiting feedback. You can continue learning while it is reviewed.</p>
+      <Link className="learning-text-link" to={inRevisionArea ? revisionPath : '/dashboard/student/learning'}>
+        {inRevisionArea ? 'Return to revision' : 'Return to Learning'}
+      </Link>
+    </PageShell>;
     if (progress.length === 0) {
       return <PageShell title="Practice unavailable" subtitle={activity.name} section="student"><div className="learning-overview"><EmptyState title="No reviewed questions available" description="Return to Learning for another available step." /><Link className="learning-text-link" to={topicRoute}>{contextSkill ? 'Return to topic' : 'Return to Learning'}</Link></div></PageShell>;
     }
@@ -124,7 +136,13 @@ export function StudentActivityRoute() {
         <section className="learning-reading"><p className="learning-eyebrow">Practice recorded</p><h2 ref={questionHeading} tabIndex={-1}>{contextSkill?.skillName ?? activity.name}</h2><p className="learning-description">{progress.length} {progress.length === 1 ? 'question completed' : 'questions completed'}. Your answers and feedback are saved.</p><p className="learning-muted learning-notice">Practice supports your learning. Topic mastery is recorded through formal assessments.</p></section>
         {reviewedMisconceptions.length ? <details className="learning-lesson-resources"><summary>Review feedback from this session</summary><div className="learning-resource-list">{reviewedMisconceptions.map((misconception, index) => <div key={`${misconception.code}-${index}`}><h3>{misconception.title}</h3><p className="learning-muted">{misconception.guidance}</p></div>)}</div></details> : null}
         {nextSkill ? <section className="learning-topic-next"><p className="learning-eyebrow">Next lesson</p><h2>{nextSkill.skillName}</h2><Link className="learning-primary" to={`${topicRoute}?${new URLSearchParams({ lesson: nextSkill.skillCode })}`}>Next lesson <ArrowRight size={16} aria-hidden="true" /></Link></section> : null}
-        <nav className="learning-lesson-footer" aria-label="Continue after practice"><Link className={nextSkill ? 'learning-text-link' : 'learning-primary'} to={topicRoute}>{contextSkill ? 'Return to topic' : 'Continue learning'}<ArrowRight size={16} aria-hidden="true" /></Link><Link className="learning-text-link" to="/dashboard/student/progress">View updated progress</Link></nav>
+        {retentionCheckId && inRevisionArea && revisionRemaining > 1 && dueRevision.data
+          && dueRevision.data.retentionCheckId !== retentionCheckId && (
+          <Link className="learning-primary" to={revisionActivityLink(dueRevision.data, revisionRemaining - 1)}>
+            Next revision question <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        )}
+        <nav className="learning-lesson-footer" aria-label="Continue after practice"><Link className={nextSkill ? 'learning-text-link' : 'learning-primary'} to={topicRoute}>{inRevisionArea ? 'Review my results' : contextSkill ? 'Return to topic' : 'Continue learning'}<ArrowRight size={16} aria-hidden="true" /></Link><Link className="learning-text-link" to="/dashboard/student/progress">View updated progress</Link></nav>
       </div>
     </PageShell>;
   }
@@ -136,7 +154,7 @@ export function StudentActivityRoute() {
   if (!question) {
     return <PageShell title={activity.name} subtitle={current.stageInstruction} section="student"><div className="learning-overview" role="status" aria-busy="true"><span className="sr-only">Loading your question...</span><div className="learning-placeholder" aria-hidden="true" /></div></PageShell>;
   }
-  const availableHint = question.hints.find((hint) => !hintIds.includes(hint.id));
+  const availableHint = bankRevision ? undefined : question.hints.find((hint) => !hintIds.includes(hint.id));
   const completed = progress.filter((item) => item.attemptId).length;
   const questionNumber = progress.findIndex((item) => item.questionVersionId === current.questionVersionId) + 1;
 
@@ -147,7 +165,7 @@ export function StudentActivityRoute() {
     setSubmissionMessage(null);
     try {
       const result = await submit.mutateAsync({
-        activityCode, questionVersionId: question.id, answer, confidence,
+        activityCode, retentionCheckId: retentionCheckId ?? undefined, questionVersionId: question.id, answer, confidence,
         timeSpentSeconds: Math.max(0, Math.round((Date.now() - startedAt.current) / 1000)),
         idempotencyKey: key, hintIds,
       });
@@ -216,7 +234,7 @@ export function StudentActivityRoute() {
               {activeFeedback.misconception ? <div className="learning-feedback-reason"><h4>{activeFeedback.misconception.title}</h4><p><MathText value={activeFeedback.misconception.explanation} /></p><p><MathText value={activeFeedback.misconception.guidance} /></p>{activeFeedback.misconception.example ? <p className="learning-feedback-example"><MathText value={activeFeedback.misconception.example} /></p> : null}</div> : null}
               {activeFeedback.status === 'correct' && activeFeedback.marksAwarded !== null ? <p className="learning-muted">Marks awarded: {activeFeedback.marksAwarded} / {activeFeedback.marksAvailable}</p> : null}
             </>}
-          <div className="learning-feedback-actions">{activeFeedback.status === 'incorrect' ? <>
+          <div className="learning-feedback-actions">{activeFeedback.status === 'incorrect' && !retentionCheckId ? <>
             <button type="button" className="learning-primary" onClick={handleTryAgain}><RotateCcw size={16} aria-hidden="true" />Try again with this insight</button>
             {exampleRoute ? <Link className="learning-text-link" to={exampleRoute}>Review examples <ArrowRight size={16} aria-hidden="true" /></Link> : null}
           </> : <button type="button" className="learning-primary" disabled={advancing} onClick={() => { void handleContinue(); }}>{advancing ? 'Loading next step...' : 'Continue to next step'}<ArrowRight size={16} aria-hidden="true" /></button>}</div>

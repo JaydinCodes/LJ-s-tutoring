@@ -1,5 +1,6 @@
 // Admin progress reporting MVP for parent-ready learner reports and anonymized NGO summaries.
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { DashboardShell } from '../../components/dashboard/DashboardShell';
 import { StatCard } from '../../components/dashboard/StatCard';
 import { Card } from '../../components/ui/Card';
@@ -15,7 +16,21 @@ import type { NgoProgressReport, StudentProgressReport } from './adminProgressRe
 import { loadAdminLearningAggregate, loadAdminProgressReports } from './adminProgressReportsRepository';
 import { AdminAcademicProgressWorkspace } from './AdminAcademicProgressWorkspace';
 
+const AdminEducationalQuality = lazy(() =>
+  import('./AdminEducationalQuality').then((module) => ({ default: module.AdminEducationalQuality })),
+);
+
 export function AdminReportsRoute() {
+  const [params] = useSearchParams();
+  if (params.get('view') === 'educational-quality') {
+    return <Suspense fallback={<LoadingState title="Loading educational quality" description="Opening the Grade 9 report..." />}>
+      <AdminEducationalQuality />
+    </Suspense>;
+  }
+  return <ProgressReports />;
+}
+
+function ProgressReports() {
   const { data, loading, error, reload } = useAsyncResource(loadAdminProgressReports, []);
   const learning = useAsyncResource(loadAdminLearningAggregate, []);
   const [studentId, setStudentId] = useState('');
@@ -40,6 +55,8 @@ export function AdminReportsRoute() {
           {metrics(data.summary).map((metric) => <StatCard key={metric.label} metric={metric} />)}
         </section>
       ) : null}
+      <Link className="inline-flex min-h-11 items-center font-semibold text-brand-aegean underline dark:text-brand-gold"
+        to="/dashboard/admin/reports?view=educational-quality">Educational quality</Link>
       {learning.data ? <LearningAggregateCard aggregate={learning.data} /> : null}
 
       <Card>

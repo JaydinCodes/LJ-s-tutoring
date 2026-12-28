@@ -440,7 +440,7 @@ const additional: PathwaySection[] = [
     'Imagine the photocopy shop charges R2 for every page. Double the pages, double the cost.',
     'What happens to the cost if you print three times as many pages?',
     'In direct proportion the amount per one unit stays the same. The graph is a straight line through zero. If one amount doubles, so does the other.',
-    '\\(y=kx\\), where k is the amount for one x.',
+    '\\(y=kx\\). Here x is the number of units, k the amount per unit and y the total in the output unit. For pages at R2 per page, \\(x=4\\) gives \\(y=8\\) rand.',
     'A straight line with a fixed starting fee is not direct proportion.', 'direct', 'Choose how many pages you print and follow the graph.', [
     worked('3 notebooks cost R24 at one fixed price each. Find the cost of 7.', 'R56', ['Find one','Divide cost by number.',"24 \\div  3 = 8"], ['Scale up','Multiply by seven.',"8 \\times  7 = 56"], ['Check','Seven is more than three, so the cost should be more.',""]),
     worked('A recipe for 4 people uses 300 g of flour. Find the amount for 10.', '750 g', ['Find one serving','Divide by 4.',"300 \\div  4 = 75"], ['Find ten','Multiply by 10.',"75 \\times  10 = 750"], ['Check the units','The amount is still in grams.',"750 g"]),
@@ -450,7 +450,7 @@ const additional: PathwaySection[] = [
     'Four friends take six hours to paint a wall. If eight equally quick friends work together on the same wall, they should finish sooner.',
     'If the number of workers doubles, will the time double or halve?',
     'When the total work stays the same and everybody works at the same rate, workers × time stays constant. More workers means less time.',
-    '\\(xy=k\\). Time = total worker-hours ÷ workers.',
+    '\\(xy=k\\). Here x is the positive number of workers, y is time in hours and k is the fixed job size in worker-hours. Divide the fixed total by x to recover the time.',
     'Inverse proportion needs the same total work and equal work rates.', 'inverse', 'Change the number of workers on a 24 worker-hour job.', [
     worked('4 workers need 6 hours. How long for 8 equally quick workers?', '3 hours', ['Find total work','Multiply workers by time.',"4 \\times  6 = 24"], ['Share the work','Divide by the new number of workers.',"24 \\div  8 = 3"], ['Check','Twice the workers, half the time.',"8 \\times  3 = 24"]),
     worked('A trip of 180 km takes 3 hours at 60 km/h. How long at an average of 90 km/h?', '2 hours', ['Keep distance fixed','Speed × time gives distance.',"60 \\times  3 = 180"], ['Find the new time','Divide distance by speed.',"180 \\div  90 = 2"], ['Check','A higher average speed takes less time.',"90 \\times  2 = 180"]),
@@ -500,7 +500,7 @@ const additional: PathwaySection[] = [
     'Imagine saving R500 with a pretend account that pays 10% simple interest each year. Every year the interest is calculated on the original R500.',
     'Does the amount added each year change?',
     'With simple interest, each year earns the same amount on the starting principal. Multiply principal by the rate and time. Add that interest to the principal.',
-    '\\(I=Prt\\) and \\(A=P+I\\), with r as a decimal and t in the same period as the rate.',
+    '\\(I=Prt\\) and \\(A=P+I\\), P is the starting principal, I the interest earned and A the total, all in the same currency. Write r as a decimal per period and count t in matching periods. The rule assumes a fixed principal and rate.',
     'Do not calculate interest on interest for simple interest.', 'simple', 'Change the number of years and see the equal additions.', [
     worked('Find the simple interest on R500 at 10% per year for 3 years.', 'R150', ['Convert the rate','10% is 0.10.',"10 \\div  100 = 0.10"], ['Find one year','Multiply original amount by rate.',"500 \\times  0.10 = 50"], ['Multiply by time','Three equal amounts.',"50 \\times  3 = 150"]),
     worked('R800 earns 5% simple interest per year for 2 years. Find the final balance.', 'R880', ['Find interest','Use the given rate and time.',"800 \\times  0.05 \\times  2 = 80"], ['Add to principal','The question asks for total.',"800 + 80 = 880"], ['Check','Interest is R40 each year.',"R880"]),
@@ -510,7 +510,7 @@ const additional: PathwaySection[] = [
     'In a made-up savings example, R500 grows by 10% each year. The second year earns interest on the new balance, not only the original amount.',
     'Is the second year’s interest bigger or smaller than the first?',
     'Multiply the latest balance by the growth factor for each period. After the first year you have one factor, after two years you have two, and after three years you have three. The exponent counts the number of times you multiply.',
-    '\\[\\begin{aligned}A_1&=P(1+r)\\\\ A_2&=A_1(1+r)=P(1+r)^2\\\\ A_n&=P(1+r)^n\\end{aligned}\\] Here \\(P\\) is the starting amount, \\(r\\) is the annual rate as a decimal, and \\(n\\) is the number of years. The interest earned is \\(A_n-P\\).',
+    '\\[\\begin{aligned}A_1&=P(1+r)\\\\ A_2&=A_1(1+r)=P(1+r)^2\\\\ A_n&=P(1+r)^n\\end{aligned}\\] Here \\(P\\) is the starting amount, \\(r\\) is the annual rate as a decimal, and \\(n\\) is the number of years. \\(A_n\\) is the balance after n years. The interest earned is \\(A_n-P\\), in the same currency as P. This model uses the same rate each year and assumes no deposits or withdrawals.',
     'Keep the rate and period consistent and round money only at the end.', 'compound', 'Move through the years and compare simple and compound growth.', [
     worked('R500 grows at 10% compounded annually. Find its value after 2 years.', 'R605', ['Year 1','Increase the original by 10%.',"500 \\times  1.10 = 550"], ['Year 2','Increase the new amount by 10%.',"550 \\times  1.10 = 605"], ['Check','Use the growth factor twice.',"500(1.10)^{2}=605"]),
     worked('R1 000 grows at 5% compounded annually for 2 years. How much interest is earned?', 'R102.50', ['Find the growth factor','Add the rate to one.',"1 + 0.05 = 1.05"], ['Find total','Use the factor for both years.',"1000(1.05)^{2}=1102.50"], ['Subtract principal','Interest is the amount gained.',"1102.50 - 1000 = 102.50"]),

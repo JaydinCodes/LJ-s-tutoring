@@ -1,3 +1,5 @@
+import type { ConceptTeaching } from './lessonInstruction';
+
 export type IntegerFormulaCard = {
   title: string;
   primaryFormula: string;
@@ -38,6 +40,7 @@ export type IntegerPathwaySection = {
   hook: string;
   visualPrompt: string;
   visual: IntegerVisualKind;
+  teaching: ConceptTeaching;
   formulaCard: IntegerFormulaCard;
   examples: readonly [IntegerWorkedExample, IntegerWorkedExample, IntegerWorkedExample];
   guided: IntegerPracticeItem & { hint: string };
@@ -58,6 +61,17 @@ export const INTEGERS_SECTIONS: readonly IntegerPathwaySection[] = [
     hook: 'Sutherland starts at −3 °C. What happens when a −5 °C drop is removed?',
     visualPrompt: 'Move the sliders and toggle + / − to watch the jump direction flip.',
     visual: 'numberLine',
+    teaching: {
+      prerequisite: "Start at zero and step four places left. Four places right takes you back to zero because the moves are opposites.",
+      reasoning: "Subtracting a number undoes adding it. Adding −3 moves left three places, so undoing that move takes you right three places. On a lift, removing a descent of three floors from floor −2 gives floor 1.",
+      notation: "In \\(a-(-b)=a+b\\), a is the starting value and −b is the move being undone.",
+      conditions: "Use the same unit throughout. The same idea applies to changes in floors and degrees.",
+      misconception: "A minus attached to a number gives its direction. The minus between two numbers tells you to subtract.",
+      check: {
+        prompt: "A reading is −6 °C. A −4 °C correction was applied by mistake. Undo the correction.",
+        solution: "−2 °C. Undoing a decrease of four increases the reading by four."
+      }
+    },
     formulaCard: {
       title: 'Direction & opposites',
       primaryFormula: 'a - (-b) = a + b',
@@ -126,6 +140,17 @@ export const INTEGERS_SECTIONS: readonly IntegerPathwaySection[] = [
     hook: 'Why does multiplying two negatives produce a positive answer?',
     visualPrompt: 'Tap cells in the sign matrix and switch between × and ÷.',
     visual: 'signMatrix',
+    teaching: {
+      prerequisite: "Continue 4 × 3, 4 × 2 and 4 × 1 by decreasing the second factor. Each step drops the product by four.",
+      reasoning: "The pattern continues through zero. A negative multiplier reverses the sign of the product with a positive multiplier. Reversing a negative product gives a positive.",
+      notation: "In \\((-a)(-b)=ab\\), a and b are magnitudes. The negative signs give their opposites. A quotient reverses multiplication.",
+      conditions: "The sign rules apply to non-zero factors. A zero factor gives a zero product. Division by zero is undefined.",
+      misconception: "Adding −4 and −5 gives −9, because both moves point left. The two-negative sign rule here is for multiplication or division.",
+      check: {
+        prompt: "Use multiplication to justify \\(18\\div(-3)=-6\\).",
+        solution: "\\((-6)(-3)=18\\). The quotient times the divisor gives the dividend."
+      }
+    },
     formulaCard: {
       title: 'Sign rules for × and ÷',
       primaryFormula: '(-a) \\times (-b) = +(ab)',
@@ -194,6 +219,17 @@ export const INTEGERS_SECTIONS: readonly IntegerPathwaySection[] = [
     hook: 'One misplaced step in a mixed expression flips the entire answer.',
     visualPrompt: 'Step through the highlighted operations in strict BODMAS order.',
     visual: 'bodmasStepper',
+    teaching: {
+      prerequisite: "Compare 2 × 3 + 2 × 4 with 2 × (3 + 4). Both count the same objects.",
+      reasoning: "Operation order keeps the meaning of an expression clear. The distributive law counts each part once for every copy of the whole group.",
+      notation: "In \\(a(b+c)=ab+ac\\), a is the common multiplier and b and c are the two parts.",
+      conditions: "Evaluate brackets and powers first. Read multiplication and division at the same priority from left to right, and do the same for addition and subtraction.",
+      misconception: "\\(18\\div3\\times2\\) equals 12. Multiplying 3 by 2 first changes the grouping.",
+      check: {
+        prompt: "A learner writes \\(-2(5-7)=-10-14\\). Explain and correct the error.",
+        solution: "The second product is \\((-2)(-7)=14\\). The value is \\(-10+14=4\\)."
+      }
+    },
     formulaCard: {
       title: 'Laws & BODMAS',
       primaryFormula: 'a(b + c) = ab + ac',
@@ -262,6 +298,17 @@ export const INTEGERS_SECTIONS: readonly IntegerPathwaySection[] = [
     hook: 'Why do \\((-3)^2\\) and \\(-3^2\\) give opposite answers on your calculator?',
     visualPrompt: 'Compare bracketed vs unbracketed powers, then switch to roots.',
     visual: 'bracketPower',
+    teaching: {
+      prerequisite: "Expand \\(3^2\\) as two factors, \\(3\\times3\\).",
+      reasoning: "Brackets make the negative sign part of the base. An even number of negative factors can be paired. A cube of a negative number has one unpaired negative factor.",
+      notation: "In \\((-a)^2\\) the bracket is squared. In \\(-a^2\\) the opposite of the completed square is taken. \\(\\sqrt{a}\\) denotes the non-negative square root.",
+      conditions: "Negative numbers have real cube roots. A negative number has no real square root.",
+      misconception: "Both 4 and −4 square to 16, but the single value \\(\\sqrt{16}\\) is 4.",
+      check: {
+        prompt: "Compare \\((-5)^2\\), \\(-5^2\\) and \\(\\sqrt{25}\\). Why do the first two differ?",
+        solution: "25, −25 and 5. Only the first expression makes the minus part of the base."
+      }
+    },
     formulaCard: {
       title: 'Brackets protect the sign',
       primaryFormula: '(-a)^2 = a^2 \\quad \\text{but} \\quad -a^2 = -(a^2)',

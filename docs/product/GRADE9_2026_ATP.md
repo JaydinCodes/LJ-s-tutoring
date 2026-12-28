@@ -52,6 +52,8 @@ Formal work and prerequisite revision are separate from the teaching hours below
 
 ## Content and access decisions
 
+See the [Grade 9 instructional coverage matrix](../content/GRADE9_INSTRUCTIONAL_COVERAGE.md) for the matching student lesson sections and worksheet-plan extensions.
+
 - Term 1 introduces algebraic language. Term 2 expands, simplifies and factorises. Both lead to the existing Algebraic Expressions route where that route is assigned. Preserve assessment and skill history.
 - Whole Numbers covers sections 1–2 for number sets, 3 for prime factors, 4–5 for HCF and LCM, 6–7 for ratio and rate, 8–9 for proportion and 10–19 for financial applications. Preview status stays independent of this list.
 - The three data strands on pages 7–9 are taught together under Data handling. Include collection, organisation, summary, graphing, interpretation, analysis and reporting. Use accurately constructed figures for the geometry investigations.

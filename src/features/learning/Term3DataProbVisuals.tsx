@@ -168,7 +168,34 @@ function OutlierLabVisual() {
   );
 }
 
-type GalleryMode = 'doubleBar' | 'pie' | 'line' | 'scatter';
+const galleryMarks = [
+  { subject: 'Maths', first: 64, second: 72 },
+  { subject: 'Science', first: 61, second: 68 },
+  { subject: 'English', first: 70, second: 74 },
+  { subject: 'Tech', first: 68, second: 75 },
+];
+const galleryTravel = [
+  { mode: 'Walk', count: 15 }, { mode: 'Taxi', count: 12 },
+  { mode: 'Bus', count: 8 }, { mode: 'Car', count: 5 },
+];
+const galleryRainfall = [
+  { month: 'Jan', mm: 15 }, { month: 'Feb', mm: 17 }, { month: 'Mar', mm: 22 },
+  { month: 'Apr', mm: 48 }, { month: 'May', mm: 92 }, { month: 'Jun', mm: 118 },
+];
+const galleryStudy = [
+  { x: 15, y: 46 }, { x: 20, y: 52 }, { x: 30, y: 58 }, { x: 35, y: 63 },
+  { x: 45, y: 71 }, { x: 50, y: 74 }, { x: 60, y: 82 }, { x: 70, y: 88 },
+];
+const travelTotal = galleryTravel.reduce((total, { count }) => total + count, 0);
+
+const galleryTable = {
+  doubleBar: { headers: ['Subject', 'Term 1 (%)', 'Term 2 (%)'], rows: galleryMarks.map(({ subject, first, second }) => [subject, first, second]) },
+  pie: { headers: ['Transport', 'Learners', 'Sector (degrees)'], rows: galleryTravel.map(({ mode, count }) => [mode, count, count * 360 / travelTotal]) },
+  line: { headers: ['Month', 'Rainfall (mm)'], rows: galleryRainfall.map(({ month, mm }) => [month, mm]) },
+  scatter: { headers: ['Study (min)', 'Mark (%)'], rows: galleryStudy.map(({ x, y }) => [x, y]) },
+};
+
+type GalleryMode = keyof typeof galleryTable;
 
 function ChartGalleryVisual() {
   const [mode, setMode] = useState<GalleryMode>('doubleBar');
@@ -177,10 +204,10 @@ function ChartGalleryVisual() {
     (p: StatChartPalette) => ({
       type: 'bar' as const,
       data: {
-        labels: ['Maths', 'Science', 'English', 'Tech'],
+        labels: galleryMarks.map(({ subject }) => subject),
         datasets: [
-          { label: 'Term 1 (%)', data: [64, 61, 70, 68], backgroundColor: `${p.blue}cc`, borderRadius: 5 },
-          { label: 'Term 2 (%)', data: [72, 68, 74, 75], backgroundColor: `${p.teal}cc`, borderRadius: 5 },
+          { label: 'Term 1 (%)', data: galleryMarks.map(({ first }) => first), backgroundColor: `${p.blue}cc`, borderRadius: 5 },
+          { label: 'Term 2 (%)', data: galleryMarks.map(({ second }) => second), backgroundColor: `${p.teal}cc`, borderRadius: 5 },
         ],
       },
       options: {
@@ -197,10 +224,10 @@ function ChartGalleryVisual() {
     (p: StatChartPalette) => ({
       type: 'pie' as const,
       data: {
-        labels: ['Walk (135°)', 'Taxi (108°)', 'Bus (72°)', 'Car (45°)'],
+        labels: galleryTravel.map(({ mode, count }) => mode + ' (' + (count * 360 / travelTotal) + '°)'),
         datasets: [
           {
-            data: [15, 12, 8, 5],
+            data: galleryTravel.map(({ count }) => count),
             backgroundColor: [p.blue, p.teal, p.amber, p.violet],
             borderWidth: 2,
           },
@@ -214,14 +241,14 @@ function ChartGalleryVisual() {
     (p: StatChartPalette) => ({
       type: 'line' as const,
       data: {
-        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+        labels: galleryRainfall.map(({ month }) => month),
         datasets: [
           {
-            label: 'Cape Town rainfall (mm)',
-            data: [15, 17, 22, 48, 92, 118],
+            label: 'Example rainfall (mm)',
+            data: galleryRainfall.map(({ mm }) => mm),
             borderColor: p.blue,
             backgroundColor: `${p.blue}26`,
-            tension: 0.15,
+            tension: 0,
             pointRadius: 5,
             pointBackgroundColor: p.amber,
           },
@@ -244,10 +271,7 @@ function ChartGalleryVisual() {
         datasets: [
           {
             label: 'Study minutes vs Test score',
-            data: [
-              { x: 15, y: 46 }, { x: 20, y: 52 }, { x: 30, y: 58 }, { x: 35, y: 63 },
-              { x: 45, y: 71 }, { x: 50, y: 74 }, { x: 60, y: 82 }, { x: 70, y: 88 },
-            ],
+            data: galleryStudy,
             showLine: false,
             backgroundColor: p.teal,
             borderColor: p.teal,
@@ -271,7 +295,7 @@ function ChartGalleryVisual() {
       : mode === 'pie'
         ? 'Pie chart shows each share of a 360° whole (40 learners total).'
         : mode === 'line'
-          ? 'Broken-line graph tracks continuous change over time.'
+          ? 'A broken-line graph joins consecutive recorded values so you can compare change over time.'
           : 'Scatter plot reveals positive correlation between two numerical variables.';
 
   return (
@@ -284,11 +308,21 @@ function ChartGalleryVisual() {
       </div>
       {mode === 'doubleBar' ? <StatChartCanvas ariaLabel="Double bar graph comparing Term 1 and Term 2 marks" buildConfig={buildDoubleBar} /> : null}
       {mode === 'pie' ? <StatChartCanvas ariaLabel="Pie chart of learner transport modes" buildConfig={buildPie} /> : null}
-      {mode === 'line' ? <StatChartCanvas ariaLabel="Broken-line graph of monthly Cape Town rainfall" buildConfig={buildLine} /> : null}
+      {mode === 'line' ? <StatChartCanvas ariaLabel="Broken-line graph of example monthly rainfall totals" buildConfig={buildLine} /> : null}
       {mode === 'scatter' ? <StatChartCanvas ariaLabel="Scatter plot showing positive correlation between study time and marks" buildConfig={buildScatter} /> : null}
       <div className="int-eq-banner" aria-live="polite">
         <span className="int-badge is-accent">{caption}</span>
       </div>
+      <details className="int-disclosure">
+        <summary>Read the chart data</summary>
+        <table className="pat-table">
+          <caption>Example values for the selected chart</caption>
+          <thead><tr>{galleryTable[mode].headers.map(header => <th scope="col" key={header}>{header}</th>)}</tr></thead>
+          <tbody>{galleryTable[mode].rows.map(([label, ...values]) => (
+            <tr key={label}><th scope="row">{label}</th>{values.map((value, index) => <td key={index}>{value}</td>)}</tr>
+          ))}</tbody>
+        </table>
+      </details>
     </div>
   );
 }

@@ -19,6 +19,13 @@ function formatRemaining(milliseconds: number) {
   return `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
 }
 
+const assessmentPurpose = {
+  entry_baseline: { label: 'Entry diagnostic', description: 'Check the foundations you will use in this term.' },
+  topic_baseline: { label: 'Topic diagnostic', description: 'Check what you already understand before working through the topic.' },
+  endline: { label: 'Independent topic assessment', description: 'Show what you can do across the skills in this topic.' },
+  mastery_challenge: { label: 'Topic mastery challenge', description: 'Use what you know across the topic to choose answers in a fresh set of questions.' },
+} as const;
+
 export function StudentAssessmentIntroductionRoute() {
   const definitionId = useParams().definitionId ?? '';
   const navigate = useNavigate();
@@ -36,11 +43,12 @@ export function StudentAssessmentIntroductionRoute() {
   if (assessments.isError) return <PageShell title="Assessment" subtitle="Your independent assessment." section="student"><ErrorState title="Assessment unavailable" description="Check your connection and try again." onRetry={() => void assessments.refetch()} /></PageShell>;
   if (!assessment) return <PageShell title="Assessment" subtitle="Your independent assessment." section="student"><EmptyState title="Assessment unavailable" description="This assessment may still be under review or no longer be open." /></PageShell>;
 
+  const purpose = assessmentPurpose[assessment.assessmentType];
   return (
-    <PageShell title={assessment.name} subtitle="Independent assessment" section="student">
+    <PageShell title={assessment.name} subtitle={purpose.label} section="student">
       <div className="studio-assessment">
         <h2>Ready when you are</h2>
-        <p>Show what you know about {assessment.topicName ?? 'Grade 9 Mathematics'} in a focused, timed session.</p>
+        <p>{purpose.description}</p>
         <dl className="assessment-facts">
           <div><dt>Questions</dt><dd>{assessment.questionCount}</dd></div>
           <div><dt>Time</dt><dd>{assessment.durationMinutes} min</dd></div>
@@ -182,8 +190,9 @@ function AssessmentResult({ session }: { session: NonNullable<ReturnType<typeof 
   const catalogueQuery = useGrade9LearningCatalogue();
   if (!result) return <PageShell title="Assessment submitted" subtitle={session.assessment.name} section="student"><EmptyState title="Your result is being prepared" description="Refresh shortly to see the recorded assessment outcome." /></PageShell>;
   const skills = result.skillBreakdown;
-  const strongest = skills.length ? [...skills].sort((a, b) => b.percentage - a.percentage)[0] : null;
-  const weakest = skills.length ? [...skills].sort((a, b) => a.percentage - b.percentage)[0] : null;
+  const sampledSkills = skills.filter((skill) => skill.total > 1);
+  const strongest = [...sampledSkills].sort((a, b) => b.percentage - a.percentage)[0];
+  const weakest = [...sampledSkills].sort((a, b) => a.percentage - b.percentage)[0];
   const focusSkill = result.recommendation?.focusSkillCode;
   const lesson = catalogueQuery.data?.flatMap((topic) => topic.skills.map((skill) => ({ topic, skill }))).find(({ skill }) => skill.skillCode === focusSkill);
   const nextTopic = journeyQuery.data?.topics.find((topic) => topic.status !== 'mastered' && topic.topicCode !== session.assessment.topicCode) ?? null;
@@ -205,6 +214,7 @@ function AssessmentResult({ session }: { session: NonNullable<ReturnType<typeof 
         </section>
         <details>
           <summary>View assessment details</summary>
+          <p>These results describe the questions on this form. A skill sampled once needs more evidence before drawing a conclusion.</p>
           {skills.map(skill => <article key={skill.skillCode}>
             <h3>{skill.skillName}</h3>
             <p>{skill.correct} of {skill.total} correct · {skill.percentage}%</p>

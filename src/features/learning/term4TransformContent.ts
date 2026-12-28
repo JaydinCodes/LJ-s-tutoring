@@ -23,6 +23,17 @@ export const TRANSFORM_SECTIONS: readonly TransformSection[] = [
     hook: 'A mirror flips a shape’s direction while keeping every length exact.',
     visualPrompt: 'Choose a mirror line and drag point A to watch the reflected triangle move live.',
     visual: 'reflection-board',
+    teaching: {
+      prerequisite: "Use a number line to find the point the same distance on the other side of zero.",
+      reasoning: "A reflection sends each point across the mirror along a perpendicular line and keeps the mirror as the midpoint. Across the x-axis, x stays fixed because the movement is vertical.",
+      notation: "x and y are horizontal and vertical coordinates. The three rules shown are for the x-axis, y-axis and \\(y=x\\), in that order.",
+      conditions: "Use the rule for the stated mirror line. A point on that line stays fixed. Distances and angle measures are preserved.",
+      misconception: "Reflection in the x-axis changes y. Changing x instead reflects in the y-axis.",
+      check: {
+        prompt: "Reflect \\((-3;2)\\) in \\(y=x\\). Explain how you could check the rule.",
+        solution: "The image is \\((2;-3)\\). The coordinates swap. Swapping again gives the original point."
+      }
+    },
     formulaCard: {
       title: 'Coordinate reflection rules',
       primaryFormula: '(x; y) \\to (x; -y) \\quad \\vert \\quad (-x; y) \\quad \\vert \\quad (y; x)',
@@ -92,6 +103,17 @@ export const TRANSFORM_SECTIONS: readonly TransformSection[] = [
     hook: 'A translation slides every point by the exact same horizontal and vertical step.',
     visualPrompt: 'Slide horizontal shift a and vertical shift b, or drag A, to inspect translation vectors.',
     visual: 'translation-board',
+    teaching: {
+      prerequisite: "A move of 3 right and 2 down takes you along the coordinate axes.",
+      reasoning: "A translation gives every point the same displacement. Because differences between corresponding coordinates stay unchanged, side vectors and shape stay unchanged.",
+      notation: "In \\((x;y)\\mapsto(x+a;y+b)\\), a is horizontal displacement and b vertical displacement in grid units. The arrow means maps to.",
+      conditions: "Use the same vector on every point. Negative a means move left and negative b means move down.",
+      misconception: "The translation vector is a change, not an absolute destination.",
+      check: {
+        prompt: "A translation takes A from (2,5) to (−1,6). Where does it take B from (4,0), and why?",
+        solution: "The displacement is (−3,+1). B goes to \\((1;1)\\) using that same displacement."
+      }
+    },
     formulaCard: {
       title: 'Translation coordinate rule',
       primaryFormula: '(x; y) \\to (x + a;\\; y + b)',
@@ -161,6 +183,17 @@ export const TRANSFORM_SECTIONS: readonly TransformSection[] = [
     hook: 'Every rotated point swings along a circle centred at the origin.',
     visualPrompt: 'Choose 90° anticlockwise, 90° clockwise, or 180° and drag P around the origin circle.',
     visual: 'rotation-board',
+    teaching: {
+      prerequisite: "A quarter-turn changes a pointing direction by 90°. Follow the positive x-axis to see what happens to a horizontal step.",
+      reasoning: "A rotation turns every point about a centre through the same angle, preserving distance to the centre. A counterclockwise quarter-turn turns right into up and up into left, giving \\((-y;x)\\).",
+      notation: "x and y are the original coordinates. CW means clockwise and CCW counterclockwise. The rules use degrees and centre \\((0;0)\\).",
+      conditions: "For another centre, measure displacement from that centre first, rotate the displacement, then add the centre back.",
+      misconception: "Swapping x and y alone is a reflection in \\(y=x\\), not a quarter-turn.",
+      check: {
+        prompt: "Rotate \\((3;-2)\\) by 90° clockwise about the origin. Check the distance from the centre.",
+        solution: "The point becomes \\((-2;-3)\\). The squared distance is 13 before and after."
+      }
+    },
     formulaCard: {
       title: 'Origin rotation rules',
       primaryFormula: '90^\\circ\\text{ CCW: } (-y; x) \\quad\\vert\\quad 90^\\circ\\text{ CW: } (y; -x) \\quad\\vert\\quad 180^\\circ\\text{: } (-x; -y)',
@@ -230,6 +263,17 @@ export const TRANSFORM_SECTIONS: readonly TransformSection[] = [
     hook: 'Check two vertices — one pair alone can disguise the real rule.',
     visualPrompt: 'Inspect each mystery pair of triangles on the grid before revealing the exact rule.',
     visual: 'identify-board',
+    teaching: {
+      prerequisite: "Match each point with its named image before comparing their coordinates.",
+      reasoning: "Test an invariant. Translation keeps every displacement the same. Reflection places each segment to its image at right angles to a common mirror. Rotation preserves distance from a common centre and turns through a common angle.",
+      notation: "The original figure is the object and the transformed figure is the image. A prime marks an image point. A vector records coordinate change.",
+      conditions: "Check more than one matching point. A symmetric figure or a point on a mirror can be consistent with several rules.",
+      misconception: "A changed sign at one point is only a clue. Check all corresponding points and the exact mirror or centre.",
+      check: {
+        prompt: "A(1,2) moves to A′(3,1); B(4,3) moves to B′(6,2). Which translation fits both?",
+        solution: "The vector \\((2;-1)\\). Both x coordinates increase by 2 and both y coordinates decrease by 1."
+      }
+    },
     formulaCard: {
       title: 'Four-step detective test',
       primaryFormula: '\\text{Size change?} \\to \\text{Constant shift?} \\to \\text{Sign flip / swap?}',
@@ -299,6 +343,17 @@ export const TRANSFORM_SECTIONS: readonly TransformSection[] = [
     hook: 'Multiply every coordinate by k — the shape zooms along rays from the origin.',
     visualPrompt: 'Slide scale factor k from 0.5 (reduction) to 3 (enlargement) and drag vertex A.',
     visual: 'enlargement-board',
+    teaching: {
+      prerequisite: "Draw a ray from the centre through a point and measure how far the point is from the centre.",
+      reasoning: "An enlargement multiplies each displacement from the centre by the same factor. On the coordinate plane with origin as centre, that multiplies both coordinates. Equal corresponding angles make the figures similar.",
+      notation: "x and y are coordinates relative to the origin and k is the dimensionless scale factor. The image is \\((kx;ky)\\).",
+      conditions: "Here \\(k>0\\). Factors above 1 enlarge, factors between 0 and 1 reduce, and factor 1 keeps the same figure. With another centre, use relative coordinates.",
+      misconception: "Adding a fixed amount to each coordinate translates instead of scaling. Multiplying just one coordinate changes the shape.",
+      check: {
+        prompt: "Scale \\((-4;6)\\) by \\(1/2\\) about the origin and explain the position of its image.",
+        solution: "\\((-2;3)\\). It is halfway from the origin to the original point along the same ray."
+      }
+    },
     formulaCard: {
       title: 'Origin enlargement / reduction rule',
       primaryFormula: '(x; y) \\to (kx;\\; ky)',
@@ -368,6 +423,17 @@ export const TRANSFORM_SECTIONS: readonly TransformSection[] = [
     hook: 'Triple every side of a figure and its area jumps by nine, not three!',
     visualPrompt: 'Slide scale factor k to see Perimeter grow by ×k while Area grows by ×k².',
     visual: 'scale-area-board',
+    teaching: {
+      prerequisite: "A perimeter adds lengths. An area counts products of perpendicular lengths.",
+      reasoning: "Every edge of a similar copy is multiplied by k. The copy's perimeter scales by k, and multiplying two scaled dimensions gives the area factor \\(k^2\\).",
+      notation: "P and A are the original perimeter and area. \\(P'\\) and \\(A'\\) are the image measures. k is the positive, unitless linear scale.",
+      conditions: "Use length units for perimeter and square units for area. The rule works for uniform similarity scaling, including reductions.",
+      misconception: "A reduction of the side lengths to one-third reduces area to one-ninth, not one-third.",
+      check: {
+        prompt: "A shape has perimeter 30 cm and area 50 cm². Scale it by factor 1.5. Find both new measures and explain the difference.",
+        solution: "45 cm and 112.5 cm². Use factors 1.5 and \\(1.5^2=2.25\\) respectively."
+      }
+    },
     formulaCard: {
       title: 'Perimeter and area scaling laws',
       primaryFormula: 'P\' = k \\cdot P, \\qquad A\' = k^2 \\cdot A',

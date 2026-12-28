@@ -37,6 +37,8 @@ test('Whole Numbers review pathway uses real topic route and preserves practice 
   await expect(page.getByText('Integers. −8 is also rational and real.')).toBeVisible();
   await page.getByRole('link', { name: 'Try independent practice' }).click();
   await expect(page.getByText('Check your reasoning', { exact: true })).toHaveCount(3);
+  await expect(page.getByRole('link', { name: 'Start question-bank practice' }))
+    .toHaveAttribute('href', /practice\?topic=WHOLE-NUMBERS&skill=G9-NUM-REAL-IRRATIONAL&section=T1-WN-01/);
   await page.getByRole('link', { name: 'Try the application problem' }).click();
   await expect(page.getByText('A Cape Town pool', { exact: false })).toBeVisible();
   await page.getByRole('link', { name: 'Reviewed lesson and resources' }).click();
