@@ -489,12 +489,12 @@ export function StudentLearningTopicRoute() {
             <p className="learning-eyebrow">{step === 'concept' ? 'The idea' : 'See it'}</p>
             <h2 id="lesson-content-heading" className={step === 'concept' && studioLesson ? 'sr-only' : undefined} ref={lessonHeading} tabIndex={-1}>{step === 'concept' ? presentation?.learnerTitle ?? lesson.content.title : presentation?.examples?.length ? 'Worked examples' : 'Worked example'}</h2>
             {step === 'concept' && studioLesson ? <Suspense fallback={<p role="status">Preparing your interactive maths studio…</p>}><WholeNumbersStudio skillCode={lesson.skillCode} discovery={discovery} lessonRoute={conceptRoute} practiceRoute={practiceRoute} /></Suspense> : step === 'concept' ? <>
-              {presentation?.learnerSummary ? <p className="learning-lesson-objective">{presentation.learnerSummary}</p> : lesson.content.learningObjective ? <p className="learning-lesson-objective">{lesson.content.learningObjective}</p> : null}
-              {presentation?.hook ? <aside className="learning-lesson-hook"><h3>{presentation.hook.title}</h3><p>{presentation.hook.body}</p></aside> : null}
+              {presentation?.learnerSummary ? <p className="learning-lesson-objective"><MathText value={presentation.learnerSummary} /></p> : lesson.content.learningObjective ? <p className="learning-lesson-objective"><MathText value={lesson.content.learningObjective} /></p> : null}
+              {presentation?.hook ? <aside className="learning-lesson-hook"><h3>{presentation.hook.title}</h3><p><MathText value={presentation.hook.body} /></p></aside> : null}
               {presentation?.idea ? <><h3 className="learning-idea-heading">{presentation.idea.title}</h3><p className="learning-lesson-copy"><MathText value={presentation.idea.body} /></p><ConceptSteps items={presentation.conceptSteps} />{lesson.skillCode === 'G9-NUM-REAL-IRRATIONAL' ? <NumberFamiliesExplorer /> : <NumberSetHierarchy items={presentation.numberHierarchy} />}</> : <p className="learning-lesson-copy"><MathText value={lesson.content.explanation} /></p>}
             </> : <>
               {presentation?.examples?.length ? <WorkedExamples activeIndex={activeExampleIndex} exampleRoute={exampleRoute} examples={presentation.examples} skillCode={lesson.skillCode} /> : <div className="learning-worked-example">{exampleSteps.length ? <ol aria-label="Worked example reasoning">{exampleSteps.map((exampleStep, index) => <li key={index}><MathText value={exampleStep} /></li>)}</ol> : <p><MathText value={lesson.content.workedExample} /></p>}</div>}
-              {lesson.content.commonMisconception ? <aside className="learning-useful-check"><h3>A useful check</h3><p>{lesson.content.commonMisconception}</p></aside> : null}
+              {lesson.content.commonMisconception ? <aside className="learning-useful-check"><h3>A useful check</h3><p><MathText value={lesson.content.commonMisconception} /></p></aside> : null}
             </>}
           </section>
           <details className="learning-lesson-resources">

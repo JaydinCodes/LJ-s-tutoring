@@ -8,6 +8,7 @@ import {
   getAssignmentStatusLabel,
 } from '../assignments/assignmentStatus';
 import { parseLearningAction } from '../assignments/learningEvidence';
+import { MathText } from '../learning/LearnerMath';
 import { AssignmentUploadPanel } from './AssignmentUploadPanel';
 import { submissionFileLinks } from '../assignments/submissionFiles';
 import { normalizeStudentData } from './studentData';
@@ -83,7 +84,7 @@ function AssignmentDetailWorkspace({
       <section aria-labelledby="instructions-heading" className="mt-7">
         <h3 id="instructions-heading" className="border-b border-[var(--studio-line)] pb-2 text-base font-semibold text-academy-navy dark:border-white/20 dark:text-white">Instructions</h3>
         <p className="mt-3 whitespace-pre-wrap leading-7">
-          {assignment.description || 'No additional instructions were provided.'}
+          <MathText value={assignment.description || 'No additional instructions were provided.'} />
         </p>
       </section>
 
@@ -92,14 +93,14 @@ function AssignmentDetailWorkspace({
       <section aria-labelledby="feedback-heading" className="mt-7">
         <h3 id="feedback-heading" className="border-b border-[var(--studio-line)] pb-2 text-base font-semibold text-academy-navy dark:border-white/20 dark:text-white">Tutor's comments about your submission</h3>
         {canShowMark && submission && <Link className="record-link" to={`/dashboard/student/results/${encodeURIComponent(submission.id)}`}>View released result</Link>}
-        {canShowFeedback ? <p className="mt-3 whitespace-pre-wrap leading-7">{submission?.feedback}</p> :
+        {canShowFeedback ? <p className="mt-3 whitespace-pre-wrap leading-7"><MathText value={submission?.feedback ?? ''} /></p> :
           <p className="mt-3 text-academy-muted">No feedback released yet.</p>}
         {learningAction ? (
           <div className="mt-4 border-l-2 border-academy-aegean pl-4">
             <h4 className="font-semibold">Recommended next learning action</h4>
-            {learningAction.strengths ? <p className="mt-2"><strong>What went well:</strong> {learningAction.strengths}</p> : null}
-            {learningAction.fixNext ? <p className="mt-2"><strong>Improve next:</strong> {learningAction.fixNext}</p> : null}
-            {learningAction.actionDetail ? <p className="mt-2">{learningAction.actionDetail}</p> : null}
+            {learningAction.strengths ? <p className="mt-2"><strong>What went well:</strong> <MathText value={learningAction.strengths} /></p> : null}
+            {learningAction.fixNext ? <p className="mt-2"><strong>Improve next:</strong> <MathText value={learningAction.fixNext} /></p> : null}
+            {learningAction.actionDetail ? <p className="mt-2"><MathText value={learningAction.actionDetail} /></p> : null}
           </div>
         ) : null}
       </section>
