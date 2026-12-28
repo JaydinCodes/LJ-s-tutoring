@@ -181,6 +181,7 @@ The ordered, immutable migrations below are the canonical database and RLS polic
 | `20261229100000_packet11a_rls_and_active_principal_hardening.sql` | `8494a1977246fa58eb015c71f281e814703f7f9f105ffca68d91d4d263c6eb29` |
 | `20261229101000_packet11a_popia_erasure_export_retention_hardening.sql` | `2254da16e5af86b5d42647f1770454d4123fc0fb9964c1ed94e3c9c47058d8ad` |
 | `20261229110000_packet12_moodle_sync_hardening.sql` | `4ed061ce1744c6b49b8a8524097b2e1f15512c2248c876fd2ff7b0bfc9454272` |
+| `20261229130000_academic_question_bank_review.sql` | `ceccebbd7eb4ac1b17ac3fad26b7d64eed47434013c7d7d2416d9c3b65d4edf2` |
 
 ## Regeneration
 

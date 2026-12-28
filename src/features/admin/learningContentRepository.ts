@@ -108,15 +108,22 @@ export function answerConfigFromDraft(draft: QuestionDraft): Json {
   return config;
 }
 
-export async function saveQuestionDraft(draft: QuestionDraft, questionVersionId?: string) {
-  const { data, error } = await requireSupabase().rpc('save_learning_question_draft', { p_question_version_id: questionVersionId ?? undefined, p_payload: {
+export function questionDraftPayload(draft: QuestionDraft): Record<string, Json> {
+  return {
     itemCode: draft.itemCode, primarySkillId: draft.primarySkillId, supportingSkillIds: draft.supportingSkillIds, misconceptionIds: draft.misconceptionIds,
     prompt: draft.prompt, answerConfig: answerConfigFromDraft(draft), marks: Number(draft.marks), activityType: draft.activityType,
     cognitiveLevel: draft.cognitiveLevel, representation: draft.representation, calculatorPolicy: draft.calculatorPolicy,
     difficulty: draft.difficulty, reasoningClassification: draft.reasoningClassification,
     solution: draft.solution, sourceTier: draft.sourceTier, sourceNotes: draft.sourceNotes,
     hints: draft.hints.filter(Boolean).map((prompt, index) => ({ level: index + 1, prompt })),
-  } as Json });
+  };
+}
+
+export async function saveQuestionDraft(draft: QuestionDraft, questionVersionId?: string) {
+  const { data, error } = await requireSupabase().rpc('save_learning_question_draft', {
+    p_question_version_id: questionVersionId ?? undefined,
+    p_payload: questionDraftPayload(draft),
+  });
   if (error) throw error;
   return data;
 }
