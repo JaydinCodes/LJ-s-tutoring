@@ -311,6 +311,8 @@ export function StudentLearningTopicRoute() {
     : location.hash === `#skill-${encodeURIComponent(skill.skillCode)}`);
   const rawStep = searchParams.get('step');
   const sectionId = searchParams.get('section');
+  const discovery = searchParams.get('discovery');
+  const showReviewedLesson = searchParams.get('legacy') === '1' && !discovery;
   const step = rawStep === 'example' ? 'example' : 'concept';
   const exampleParam = searchParams.get('example');
   const lessonReady = topicQuery.isSuccess && mapQuery.isSuccess && journeyQuery.isSuccess;
@@ -319,7 +321,7 @@ export function StudentLearningTopicRoute() {
     if (!lessonReady) return;
     window.scrollTo(0, 0);
     if (lesson?.skillCode) lessonHeading.current?.focus({ preventScroll: true });
-  }, [topicCode, lesson?.skillCode, rawStep, sectionId, exampleParam, lessonReady]);
+  }, [topicCode, lesson?.skillCode, rawStep, sectionId, exampleParam, showReviewedLesson, lessonReady]);
 
   const subtitle = `Grade 9 Mathematics · Term ${topicTerm}`;
   const learningHomeRoute = topicTerm > 1 ? `/dashboard/student/learning?term=${topicTerm}` : '/dashboard/student/learning';
@@ -386,13 +388,13 @@ export function StudentLearningTopicRoute() {
     const availableIndex = availableLessons.findIndex((skill) => skill.skillCode === lesson.skillCode);
     const previousLesson = availableIndex > 0 ? availableLessons[availableIndex - 1] : null;
     const nextLesson = availableIndex >= 0 ? availableLessons[availableIndex + 1] : null;
-    const presentation = lessonPresentation(lesson.skillCode);
+    const presentation = showReviewedLesson ? null : lessonPresentation(lesson.skillCode);
     const exampleCount = presentation?.examples?.length ?? 0;
     const requestedExample = Number(exampleParam);
     const activeExampleIndex = Number.isInteger(requestedExample) && requestedExample >= 0 && requestedExample < exampleCount ? requestedExample : 0;
     const lessonParams = new URLSearchParams({ lesson: lesson.skillCode });
     if (lessonGroup) lessonParams.set('subtopic', lessonGroup.title);
-    if ((pathwayEnabled || integersPathwayEnabled || exponentsPathwayEnabled || patternsPathwayEnabled || Boolean(term2Pathway)) && (searchParams.get('legacy') === '1' || searchParams.has('discovery'))) lessonParams.set('legacy', '1');
+    if (showReviewedLesson || (discovery && (pathwayEnabled || integersPathwayEnabled || exponentsPathwayEnabled || patternsPathwayEnabled || term2Pathway))) lessonParams.set('legacy', '1');
     const retentionCheck = searchParams.get('retentionCheck');
     if (retentionCheck) lessonParams.set('retentionCheck', retentionCheck);
     const practiceQuestion = searchParams.get('question');
@@ -404,8 +406,7 @@ export function StudentLearningTopicRoute() {
     if (retentionCheck) practiceParams.set('retentionCheck', retentionCheck);
     if (practiceQuestion) practiceParams.set('question', practiceQuestion);
     const practiceRoute = lesson.activityCode ? `/dashboard/student/learning/activity/${encodeURIComponent(lesson.activityCode)}?${practiceParams}` : undefined;
-    const studioLesson = isWholeNumbersStudioLesson(lesson.skillCode);
-    const discovery = searchParams.get('discovery');
+    const studioLesson = !showReviewedLesson && isWholeNumbersStudioLesson(lesson.skillCode);
     const showPathway = pathwayEnabled && lesson.content && pathwaySkills.includes(lesson.skillCode)
       && searchParams.get('legacy') !== '1' && !discovery
       && (sectionId || (!rawStep && !retentionCheck && !practiceQuestion));
@@ -479,11 +480,15 @@ export function StudentLearningTopicRoute() {
     }
 
 
-    return <PageShell title={presentation?.learnerTitle ?? lesson.skillName} subtitle={`${map.topicName} · Lesson ${availableIndex >= 0 ? availableIndex + 1 : lessonIndex + 1} of ${availableIndex >= 0 ? availableLessons.length : topic.skills.length}`} section="student">
+    const reviewedParams = new URLSearchParams(lessonParams);
+    reviewedParams.set('legacy', '1');
+    if (step === 'example') reviewedParams.set('step', 'example');
+    return <PageShell title={presentation?.learnerTitle ?? (showReviewedLesson ? lesson.content?.title : null) ?? lesson.skillName} subtitle={`${map.topicName} · Lesson ${availableIndex >= 0 ? availableIndex + 1 : lessonIndex + 1} of ${availableIndex >= 0 ? availableLessons.length : topic.skills.length}`} section="student">
       <div className="learning-overview learning-lesson studio-reading">
         <Link className="learning-text-link" to={topicRoute}><ArrowLeft size={16} aria-hidden="true" /> {map.topicName}</Link>
         {lessonGroup && lessonGroup.title !== 'Lessons' ? <p className="learning-muted">Subtopic: {lessonGroup.title}</p> : null}
         <LessonSteps stage={step} conceptRoute={conceptRoute} exampleRoute={exampleRoute} practiceRoute={practiceRoute} />
+        {lesson.content && (studioLesson || presentation) ? <Link className="learning-text-link" to={`${topicRoute}?${reviewedParams}`}>Reviewed lesson and resources</Link> : null}
         {lesson.content ? <>
           <section className={`learning-reading${step === 'concept' && studioLesson ? ' learning-reading-studio' : ''}`} aria-labelledby="lesson-content-heading">
             <p className="learning-eyebrow">{step === 'concept' ? 'The idea' : 'See it'}</p>

@@ -57,3 +57,16 @@ test('Whole Numbers studio is responsive and exposes each principal mathematical
     }
   }
 });
+
+test('the reviewed lesson link opens published copy and keeps the worked example in the same view', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await useWholeNumbersStudio(page);
+  await page.goto(`/dashboard/student/learning/topic/${topicCode}?lesson=G9-NUM-WHOLE-HCF-LCM`, { waitUntil: 'domcontentloaded' });
+
+  await page.getByRole('link', { name: 'Reviewed lesson and resources' }).click();
+  await expect(page.getByText('Reviewed test-only content.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'See examples' })).toBeVisible();
+  await page.getByRole('link', { name: 'See examples' }).click();
+  await expect(page.getByText('Reviewed test-only example.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Move up a level' })).toHaveAttribute('href', /learning\/activity\/ACT\.STUDIO\.2/);
+});

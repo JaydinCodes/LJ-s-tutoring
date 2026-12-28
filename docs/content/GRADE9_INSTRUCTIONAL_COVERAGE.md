@@ -14,6 +14,8 @@ The supplied plan sequences distributivity and factorisation early and explicitl
 
 The audit reviewed each section’s curriculum placement, prerequisite explanation, conceptual reasoning, accuracy, language, formula use, visual, worked examples, misconceptions and checks. This is a repository review of authored teaching and scenario maths. Publication and historically recorded skill evidence still come from the existing learner-scoped catalogue and activities.
 
+**Reviewed lesson and resources** opens the approved explanation, objective, worked example and resources returned by the learner topic RPC. The interactive pathways keep their checked-in demonstrations and teaching activities. Review changes to the database content and changes to the interactive pathway independently.
+
 ## Term 1 · Whole numbers
 
 | ATP subtopic ID | Existing section(s) | Instructional evidence and level of change |
