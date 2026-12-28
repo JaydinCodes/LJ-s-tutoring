@@ -37,4 +37,4 @@ if (process.argv.includes('--check')) {
 } else {
   fs.writeFileSync(outputPath, contents, 'utf8');
 }
-console.log(`${process.argv.includes('--check') ? 'Verified' : 'Generated'} ${path.relative(root, outputPath)}.`);
+process.stdout.write(`${process.argv.includes('--check') ? 'Verified' : 'Generated'} ${path.relative(root, outputPath)}.\n`);

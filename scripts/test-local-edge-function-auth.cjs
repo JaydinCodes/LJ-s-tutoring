@@ -15,7 +15,9 @@ function status() {
 
 function assertLocal(url) {
   const host = new URL(url).hostname;
-  if (!['127.0.0.1', 'localhost', '::1'].includes(host)) throw new Error(`Refusing to test a non-local Supabase URL: ${url}`);
+  if (!['127.0.0.1', 'localhost', '::1'].includes(host)) {
+    throw new Error(`Refusing to test a non-local Supabase URL: ${url}`);
+  }
 }
 
 async function api(baseUrl, serviceKey, pathname, options = {}) {
@@ -29,7 +31,9 @@ async function api(baseUrl, serviceKey, pathname, options = {}) {
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   });
   const text = await response.text();
-  if (!response.ok) throw new Error(`${options.method ?? 'GET'} ${pathname} failed (${response.status}): ${text}`);
+  if (!response.ok) {
+    throw new Error(`${options.method ?? 'GET'} ${pathname} failed (${response.status}): ${text}`);
+  }
   return text ? JSON.parse(text) : null;
 }
 
@@ -40,7 +44,9 @@ async function passwordToken(baseUrl, anonKey, email) {
     body: JSON.stringify({ email, password }),
   });
   const data = await response.json();
-  if (!response.ok || !data.access_token) throw new Error(`Could not create local test session for ${email}`);
+  if (!response.ok || !data.access_token) {
+    throw new Error(`Could not create local test session for ${email}`);
+  }
   return data.access_token;
 }
 
@@ -57,7 +63,9 @@ async function setStudentStatus(baseUrl, serviceKey, studentId, status) {
       serviceKey,
       `/rest/v1/students?select=status&id=eq.${studentId}`,
     );
-    if (student?.status === status) return;
+    if (student?.status === status) {
+      return;
+    }
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   throw new Error(`Timed out waiting for local student status ${status}`);
@@ -85,8 +93,12 @@ async function expectEdgeStatus(baseUrl, anonKey, name, token, body, expectedSta
   do {
     try {
       result = await edge(baseUrl, anonKey, name, token, body);
-      if (expectedStatuses.includes(result.status)) return;
-      if (result.status < 500) break;
+      if (expectedStatuses.includes(result.status)) {
+        return;
+      }
+      if (result.status < 500) {
+        break;
+      }
     } catch (error) {
       result = { status: 'network error', body: error instanceof Error ? error.message : String(error) };
     }
@@ -99,14 +111,18 @@ async function expectEdgeStatus(baseUrl, anonKey, name, token, body, expectedSta
 async function waitForEdge(baseUrl, anonKey, processRef) {
   const deadline = Date.now() + 45_000;
   while (Date.now() < deadline) {
-    if (processRef.exitCode !== null) throw new Error('supabase functions serve exited before the authorization tests started');
+    if (processRef.exitCode !== null) {
+      throw new Error('supabase functions serve exited before the authorization tests started');
+    }
     try {
       const responses = await Promise.all(
         ['grade-submission', 'refresh-stale-weekly-reports'].map((name) =>
           edge(baseUrl, anonKey, name, forgedJwt({ exp: 1 }), {}),
         ),
       );
-      if (responses.every((response) => [400, 401, 403].includes(response.status))) return;
+      if (responses.every((response) => [400, 401, 403].includes(response.status))) {
+        return;
+      }
     } catch {
       // The Edge runtime is still starting or downloading its imports.
     }
@@ -121,7 +137,9 @@ async function main() {
   const studentToken = await passwordToken(local.API_URL, local.ANON_KEY, studentEmail);
   const tutorToken = await passwordToken(local.API_URL, local.ANON_KEY, tutorEmail);
   const [studentProfile] = await api(local.API_URL, local.SERVICE_ROLE_KEY, `/rest/v1/profiles?select=id,auth_user_id,account_status&email=eq.${encodeURIComponent(studentEmail)}`);
-  if (!studentProfile?.id) throw new Error('Run npm run test:e2e:supabase before the Edge authorization matrix.');
+  if (!studentProfile?.id) {
+    throw new Error('Run npm run test:e2e:supabase before the Edge authorization matrix.');
+  }
   if (!studentProfile.auth_user_id || studentProfile.account_status !== 'active') {
     throw new Error('The local Edge authorization student fixture must have an active profile and linked Auth user.');
   }
@@ -130,7 +148,9 @@ async function main() {
     throw new Error('The local Edge authorization student fixture must already have completed its password change.');
   }
   const [student] = await api(local.API_URL, local.SERVICE_ROLE_KEY, `/rest/v1/students?select=id,status&profile_id=eq.${studentProfile.id}`);
-  if (!student?.id) throw new Error('The local student fixture is missing.');
+  if (!student?.id) {
+    throw new Error('The local student fixture is missing.');
+  }
 
   const temporaryDir = fs.mkdtempSync(path.join(os.tmpdir(), 'odysseus-edge-auth-'));
   const envFile = path.join(temporaryDir, '.env');
@@ -290,10 +310,14 @@ async function main() {
       throw new Error(`Trusted worker token must pass worker authentication; received ${serviceWorker.status}: ${serviceWorker.body}`);
     }
     const cleanupWorker = await edge(local.API_URL, local.ANON_KEY, 'cleanup-submission-assets', local.SERVICE_ROLE_KEY, {});
-    if (cleanupWorker.status !== 200) throw new Error(`Cleanup worker token must be accepted; received ${cleanupWorker.status}: ${cleanupWorker.body}`);
+    if (cleanupWorker.status !== 200) {
+      throw new Error(`Cleanup worker token must be accepted; received ${cleanupWorker.status}: ${cleanupWorker.body}`);
+    }
     const reportRefreshWorker = await edge(local.API_URL, local.ANON_KEY, 'refresh-stale-weekly-reports', local.SERVICE_ROLE_KEY, {});
-    if (reportRefreshWorker.status !== 200) throw new Error(`Weekly-report refresh worker token must be accepted; received ${reportRefreshWorker.status}: ${reportRefreshWorker.body}`);
-    console.log('Local Edge authorization matrix passed.');
+    if (reportRefreshWorker.status !== 200) {
+      throw new Error(`Weekly-report refresh worker token must be accepted; received ${reportRefreshWorker.status}: ${reportRefreshWorker.body}`);
+    }
+    process.stdout.write('Local Edge authorization matrix passed.\n');
   } finally {
     await setStudentStatus(local.API_URL, local.SERVICE_ROLE_KEY, student.id, 'active').catch(() => {});
     functions.kill();

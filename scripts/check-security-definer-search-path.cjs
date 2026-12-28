@@ -26,5 +26,7 @@ for (const migration of migrations) {
   }
 }
 
-if (violations.length) throw new Error(violations.join('\n'));
-console.log('New SQL functions meet the search_path and COALESCE guardrails.');
+if (violations.length) {
+  throw new Error(violations.join('\n'));
+}
+process.stdout.write('New SQL functions meet the search_path and COALESCE guardrails.\n');
