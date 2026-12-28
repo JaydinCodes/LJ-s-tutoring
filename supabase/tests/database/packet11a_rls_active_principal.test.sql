@@ -69,6 +69,18 @@ insert into public.learning_skill_content (id, curriculum_skill_id, title, expla
 values ('a11a0000-0000-4000-8000-000000000046', 'a11a0000-0000-4000-8000-000000000045', 'Factors', 'A factor divides a number exactly.', 'Three divides six.');
 insert into public.learning_skill_content_revisions (id, learning_skill_content_id, revision_number, snapshot, change_note)
 values ('a11a0000-0000-4000-8000-000000000047', 'a11a0000-0000-4000-8000-000000000046', 1, '{}', 'Fixture revision');
+insert into public.question_items (id, curriculum_version_id, item_code)
+values ('a11a0000-0000-4000-8000-000000000048', 'a11a0000-0000-4000-8000-000000000042', 'Q.RLS.ACTIVE.PRINCIPAL');
+insert into public.question_versions (
+  id, question_item_id, version_number, activity_type, cognitive_level, representation, prompt, answer_config, solution, marks
+)
+values (
+  'a11a0000-0000-4000-8000-000000000049', 'a11a0000-0000-4000-8000-000000000048', 1,
+  'independent_practice', 'routine', 'symbolic', 'Find the highest common factor of 8 and 12.',
+  '{"type":"numeric","accepted":["4"]}', 'The highest common factor is 4.', 1
+);
+insert into public.question_version_skill_links (question_version_id, skill_id, relationship_type)
+values ('a11a0000-0000-4000-8000-000000000049', 'a11a0000-0000-4000-8000-000000000045', 'primary');
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -102,6 +114,10 @@ values ('a11a0000-0000-4000-8000-000000000004', 'authenticated', 'authenticated'
 insert into public.profiles (id, auth_user_id, full_name, email, role)
 values ('a11a0000-0000-4000-8000-000000000024', 'a11a0000-0000-4000-8000-000000000004', 'Packet 11A Second Admin', 'packet11a-second-admin@example.test', 'admin');
 
+update public.question_versions
+set review_status = 'approved', reviewed_at = now(), reviewed_by = 'a11a0000-0000-4000-8000-000000000023'
+where id = 'a11a0000-0000-4000-8000-000000000049';
+
 insert into public.students (id, profile_id, grade, school, status, organization_id)
 values ('a11a0000-0000-4000-8000-000000000031', 'a11a0000-0000-4000-8000-000000000021', 'Grade 9', 'Packet 11A School', 'active', 'a11a0000-0000-4000-8000-000000000011');
 
@@ -118,6 +134,8 @@ set local role authenticated;
 
 select ok(exists(select 1 from public.grade9_skill_metadata where curriculum_skill_id = 'a11a0000-0000-4000-8000-000000000045'), 'active learners can read curriculum metadata');
 select is_empty('select id from public.learning_skill_content_revisions', 'learners cannot read revision snapshots');
+select is((select prompt from public.get_learning_question_display('a11a0000-0000-4000-8000-000000000049')),
+  'Find the highest common factor of 8 and 12.', 'active learners can read the approved question projection');
 select is(public.current_student_org_id(), 'a11a0000-0000-4000-8000-000000000011'::uuid, 'active learner retains their own school identity');
 select results_eq(
   'select public.current_org_ids()',
@@ -134,6 +152,10 @@ select pg_temp.suspend_profile('a11a0000-0000-4000-8000-000000000021', 'a11a0000
 set local role authenticated;
 
 select is_empty('select curriculum_skill_id from public.grade9_skill_metadata', 'suspended learners cannot read curriculum metadata');
+select throws_ok($$select public.get_learning_question('a11a0000-0000-4000-8000-000000000049')$$,
+  '42501', 'not_authorized', 'suspended learners cannot use the legacy question projection');
+select throws_ok($$select public.get_learning_question_display('a11a0000-0000-4000-8000-000000000049')$$,
+  '42501', 'not_authorized', 'suspended learners cannot use the question display projection');
 select is(public.current_student_org_id(), null::uuid, 'suspended learner loses the school identity');
 select is_empty('select public.current_org_ids()', 'suspended learner loses active school memberships');
 select is(public.current_org_role('a11a0000-0000-4000-8000-000000000011'), null::public.org_member_role, 'suspended learner loses the school role');
@@ -147,6 +169,8 @@ select is(public.current_tutor_onboarding_id(), 'a11a0000-0000-4000-8000-0000000
 select is_empty('select public.current_org_ids()', 'pending tutor has no operational school membership');
 select is(public.current_org_role('a11a0000-0000-4000-8000-000000000011'), null::public.org_member_role, 'pending tutor has no operational school role');
 select is_empty('select id from public.question_versions', 'pending tutor cannot read question versions containing answer keys');
+select throws_ok($$select public.get_learning_question_display('a11a0000-0000-4000-8000-000000000049')$$,
+  '42501', 'not_authorized', 'pending tutor cannot use the question display projection');
 
 reset role;
 
