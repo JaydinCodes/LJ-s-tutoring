@@ -46,6 +46,8 @@ Use the standalone prototype for learning flow and composition. The official Pro
 
 ### 5. Learning design and mathematics
 
+Packet 09 adds Grade 9 educational quality to Admin Progress Reports. It shows curriculum coverage, sample-qualified learner evidence and content review links. See the [metric definitions](docs/content/EDUCATIONAL_QUALITY.md).
+
 Packet 08 adds a Spaced revision area with short, interleaved recall sets, recent review history and corrective next steps. New scheduled checks use the versioned worksheet cadence, and existing checks keep their original dates and evidence. See [Spaced revision](docs/content/SPACED_REVISION.md).
 
 Packet 07 uses a versioned skill evidence rule to evaluate fresh independent responses across occasions, formats and cognitive levels. The learner can follow an evidence-based suggestion or continue the normal curriculum. Formal assessment forms show their CAPS mark profile in the assessment editor. See the [assessment and mastery evidence guide](docs/content/ASSESSMENT_MASTERY_EVIDENCE.md) for the rules and coverage gaps.

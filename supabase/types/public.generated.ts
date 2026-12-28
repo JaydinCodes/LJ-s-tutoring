@@ -11001,6 +11001,10 @@ export type Database = {
         Args: { p_from?: string; p_to?: string }
         Returns: Json
       }
+      get_admin_grade9_educational_quality: {
+        Args: { p_days: number; p_term: number }
+        Returns: Json
+      }
       get_admin_learning_aggregate: {
         Args: { p_from?: string; p_to?: string }
         Returns: Json
