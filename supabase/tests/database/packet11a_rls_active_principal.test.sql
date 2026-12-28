@@ -94,7 +94,8 @@ select
 from (values
   ('a11a0000-0000-4000-8000-000000000001', 'packet11a-student@example.test'),
   ('a11a0000-0000-4000-8000-000000000002', 'packet11a-tutor@example.test'),
-  ('a11a0000-0000-4000-8000-000000000003', 'packet11a-admin@example.test')
+  ('a11a0000-0000-4000-8000-000000000003', 'packet11a-admin@example.test'),
+  ('a11a0000-0000-4000-8000-000000000005', 'packet11a-coordinator@example.test')
 ) as seed(id, email);
 
 insert into public.organizations (id, name, type, status)
@@ -106,7 +107,8 @@ insert into public.profiles (id, auth_user_id, full_name, email, role)
 values
   ('a11a0000-0000-4000-8000-000000000021', 'a11a0000-0000-4000-8000-000000000001', 'Packet 11A Learner', 'packet11a-student@example.test', 'student'),
   ('a11a0000-0000-4000-8000-000000000022', 'a11a0000-0000-4000-8000-000000000002', 'Packet 11A Tutor', 'packet11a-tutor@example.test', 'tutor'),
-  ('a11a0000-0000-4000-8000-000000000023', 'a11a0000-0000-4000-8000-000000000003', 'Packet 11A Admin', 'packet11a-admin@example.test', 'admin');
+  ('a11a0000-0000-4000-8000-000000000023', 'a11a0000-0000-4000-8000-000000000003', 'Packet 11A Admin', 'packet11a-admin@example.test', 'admin'),
+  ('a11a0000-0000-4000-8000-000000000025', 'a11a0000-0000-4000-8000-000000000005', 'Packet 11A Coordinator', 'packet11a-coordinator@example.test', 'tutor');
 
 -- Suspending the test admin must preserve another active administrator.
 insert into auth.users (id, aud, role, email)
@@ -122,12 +124,20 @@ insert into public.students (id, profile_id, grade, school, status, organization
 values ('a11a0000-0000-4000-8000-000000000031', 'a11a0000-0000-4000-8000-000000000021', 'Grade 9', 'Packet 11A School', 'active', 'a11a0000-0000-4000-8000-000000000011');
 
 insert into public.tutors (id, profile_id, subjects, grades, status, approval_status)
-values ('a11a0000-0000-4000-8000-000000000032', 'a11a0000-0000-4000-8000-000000000022', array['Mathematics'], array['Grade 9'], 'pending', 'pending');
+values
+  ('a11a0000-0000-4000-8000-000000000032', 'a11a0000-0000-4000-8000-000000000022', array['Mathematics'], array['Grade 9'], 'pending', 'pending'),
+  ('a11a0000-0000-4000-8000-000000000035', 'a11a0000-0000-4000-8000-000000000025', array['Mathematics'], array['Grade 9'], 'active', 'approved');
 
 insert into public.organization_members (organization_id, profile_id, org_role, status)
 values
   ('a11a0000-0000-4000-8000-000000000011', 'a11a0000-0000-4000-8000-000000000021', 'student', 'active'),
-  ('a11a0000-0000-4000-8000-000000000011', 'a11a0000-0000-4000-8000-000000000022', 'tutor', 'active');
+  ('a11a0000-0000-4000-8000-000000000011', 'a11a0000-0000-4000-8000-000000000022', 'tutor', 'active'),
+  ('a11a0000-0000-4000-8000-000000000011', 'a11a0000-0000-4000-8000-000000000025', 'coordinator', 'active');
+
+insert into public.assignments (id, organization_id, title, grade, status, created_by, subject_id)
+values
+  ('a11a0000-0000-4000-8000-000000000051', 'a11a0000-0000-4000-8000-000000000011', 'Local assignment', 'Grade 9', 'draft', 'a11a0000-0000-4000-8000-000000000023', 'a11a0000-0000-4000-8000-000000000041'),
+  ('a11a0000-0000-4000-8000-000000000052', 'a11a0000-0000-4000-8000-000000000012', 'Other assignment', 'Grade 9', 'draft', 'a11a0000-0000-4000-8000-000000000023', 'a11a0000-0000-4000-8000-000000000041');
 
 select pg_temp.authenticate_as('a11a0000-0000-4000-8000-000000000001');
 set local role authenticated;
@@ -185,6 +195,12 @@ select pg_temp.authenticate_as('a11a0000-0000-4000-8000-000000000003');
 set local role authenticated;
 
 select ok(exists(select 1 from public.learning_skill_content_revisions where id = 'a11a0000-0000-4000-8000-000000000047'), 'active platform admins can read revision snapshots');
+select throws_ok($$insert into public.assignments (title) values ('Unexpected direct assignment')$$,
+  '42501', 'permission denied for table assignments', 'admins must use the assignment draft RPC');
+select throws_ok($$update public.assignments set title = 'Unexpected edit' where id = 'a11a0000-0000-4000-8000-000000000051'$$,
+  '42501', 'permission denied for table assignments', 'admins must use the assignment update RPC');
+select throws_ok($$delete from public.assignments where id = 'a11a0000-0000-4000-8000-000000000051'$$,
+  '42501', 'permission denied for table assignments', 'admins cannot delete assignment rows directly');
 
 reset role;
 
@@ -192,6 +208,20 @@ select pg_temp.suspend_profile('a11a0000-0000-4000-8000-000000000023', 'a11a0000
 set local role authenticated;
 
 select is_empty('select id from public.learning_skill_content_revisions', 'suspended admins cannot read revision snapshots');
+
+reset role;
+select pg_temp.authenticate_as('a11a0000-0000-4000-8000-000000000005');
+set local role authenticated;
+select is((select title from public.assignments where id = 'a11a0000-0000-4000-8000-000000000051'),
+  'Local assignment', 'an active coordinator can still read their organisation assignments');
+select is_empty($$select id from public.assignments where id = 'a11a0000-0000-4000-8000-000000000052'$$,
+  'a coordinator cannot read assignments in another organisation');
+select throws_ok($$insert into public.assignments (title) values ('Unexpected direct assignment')$$,
+  '42501', 'permission denied for table assignments', 'coordinators cannot insert assignment rows directly');
+select throws_ok($$update public.assignments set title = 'Unexpected edit' where id = 'a11a0000-0000-4000-8000-000000000051'$$,
+  '42501', 'permission denied for table assignments', 'coordinators cannot update assignment rows directly');
+select throws_ok($$delete from public.assignments where id = 'a11a0000-0000-4000-8000-000000000051'$$,
+  '42501', 'permission denied for table assignments', 'coordinators cannot delete assignment rows directly');
 
 reset role;
 

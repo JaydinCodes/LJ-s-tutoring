@@ -2,6 +2,8 @@
 
 Open **Progress Reports / Educational quality** at `/dashboard/admin/reports?view=educational-quality`. Grade 9 Mathematics is the initial curriculum scope. Set the term and a rolling 30-, 90- or 180-day evidence window, then filter by topic or skill. Coverage reflects the current content catalogue. The date filter applies to learner evidence.
 
+This released report is the starting point for further academic analytics. The earlier local Content Analytics draft overlaps with curriculum coverage, question-level evidence and learning outcomes. Its tutor and class filters, exposure counts and response-pattern summaries require a privacy and scope review before integration. That draft includes short incorrect response text. The released report uses aggregate measures.
+
 ## Coverage
 
 | Measure | Definition |
