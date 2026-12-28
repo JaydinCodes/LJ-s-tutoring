@@ -27,3 +27,11 @@ test('invalid, cross-role and non-local returns fall back to the signed-in role 
   }
   assert.equal(roles.getPostLoginPath('parent', '/dashboard/student'), '/dashboard/parent/reports');
 });
+
+test('registered compatibility and onboarding links stay scoped to their role', () => {
+  assert.equal(roles.getPostLoginPath('student', '/student/assignments?view=due#list'), '/student/assignments?view=due#list');
+  assert.equal(roles.getPostLoginPath('student', '/onboarding/student/'), '/onboarding/student/');
+  assert.equal(roles.getPostLoginPath('tutor', '/onboarding/tutor'), '/onboarding/tutor');
+  assert.equal(roles.getPostLoginPath('tutor', '/onboarding/student'), '/dashboard/tutor');
+  assert.equal(roles.getPostLoginPath('student', '/onboarding/tutor'), '/dashboard/student');
+});

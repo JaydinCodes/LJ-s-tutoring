@@ -79,6 +79,7 @@ test('unified React app registers migrated public and protected routes', () => {
 test('build-static generates direct shell files for every nested React route', () => {
   const buildStatic = fs.readFileSync(path.join(root, 'scripts', 'build-static.js'), 'utf8');
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'src', 'app', 'route-manifest.json'), 'utf8'));
+  assert.equal(manifest.routes.find((route) => route.path === '/login').public, undefined);
   const shellRoutes = [...publicRoutes, ...protectedRoutes]
     .filter((route) => route !== '/')
     .map((route) => route.replace(/^\//, ''));

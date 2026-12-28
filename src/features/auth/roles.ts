@@ -51,10 +51,14 @@ export function getPostLoginPath(role?: UserRole | null, requestedPath?: string 
   if (!requestedPath.startsWith('/') || requestedPath.startsWith('//')) return destination;
   try {
     const url = new URL(requestedPath, origin);
-    if (url.origin !== origin || !(url.pathname === prefix || url.pathname.startsWith(`${prefix}/`))) {
-      return destination;
+    if (url.origin !== origin) return destination;
+    const path = url.pathname.replace(/\/$/, '');
+    if (path === prefix || path.startsWith(`${prefix}/`)
+      || (normalized === 'student' && ['/student', '/student/assignments', '/onboarding/student'].includes(path))
+      || (normalized === 'tutor' && path === '/onboarding/tutor')) {
+      return url.pathname + url.search + url.hash;
     }
-    return url.pathname + url.search + url.hash;
+    return destination;
   } catch {
     return destination;
   }
