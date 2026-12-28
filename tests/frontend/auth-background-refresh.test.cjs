@@ -36,3 +36,11 @@ test('auth events update the session without remounting forms and sign-out clear
   assert.match(source, /const identityChanged =[\s\S]*activeAuthUserId\.current !== session\.user\.id/);
   assert.match(source, /if \(identityChanged\) \{[\s\S]*profile: null,[\s\S]*status: 'loading'/);
 });
+
+test('session transitions clear cached data before a second identity can mount', () => {
+  const source = fs.readFileSync(authProviderPath, 'utf8');
+  assert.match(source, /function clearAuthCaches\(\) \{\s*void queryClient\.cancelQueries\(undefined, \{ silent: true \}\);\s*queryClient\.clear\(\);/);
+  assert.match(source, /if \(activeAuthUserId\.current !== authUserId\) clearAuthCaches\(\)/);
+  assert.match(source, /if \(event === 'SIGNED_OUT'\) \{[^}]*clearAuthCaches\(\)/);
+  assert.match(source, /if \(identityChanged\) \{[^}]*clearAuthCaches\(\)/);
+});

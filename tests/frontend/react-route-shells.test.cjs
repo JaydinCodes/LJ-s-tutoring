@@ -32,6 +32,7 @@ const protectedRoutes = [
   '/dashboard/admin/reconciliation',
   '/dashboard/admin/reports',
   '/dashboard/admin/results',
+  '/dashboard/admin/assessments',
   '/dashboard/admin/audit',
   '/dashboard/admin/privacy-requests',
   '/dashboard/admin/retention',

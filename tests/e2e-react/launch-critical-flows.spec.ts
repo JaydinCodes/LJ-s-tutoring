@@ -93,6 +93,16 @@ test('public homepage loads', async ({ page }) => {
   await expect(page.getByRole('link', { name: /Start your learning journey/i }).first()).toBeVisible();
 });
 
+test('legacy role URLs open the portal sign-in flow on phone and desktop', async ({ page }, testInfo) => {
+  for (const [pathname, width] of [['/admin/roster', 1440], ['/tutor/schedule', 390], ['/reports/weekly', 390]] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(pathname);
+    await expect(page).toHaveURL(/\/dashboard\/login\/?$/);
+    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath(`legacy-${pathname.split('/')[1]}-${width}.png`) });
+  }
+});
+
 test('public tutor bios fit on small screens and the carousel stays put', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
