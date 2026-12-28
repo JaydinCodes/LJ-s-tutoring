@@ -291,9 +291,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setState((current) => ({
             ...current,
             session,
-            mustChangeTemporaryPassword:
-              current.profile?.role === 'student' &&
-              session.user.app_metadata?.require_password_change === true,
+            mustChangeTemporaryPassword: session.user.app_metadata?.require_password_change === true,
           }));
         }
       }

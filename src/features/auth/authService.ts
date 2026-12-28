@@ -166,7 +166,7 @@ export async function fetchCurrentProfile() {
     },
     status: 'authenticated' as const,
     operationalAccess,
-    mustChangeTemporaryPassword: role === 'student' && session.user.app_metadata?.require_password_change === true,
+    mustChangeTemporaryPassword: session.user.app_metadata?.require_password_change === true,
   };
 }
 

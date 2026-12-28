@@ -32,11 +32,12 @@ Deno.serve(async (req) => {
   const user = userData.user;
   const { data: profile, error: profileError } = await admin
     .from('profiles')
-    .select('role')
+    .select('id')
     .eq('auth_user_id', user.id)
     .eq('account_status', 'active')
     .maybeSingle();
-  if (profileError || (profile as { role?: string } | null)?.role !== 'student') return json({ error: 'student_required' }, 403);
+  if (profileError) return json({ error: 'profile_lookup_unavailable' }, 503);
+  if (!profile) return json({ error: 'active_profile_required' }, 403);
   if (user.app_metadata?.require_password_change !== true) return json({ error: 'temporary_password_not_required' }, 409);
 
   const { data: permitted, error: rateLimitError } = await admin.rpc('check_and_record_edge_function_rate_limit', {
