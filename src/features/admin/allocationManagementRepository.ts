@@ -31,6 +31,29 @@ async function loadPages<T>(fetchPage: (from: number, to: number) => PromiseLike
 
 export type AdminAllocationManagementView = Awaited<ReturnType<typeof loadAdminAllocationManagement>>;
 
+export async function loadAdminTutorRoster() {
+  const client = requireSupabase();
+  const [tutors, workSummary] = await Promise.all([
+    loadPages((from, to) => client.from('tutors')
+      .select('*, profiles!tutors_profile_id_fkey(full_name, email, phone)')
+      .order('created_at', { ascending: false }).order('id').range(from, to)),
+    loadPages((from, to) => client.from('tutor_work_summary').select('*')
+      .order('tutor_id').range(from, to)),
+  ]);
+
+  return {
+    tutors: tutors
+      .filter(({ profiles }) => !profiles?.email?.endsWith('@removed.invalid'))
+      .map(({ profiles, ...tutor }) => ({
+        ...tutor,
+        full_name: profiles?.full_name ?? undefined,
+        email: profiles?.email ?? undefined,
+        phone: profiles?.phone ?? null,
+      })),
+    workSummary,
+  };
+}
+
 export async function loadAdminAllocationManagement() {
   const client = requireSupabase();
   const [allocations, students, tutors, subjects] = await Promise.all([
