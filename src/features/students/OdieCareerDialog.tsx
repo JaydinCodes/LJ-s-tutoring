@@ -16,6 +16,7 @@ type OdieCareerDialogProps = {
   open: boolean;
   chat: OdieChatMessage[];
   message: string;
+  messageLimit: number;
   busy: boolean;
   online: boolean;
   onClose: () => void;
@@ -45,11 +46,12 @@ function UserMessage({ children }: { children: string }) {
   );
 }
 
-export function OdieCareerDialog({ open, chat, message, busy, online, onClose, onMessageChange, onSubmit, onStop }: OdieCareerDialogProps) {
+export function OdieCareerDialog({ open, chat, message, messageLimit, busy, online, onClose, onMessageChange, onSubmit, onStop }: OdieCareerDialogProps) {
   const dialogRef = useRef<HTMLElement>(null);
   const transcriptRef = useRef<HTMLDivElement>(null);
   const followLatestMessageRef = useRef(true);
   const previousMessageCountRef = useRef(chat.length);
+  const canSend = !busy && online && Boolean(message.trim()) && message.trim().length <= messageLimit;
   useModalDialog({ dialogRef, onClose, open });
 
   useEffect(() => {
@@ -84,7 +86,7 @@ export function OdieCareerDialog({ open, chat, message, busy, online, onClose, o
   function handleComposerKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
-    event.currentTarget.form?.requestSubmit();
+    if (canSend) event.currentTarget.form?.requestSubmit();
   }
 
   if (!open) return null;
@@ -139,9 +141,11 @@ export function OdieCareerDialog({ open, chat, message, busy, online, onClose, o
             <label className="sr-only" htmlFor="odie-career-message">Message</label>
             <div className="studio-composer rounded-xl p-2">
               <TextArea
+                aria-describedby="odie-career-message-limit"
                 className="max-h-40 min-h-20 w-full resize-none border-0 bg-transparent px-2 py-2 text-base leading-6 text-academy-navy outline-none focus:ring-0 dark:text-white"
                 data-modal-initial-focus
                 id="odie-career-message"
+                maxLength={messageLimit}
                 onChange={(event) => onMessageChange(event.target.value)}
                 onKeyDown={handleComposerKeyDown}
                 placeholder="Ask about this career, your subjects, or a study route…"
@@ -149,13 +153,14 @@ export function OdieCareerDialog({ open, chat, message, busy, online, onClose, o
               />
               <div className="flex flex-wrap items-center justify-between gap-3 px-1 pb-1">
                 <p className="hidden text-sm sm:block">Enter to send · Shift+Enter for a new line</p>
+                <p id="odie-career-message-limit" className="text-xs">{message.trim().length} / {messageLimit}</p>
                 <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
                   {busy ? (
                     <button className="inline-flex min-h-11 items-center gap-2 rounded-full border border-slate-300 px-4 text-sm font-semibold text-academy-navy hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-academy-gold dark:border-white/15 dark:text-white dark:hover:bg-white/10" type="button" onClick={onStop}>
                       <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />Stop
                     </button>
                   ) : null}
-                  <button aria-label={busy ? 'Odie is responding' : 'Send to Odie'} className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-academy-gold px-4 text-sm font-bold text-academy-navy transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-academy-navy focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45" type="submit" disabled={busy || !message.trim() || !online}>
+                  <button aria-label={busy ? 'Odie is responding' : 'Send to Odie'} className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-academy-gold px-4 text-sm font-bold text-academy-navy transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-academy-navy focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45" type="submit" disabled={!canSend}>
                     <Send className="h-4 w-4" aria-hidden="true" /><span className="hidden xs:inline">Send</span>
                   </button>
                 </div>
