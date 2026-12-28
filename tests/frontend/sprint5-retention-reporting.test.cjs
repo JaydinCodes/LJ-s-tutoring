@@ -16,7 +16,7 @@ test('scheduled retention worker is configured, deployed, verified and type-chec
   for (const workflow of ['release-gates', 'security-stack']) {
     assert.ok(read(`.github/workflows/${workflow}.yml`).includes(`supabase/functions/${workerName}/index.ts`));
   }
-  assert.ok(read('scripts/verify-edge-function-policy.cjs').includes(`'${workerName}'`));
+  assert.equal(require('../../scripts/verify-edge-function-policy.cjs').readLocalPolicy().get(workerName), true);
   assert.match(read(`supabase/functions/${workerName}/index.ts`), /global: \{ headers: \{ Authorization: authorization \} \}/);
 });
 

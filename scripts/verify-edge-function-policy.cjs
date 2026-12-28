@@ -4,40 +4,50 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const configPath = path.join(root, 'supabase', 'config.toml');
-const protectedFunctions = [
-  'admin-finance',
-  'admin-invoicing',
-  'admin-payroll-payslip',
-  'admin-invite-user',
-  'admin-moodle-sync',
-  'complete-temporary-password',
-  'cleanup-submission-assets',
-  'grade-submission',
-  'materialize-learning-retention',
-  'moodle-courses',
-  'odie-careers-chat-stream',
-  'refresh-stale-weekly-reports',
-  'dispatch-communications',
-  'progress-report-pdf',
-];
+const functionsPath = path.join(root, 'supabase', 'functions');
+const gatewayExceptions = new Map([
+  ['communication-webhook', 'provider signatures authenticate callbacks'],
+  ['process-privacy-deletion', 'trusted service key or verified administrator JWT in handler'],
+  ['process-tutor-deletion', 'trusted service key or verified administrator JWT in handler'],
+]);
 
-function functionConfigSection(config, name) {
-  const start = config.indexOf(`[functions.${name}]`);
-  if (start === -1) return null;
-  const next = config.indexOf('\n[', start + 1);
-  return config.slice(start, next === -1 ? undefined : next);
-}
-
-function requireVerifiedGatewayConfig(config) {
-  for (const name of protectedFunctions) {
-    const section = functionConfigSection(config, name);
-    if (!section || !/^verify_jwt\s*=\s*true\s*$/m.test(section)) {
-      throw new Error(`${name} must explicitly set verify_jwt = true in supabase/config.toml`);
-    }
+function readLocalPolicy(configFile = configPath, functionsDir = functionsPath) {
+  const config = fs.readFileSync(configFile, 'utf8');
+  const sections = new Map();
+  const headings = [...config.matchAll(/^[\t ]*\[([^\]\r\n]+)\][\t ]*(?:#[^\r\n]*)?$/gm)];
+  for (const [index, heading] of headings.entries()) {
+    const functionName = /^functions\.([a-z0-9-]+)$/.exec(heading[1])?.[1];
+    if (!functionName) continue;
+    if (sections.has(functionName)) throw new Error(`Duplicate Edge Function section: ${functionName}`);
+    sections.set(functionName, config.slice(heading.index, headings[index + 1]?.index));
   }
+
+  const names = new Set(fs.readdirSync(functionsDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith('_'))
+    .filter((entry) => fs.existsSync(path.join(functionsDir, entry.name, 'index.ts')))
+    .map((entry) => entry.name));
+  if (names.size === 0) throw new Error('No Edge Function entrypoints found');
+  for (const name of sections.keys()) {
+    if (!names.has(name)) throw new Error(`Edge Function ${name} has no index.ts entrypoint`);
+  }
+
+  const policy = new Map();
+  for (const name of [...names].sort()) {
+    const expected = !gatewayExceptions.has(name);
+    const section = sections.get(name) ?? '';
+    const jwtSettings = [...section.matchAll(/^[\t ]*verify_jwt[\t ]*=[\t ]*(true|false)[\t ]*(?:#[^\r\n]*)?$/gm)];
+    if (jwtSettings.length !== 1 || jwtSettings[0][1] !== String(expected)) {
+      throw new Error(`${name} must explicitly set verify_jwt = ${expected} in supabase/config.toml`);
+    }
+    policy.set(name, expected);
+  }
+  for (const name of gatewayExceptions.keys()) {
+    if (!policy.has(name)) throw new Error(`Remove the obsolete Edge Function exception for ${name}`);
+  }
+  return policy;
 }
 
-function verifyDeployedPolicy() {
+function verifyDeployedPolicy(policy) {
   const projectRef = process.env.SUPABASE_PRODUCTION_PROJECT_REF;
   if (!projectRef) throw new Error('SUPABASE_PRODUCTION_PROJECT_REF is required for deployed policy verification');
   if (!process.env.SUPABASE_ACCESS_TOKEN) throw new Error('SUPABASE_ACCESS_TOKEN is required for deployed policy verification');
@@ -50,14 +60,22 @@ function verifyDeployedPolicy() {
   });
   const rows = JSON.parse(stdout);
   if (!Array.isArray(rows)) throw new Error('Supabase functions list did not return an array');
-  for (const name of protectedFunctions) {
+  for (const [name, expected] of policy) {
     const row = rows.find((candidate) => candidate.slug === name || candidate.name === name);
     if (!row) throw new Error(`Deployed Edge Function is missing: ${name}`);
     const verified = row.verify_jwt ?? row.verifyJwt;
-    if (verified !== true) throw new Error(`Deployed ${name} does not enforce verify_jwt`);
+    if (verified !== expected) throw new Error(`Deployed ${name} must set verify_jwt = ${expected}`);
+  }
+  for (const row of rows) {
+    const name = row.slug ?? row.name;
+    if (!policy.has(name)) throw new Error(`Deployed Edge Function is missing from the repository policy: ${name}`);
   }
 }
 
-requireVerifiedGatewayConfig(fs.readFileSync(configPath, 'utf8'));
-if (process.argv.includes('--production')) verifyDeployedPolicy();
-console.log(`Verified gateway JWT policy for ${protectedFunctions.join(', ')}.`);
+if (require.main === module) {
+  const policy = readLocalPolicy();
+  if (process.argv.includes('--production')) verifyDeployedPolicy(policy);
+  console.log(`Verified gateway JWT policy for ${policy.size} Edge Functions (${gatewayExceptions.size} handler-authenticated exceptions).`);
+}
+
+module.exports = { readLocalPolicy };

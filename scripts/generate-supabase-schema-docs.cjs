@@ -31,7 +31,7 @@ const contents = [
 ].join('\n');
 
 if (process.argv.includes('--check')) {
-  if (!fs.existsSync(outputPath) || fs.readFileSync(outputPath, 'utf8') !== contents) {
+  if (!fs.existsSync(outputPath) || fs.readFileSync(outputPath, 'utf8').replace(/\r\n/g, '\n') !== contents) {
     throw new Error('Supabase schema/policy inventory is stale. Run npm run supabase:docs:update.');
   }
 } else {
