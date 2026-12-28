@@ -326,7 +326,7 @@ test('parallel release gates fail closed and reuse the React build for static QA
   assert.equal((staticQa.match(/npm run build:react/g) || []).length, 1);
   assert.ok(staticQa.indexOf('npm test') < staticQa.indexOf('npm run build:assemble'));
   assert.equal(packageJson.scripts.build, 'npm run build:react && npm run build:assemble');
-  assert.equal(packageJson.scripts['build:assemble'], 'npm run build:static && npm run build:css && npm run inject:config && npm run verify:static-assets');
+  assert.equal(packageJson.scripts['build:assemble'], 'npm run build:static && npm run inject:config && npm run verify:static-assets');
 });
 
 // Only the consolidated release workflow should run the unit/QA suites automatically.
