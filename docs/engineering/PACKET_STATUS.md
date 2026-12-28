@@ -83,7 +83,7 @@ Recovery uses the current `main` schema. The original `feature/whole-numbers-pat
 | **Packet 12** | Moodle stabilisation | **IN PROGRESS** | Linked/unlinked behavior, content canonicalisation, per-link suspension, and infrastructure drafts. Live Moodle and Azure validation require owner approval. |
 | **Packet 13** | Portal reliability and role UX | **IN PROGRESS** | Reactive shell, assessments static route, cache isolation on account transitions, recovery navigation and approval cancellation. Browser and remaining role workflows are open. |
 | **Packet 14** | Learning, curriculum and assessment | **IN PROGRESS** | Evaluator retry and fractional equation coverage passed focused tests. Bank integration, canonical content ownership and ingestion quality remain open. |
-| **Packet 15** | Build, CI/CD and hygiene | **IN PROGRESS** | Local inventory covers all 19 Edge Function policies. Cache Storage excludes operational metadata and login stays out of the sitemap. Release-evidence, dependency and performance work remains open. |
+| **Packet 15** | Build, CI/CD and hygiene | **IN PROGRESS** | Local inventory covers all 19 Edge Function policies. Cache Storage excludes operational metadata and login stays out of the sitemap. Release evidence now records actual lane results. CI execution, dependency work and broader performance validation remain open. |
 
 ---
 

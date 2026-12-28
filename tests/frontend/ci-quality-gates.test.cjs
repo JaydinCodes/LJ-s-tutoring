@@ -315,8 +315,13 @@ test('parallel release gates fail closed and reuse the React build for static QA
   for (const lane of ['quality', 'database-runtime', 'static-qa', 'lighthouse', 'mock-browser']) {
     assert.ok(aggregate.includes('needs.' + lane + '.result'), lane + ' must be checked before collecting evidence');
   }
-  assert.match(aggregate, /if \[ "\$result" != success \]/);
-  assert.ok(aggregate.indexOf('Require successful results') < aggregate.indexOf('Collect release evidence'));
+  for (const lane of ['quality', 'database-runtime', 'static-qa', 'lighthouse', 'mock-browser']) {
+    assert.ok(aggregate.includes(`needs.${lane}.result`));
+  }
+  assert.match(aggregate, /ROLLBACK_RESULT: \$\{\{ steps\.rollback_plan\.outcome \}\}/);
+  assert.ok(aggregate.indexOf('Collect release evidence') < aggregate.indexOf('Upload release evidence'));
+  assert.ok(aggregate.indexOf('Upload release evidence') < aggregate.indexOf('Require successful results'));
+  assert.match(aggregate, /run: node scripts\/validate-release-evidence\.js/);
   assert.doesNotMatch(workflow, /continue-on-error/);
   assert.equal((staticQa.match(/npm run build:react/g) || []).length, 1);
   assert.ok(staticQa.indexOf('npm test') < staticQa.indexOf('npm run build:assemble'));

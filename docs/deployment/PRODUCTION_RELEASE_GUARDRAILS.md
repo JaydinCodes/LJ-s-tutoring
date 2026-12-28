@@ -39,6 +39,12 @@ approvals, block force pushes, and require these checks to pass before merging:
 gate and Security Stack jobs for required PR checks. The `gates` job aggregates
 quality, database runtime, static QA, Lighthouse and browser jobs.
 
+The release evidence artifact records the actual outcome of each required job
+and the rollback template check. A local collector run without supplied results
+records `not_run`. CI uploads the evidence before rejecting a failed release
+gate. The rollback template check confirms the generated document is present.
+Complete the release-specific recovery details before approving production.
+
 DigitalOcean App Platform builds the configured GitHub source rather than
 accepting a GitHub Actions build artifact. The pre-deployment SHA check plus the
 single-concurrency release workflow ensures that source is the commit that passed
