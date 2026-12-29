@@ -46,15 +46,27 @@ export async function loadSchedulingContext(from: string, to: string) {
   const [allocationsResult, sessionsResult, subjectsResult, availabilityResult] = await Promise.all([
     client.from('tutor_student_allocations').select('id,tutor_id,student_id,status,subject_id,allowed_days_json,allowed_time_ranges_json')
       .eq('status', 'active').order('created_at'),
-    client.from('tutoring_calendar_sessions').select('*').gte('date', from).lte('date', to).order('date').order('start_time'),
+    client.from('sessions').select('*').gte('date', from).lte('date', to).order('date').order('start_time'),
     client.from('subjects').select('id,name').order('name'),
     client.from('tutor_availability_slots').select('*').order('day_of_week').order('start_time'),
   ]);
   for (const result of [allocationsResult, sessionsResult, subjectsResult, availabilityResult]) if (result.error) throw result.error;
 
   const allocationRows = allocationsResult.data || [];
-  const tutorIds = [...new Set(allocationRows.map((row) => row.tutor_id))];
-  const studentIds = [...new Set(allocationRows.map((row) => row.student_id))];
+  const rawSessions = sessionsResult.data || [];
+  const sessionIds = rawSessions.map((row) => row.id).filter((id): id is string => Boolean(id));
+  const participantResult = sessionIds.length
+    ? await client.from('session_participants').select('*').in('session_id', sessionIds).order('created_at')
+    : { data: [], error: null };
+  if (participantResult.error) throw participantResult.error;
+  const participants = (participantResult.data || []) as SessionParticipant[];
+
+  const tutorIds = [...new Set([...allocationRows.map((row) => row.tutor_id), ...rawSessions.map((row) => row.tutor_id)])];
+  const studentIds = [...new Set([
+    ...allocationRows.map((row) => row.student_id),
+    ...rawSessions.map((row) => row.student_id),
+    ...participants.map((row) => row.student_id),
+  ].filter((id): id is string => Boolean(id)))];
   const [tutors, students] = await Promise.all([
     tutorIds.length ? client.from('tutors').select('id,profile_id').in('id', tutorIds) : Promise.resolve({ data: [], error: null }),
     studentIds.length ? client.from('students').select('id,profile_id').in('id', studentIds) : Promise.resolve({ data: [], error: null }),
@@ -64,28 +76,56 @@ export async function loadSchedulingContext(from: string, to: string) {
   const names = await loadNames([...(tutors.data || []).map((row) => row.profile_id), ...(students.data || []).map((row) => row.profile_id)]);
   const tutorProfile = new Map((tutors.data || []).map((row) => [row.id, row.profile_id]));
   const studentProfile = new Map((students.data || []).map((row) => [row.id, row.profile_id]));
+  const studentNamesById = new Map<string, string>();
+  if (studentIds.some((id) => !names.get(studentProfile.get(id) || ''))) {
+    const allocated = await client.rpc('get_tutor_allocated_students');
+    if (!allocated.error && Array.isArray(allocated.data)) {
+      for (const row of allocated.data as Array<{ student_id?: string; full_name?: string }>) {
+        if (row.student_id && row.full_name) studentNamesById.set(row.student_id, row.full_name);
+      }
+    }
+  }
+  const resolveTutorName = (tutorId: string) => names.get(tutorProfile.get(tutorId) || '') || 'Tutor';
+  const resolveStudentName = (studentId: string) =>
+    names.get(studentProfile.get(studentId) || '') || studentNamesById.get(studentId) || 'Former learner';
+
   const subjectNames = new Map((subjectsResult.data || []).map((row) => [row.id, row.name]));
   const allocations = allocationRows.map((row): SchedulingAllocation => ({
     id: row.id,
     tutor_id: row.tutor_id,
     student_id: row.student_id,
     status: row.status,
-    tutor_name: names.get(tutorProfile.get(row.tutor_id) || '') || 'Tutor',
-    student_name: names.get(studentProfile.get(row.student_id) || '') || 'Student',
+    tutor_name: resolveTutorName(row.tutor_id),
+    student_name: resolveStudentName(row.student_id),
     subject_name: row.subject_id ? subjectNames.get(row.subject_id) || null : null,
     allowed_days_json: row.allowed_days_json,
     allowed_time_ranges_json: row.allowed_time_ranges_json,
   }));
 
-  const sessionIds = (sessionsResult.data || []).map((row) => row.id).filter((id): id is string => Boolean(id));
-  const participantResult = sessionIds.length
-    ? await client.from('session_participants').select('*').in('session_id', sessionIds).order('created_at')
-    : { data: [], error: null };
-  if (participantResult.error) throw participantResult.error;
-  const participants = (participantResult.data || []) as SessionParticipant[];
+  const participantsBySession = new Map<string, SessionParticipant[]>();
+  for (const participant of participants) {
+    const list = participantsBySession.get(participant.session_id) || [];
+    list.push(participant);
+    participantsBySession.set(participant.session_id, list);
+  }
+
+  const sessions: CalendarSession[] = rawSessions.map((session) => {
+    const sessionParticipants = participantsBySession.get(session.id) || [];
+    const participantIds = sessionParticipants.map((item) => item.student_id);
+    const studentNames = session.session_type === 'group'
+      ? (sessionParticipants.map((item) => resolveStudentName(item.student_id)).sort().join(', ') || 'Group')
+      : resolveStudentName(session.student_id);
+    return {
+      ...session,
+      tutor_name: resolveTutorName(session.tutor_id),
+      student_names: studentNames,
+      participant_ids: participantIds,
+    };
+  });
+
   return {
     allocations,
-    sessions: sessionsResult.data || [],
+    sessions,
     participants,
     availability: availabilityResult.data || [],
   };

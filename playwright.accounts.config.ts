@@ -18,6 +18,7 @@ export default defineConfig({
       : `npx vite --config vite.app.config.ts --host 127.0.0.1 --port ${port} --strictPort`,
     url: origin,
     reuseExistingServer: false,
+    timeout: 120_000,
     env: { VITE_E2E_AUTH_MOCK: 'false', VITE_SUPABASE_URL: origin, VITE_SUPABASE_ANON_KEY: 'fixture-only' },
   },
 });
