@@ -43,15 +43,17 @@ test('LAUNCH-05 admin and tutor mutation surfaces record audit events', () => {
   const allocationMigration = read('supabase', 'migrations', '20261217120000_preserve_tutor_allocation_history.sql');
   const guardianMutations = read('src', 'features', 'admin', 'guardianMutations.ts');
   const rosterMutations = read('src', 'features', 'admin', 'rosterMutations.ts');
-  const userRoute = read('src', 'features', 'admin', 'AdminUsersRoute.tsx');
+  const accountRoute = read('src', 'features', 'admin', 'AdminAccountManagementRoute.tsx');
+  const accountEdgeFunction = read('supabase', 'functions', 'admin-invite-user', 'index.ts');
   const classMutations = read('src', 'features', 'admin', 'classManagementMutations.ts');
 
-  for (const source of [guardianMutations, rosterMutations, userRoute, classMutations]) {
+  for (const source of [guardianMutations, rosterMutations, classMutations]) {
     assert.match(source, /recordAuditEvent/);
   }
 
-  // Assignment publishing and tutor allocation mutations now record audit events
-  // transactionally inside Postgres RPCs rather than via best-effort browser calls.
+  // Assignment publishing, tutor allocation, and admin account mutations record
+  // audit events server-side (Postgres RPCs or trusted Edge Function) rather
+  // than via best-effort browser calls.
   assert.doesNotMatch(assignmentMutations, /recordAuditEvent/);
   assert.match(assignmentPublication, /assignment\.created|assignment\.published/);
   assert.match(assignmentPublication, /assignment\.updated/);
@@ -60,8 +62,10 @@ test('LAUNCH-05 admin and tutor mutation surfaces record audit events', () => {
   assert.match(allocationMigration, /tutor_student_allocation\.deactivated/);
   assert.match(guardianMutations, /guardian_access\.upserted/);
   assert.match(rosterMutations, /user_profile\.created/);
-  assert.match(userRoute, /user\.invited/);
-  assert.match(userRoute, /user\.created/);
+  assert.match(accountRoute, /inviteManagedAccount/);
+  assert.match(accountEdgeFunction, /recordAccountAudit/);
+  assert.match(accountEdgeFunction, /account\.invited/);
+  assert.match(accountEdgeFunction, /account\.created/);
   assert.match(classMutations, /ngo_cohort_access\.updated/);
 });
 

@@ -18,7 +18,6 @@ import { FormField, TextInput, inputClassName } from '../../components/ui/FormFi
 import { ErrorState, LoadingState } from '../../components/ui/State';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useAsyncResource } from '../../hooks/useAsyncResource';
-import { recordAuditEvent } from '../../lib/audit/auditLog';
 import { requireSupabase } from '../../lib/supabase/client';
 import type { PaymentArrangement, RecordStatus } from '../../types/lms';
 import { formatZar } from './adminFinanceRepository';
@@ -99,7 +98,6 @@ export function AdminStudentsRoute() {
   const [view, setView] = useState<DirectoryView>('students');
   const [selectedStudentId, setSelectedStudentId] = useState<string>('');
   const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>('profile');
-  const [showCreateStudent, setShowCreateStudent] = useState(false);
   const [showCreateGuardian, setShowCreateGuardian] = useState(false);
 
   const [search, setSearch] = useState('');
@@ -112,29 +110,6 @@ export function AdminStudentsRoute() {
   const [submitting, setSubmitting] = useState(false);
   const [inviteUrl, setInviteUrl] = useState('');
   const [temporaryPassword, setTemporaryPassword] = useState('');
-
-  // Simplified student onboarding form
-  const [createStudentForm, setCreateStudentForm] = useState({
-    fullName: '',
-    email: '',
-    phone: '',
-    password: '',
-    grade: '',
-    school: '',
-    subjects: [] as string[],
-    customSubject: '',
-    ngoPartnerId: '',
-    defaultHourlyRate: '',
-    paymentArrangement: 'per_session' as PaymentArrangement,
-    paymentArrangementNotes: '',
-    enrolmentNotes: '',
-    status: 'active' as RecordStatus,
-    guardianId: '',
-    guardianRelationship: 'parent',
-    guardianIsBilling: true,
-    parentName: '',
-    parentContact: '',
-  });
 
   // Simplified guardian/household creation form
   const [createGuardianForm, setCreateGuardianForm] = useState({
@@ -282,13 +257,7 @@ export function AdminStudentsRoute() {
     [selectedStudent, studentGuardians],
   );
 
-  // Live duplicate-email hints before submitting
-  const duplicateStudentEmailMatch = useMemo(() => {
-    const email = createStudentForm.email.trim().toLowerCase();
-    if (!email) return null;
-    return students.find((student) => student.email.toLowerCase() === email) ?? null;
-  }, [createStudentForm.email, students]);
-
+  // Live duplicate-email hint before submitting
   const duplicateGuardianEmailMatch = useMemo(() => {
     const email = createGuardianForm.email.trim().toLowerCase();
     if (!email) return null;
@@ -312,113 +281,6 @@ export function AdminStudentsRoute() {
     await reload();
     if (selectedStudent) {
       await studentDetail.reload();
-    }
-  }
-
-  async function handleCreateStudent(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (duplicateStudentEmailMatch) {
-      setFormError(`A student account already exists for ${duplicateStudentEmailMatch.email} (${duplicateStudentEmailMatch.full_name}).`);
-      return;
-    }
-    const password = createStudentForm.password.trim() || generateTemporaryPassword();
-    if (password.length < 10) {
-      setFormError('Temporary password must be at least 10 characters.');
-      return;
-    }
-
-    setSubmitting(true);
-    setFormError('');
-    setNotice('');
-    setTemporaryPassword('');
-    try {
-      const client = requireSupabase();
-      const parsedRate = createStudentForm.defaultHourlyRate.trim()
-        ? Number(createStudentForm.defaultHourlyRate)
-        : undefined;
-      if (parsedRate !== undefined && (!Number.isFinite(parsedRate) || parsedRate < 0)) {
-        throw new Error('Individual hourly rate must be a valid non-negative number.');
-      }
-
-      const { data: result, error: invokeError } = await client.functions.invoke<{ ok: boolean; profileId: string; userId: string }>('admin-invite-user', {
-        body: {
-          mode: 'create',
-          role: 'student',
-          fullName: createStudentForm.fullName.trim(),
-          email: createStudentForm.email.trim().toLowerCase(),
-          phone: createStudentForm.phone.trim() || undefined,
-          password,
-          student: {
-            grade: createStudentForm.grade || undefined,
-            school: createStudentForm.school.trim() || undefined,
-            subjects: createStudentForm.subjects,
-            parentName: createStudentForm.parentName.trim() || undefined,
-            parentContact: createStudentForm.parentContact.trim() || undefined,
-            ngoPartnerId: createStudentForm.ngoPartnerId || undefined,
-            defaultHourlyRate: parsedRate,
-            paymentArrangement: createStudentForm.paymentArrangement,
-            paymentArrangementNotes: createStudentForm.paymentArrangementNotes.trim() || undefined,
-            enrolmentNotes: createStudentForm.enrolmentNotes.trim() || undefined,
-            status: createStudentForm.status,
-          },
-        },
-      });
-      if (invokeError || !result?.ok) {
-        throw new Error(await extractFunctionError(invokeError, 'Unable to create student account.'));
-      }
-      const createdStudentId = (result as { studentId?: string }).studentId;
-
-      await recordAuditEvent({
-        action: 'user.created',
-        entityType: 'profile',
-        entityId: result.profileId,
-        metadata: { role: 'student', email: createStudentForm.email.trim().toLowerCase() },
-      });
-
-      if (createStudentForm.guardianId && createdStudentId) {
-        await linkGuardianToStudent({
-          studentId: createdStudentId,
-          guardianId: createStudentForm.guardianId,
-          relationshipType: createStudentForm.guardianRelationship || 'parent',
-          isPrimary: true,
-          isBillingRecipient: createStudentForm.guardianIsBilling,
-          canReceiveReports: true,
-          status: 'active',
-        });
-      }
-
-      setTemporaryPassword(password);
-      setNotice(`Created student account for ${createStudentForm.fullName.trim()}. Share the temporary password once; they will be prompted to replace it on sign-in.`);
-      setCreateStudentForm({
-        fullName: '',
-        email: '',
-        phone: '',
-        password: '',
-        grade: '',
-        school: '',
-        subjects: [],
-        customSubject: '',
-        ngoPartnerId: '',
-        defaultHourlyRate: '',
-        paymentArrangement: 'per_session',
-        paymentArrangementNotes: '',
-        enrolmentNotes: '',
-        status: 'active',
-        guardianId: '',
-        guardianRelationship: 'parent',
-        guardianIsBilling: true,
-        parentName: '',
-        parentContact: '',
-      });
-      setShowCreateStudent(false);
-      await reload();
-      if (createdStudentId) {
-        setSelectedStudentId(createdStudentId);
-      }
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Unable to create student account.');
-    } finally {
-      setSubmitting(false);
     }
   }
 
@@ -709,24 +571,14 @@ export function AdminStudentsRoute() {
     }
   }
 
-  function addCustomSubject(target: 'create' | 'edit') {
-    if (target === 'create') {
-      const next = createStudentForm.customSubject.trim();
-      if (!next) return;
-      setCreateStudentForm((c) => ({
-        ...c,
-        subjects: c.subjects.includes(next) ? c.subjects : [...c.subjects, next],
-        customSubject: '',
-      }));
-    } else {
-      const next = editForm.customSubject.trim();
-      if (!next) return;
-      setEditForm((c) => ({
-        ...c,
-        subjects: c.subjects.includes(next) ? c.subjects : [...c.subjects, next],
-        customSubject: '',
-      }));
-    }
+  function addCustomSubject() {
+    const next = editForm.customSubject.trim();
+    if (!next) return;
+    setEditForm((c) => ({
+      ...c,
+      subjects: c.subjects.includes(next) ? c.subjects : [...c.subjects, next],
+      customSubject: '',
+    }));
   }
 
   return (
@@ -751,7 +603,6 @@ export function AdminStudentsRoute() {
               className={financeSecondary}
               onClick={() => {
                 setShowCreateGuardian((open) => !open);
-                setShowCreateStudent(false);
                 setFormError('');
               }}
             >
@@ -812,156 +663,6 @@ export function AdminStudentsRoute() {
                 <p className="mt-1 text-xs text-academy-muted">{attendanceValues.length > 0 ? `Across ${attendanceValues.length} learner${attendanceValues.length === 1 ? '' : 's'}` : 'No approved sessions yet'}</p>
               </div>
             </div>
-
-            {showCreateStudent ? (
-              <section className={panel} aria-label="Onboard new student">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h2 className="font-display text-xl font-semibold text-academy-navy dark:text-white">Onboard student</h2>
-                    <p className="text-xs text-academy-muted">
-                      Create the learner account, subjects, tutoring rate, payment arrangement, and optional household link in one step.
-                    </p>
-                  </div>
-                </div>
-                <form className="space-y-4" onSubmit={(event) => void handleCreateStudent(event)}>
-                  <div className="grid gap-3 md:grid-cols-3">
-                    <FormField label="Full name">
-                      <TextInput required value={createStudentForm.fullName} onChange={(e) => setCreateStudentForm((c) => ({ ...c, fullName: e.target.value }))} />
-                    </FormField>
-                    <FormField label="Email address">
-                      <TextInput type="email" required value={createStudentForm.email} onChange={(e) => setCreateStudentForm((c) => ({ ...c, email: e.target.value }))} />
-                      {duplicateStudentEmailMatch ? (
-                        <p className="mt-1 text-xs text-red-700 dark:text-red-300">
-                          Duplicate email: already belongs to {duplicateStudentEmailMatch.full_name}.
-                        </p>
-                      ) : null}
-                    </FormField>
-                    <FormField label="Phone (optional)">
-                      <TextInput value={createStudentForm.phone} onChange={(e) => setCreateStudentForm((c) => ({ ...c, phone: e.target.value }))} />
-                    </FormField>
-                    <FormField label="Grade">
-                      <select className={inputClassName} value={createStudentForm.grade} onChange={(e) => setCreateStudentForm((c) => ({ ...c, grade: e.target.value }))}>
-                        <option value="">Choose grade</option>
-                        {GRADE_OPTIONS.map((grade) => <option key={grade} value={grade}>{grade}</option>)}
-                      </select>
-                    </FormField>
-                    <FormField label="School">
-                      <TextInput value={createStudentForm.school} onChange={(e) => setCreateStudentForm((c) => ({ ...c, school: e.target.value }))} />
-                    </FormField>
-                    <FormField label="Enrolment status">
-                      <select className={inputClassName} value={createStudentForm.status} onChange={(e) => setCreateStudentForm((c) => ({ ...c, status: e.target.value as RecordStatus }))}>
-                        <option value="active">Active</option>
-                        <option value="pending">Pending</option>
-                        <option value="approved">Approved</option>
-                        <option value="inactive">Inactive</option>
-                      </select>
-                    </FormField>
-                    <FormField label="Individual hourly rate (ZAR/h)">
-                      <TextInput
-                        type="number"
-                        inputMode="decimal"
-                        min="0"
-                        step="0.01"
-                        placeholder="350.00 (standard if blank)"
-                        value={createStudentForm.defaultHourlyRate}
-                        onChange={(e) => setCreateStudentForm((c) => ({ ...c, defaultHourlyRate: e.target.value }))}
-                      />
-                    </FormField>
-                    <FormField label="Payment arrangement">
-                      <select
-                        className={inputClassName}
-                        value={createStudentForm.paymentArrangement}
-                        onChange={(e) => setCreateStudentForm((c) => ({ ...c, paymentArrangement: e.target.value as PaymentArrangement }))}
-                      >
-                        {PAYMENT_ARRANGEMENT_OPTIONS.map((option) => (
-                          <option key={option.value} value={option.value}>{option.label}</option>
-                        ))}
-                      </select>
-                    </FormField>
-                    <FormField label="NGO partner (optional)">
-                      <select className={inputClassName} value={createStudentForm.ngoPartnerId} onChange={(e) => setCreateStudentForm((c) => ({ ...c, ngoPartnerId: e.target.value }))}>
-                        <option value="">Private / none</option>
-                        {ngoPartners.map((ngo) => <option key={ngo.id} value={ngo.id}>{ngo.name}</option>)}
-                      </select>
-                    </FormField>
-                  </div>
-
-                  <div>
-                    <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-academy-muted">Subjects</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {catalogSubjects.map((subject) => {
-                        const selected = createStudentForm.subjects.includes(subject);
-                        return (
-                          <button
-                            key={subject}
-                            type="button"
-                            onClick={() => setCreateStudentForm((c) => ({ ...c, subjects: toggleListValue(c.subjects, subject) }))}
-                            className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                              selected
-                                ? 'bg-academy-navy text-white dark:bg-academy-gold dark:text-academy-navy'
-                                : 'border border-slate-300 text-academy-navy hover:bg-slate-100 dark:border-white/20 dark:text-slate-200 dark:hover:bg-white/10'
-                            }`}
-                          >
-                            {subject}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <div className="mt-2 flex max-w-sm gap-2">
-                      <TextInput
-                        placeholder="Add custom subject…"
-                        value={createStudentForm.customSubject}
-                        onChange={(e) => setCreateStudentForm((c) => ({ ...c, customSubject: e.target.value }))}
-                      />
-                      <button type="button" className={financeSecondary} onClick={() => addCustomSubject('create')}>Add</button>
-                    </div>
-                  </div>
-
-                  <div className="grid gap-3 md:grid-cols-3">
-                    <FormField label="Link existing guardian / household (optional)">
-                      <select className={inputClassName} value={createStudentForm.guardianId} onChange={(e) => setCreateStudentForm((c) => ({ ...c, guardianId: e.target.value }))}>
-                        <option value="">Link later</option>
-                        {activeGuardians.map((guardian) => (
-                          <option key={guardian.id} value={guardian.id}>
-                            {guardian.full_name}{guardian.household_name ? ` (${guardian.household_name})` : ''}
-                          </option>
-                        ))}
-                      </select>
-                    </FormField>
-                    <FormField label="Temporary password">
-                      <div className="flex gap-2">
-                        <TextInput
-                          placeholder="Auto-generated if left blank"
-                          value={createStudentForm.password}
-                          onChange={(e) => setCreateStudentForm((c) => ({ ...c, password: e.target.value }))}
-                        />
-                        <button
-                          type="button"
-                          className={financeSecondary}
-                          onClick={() => setCreateStudentForm((c) => ({ ...c, password: generateTemporaryPassword() }))}
-                        >
-                          Generate
-                        </button>
-                      </div>
-                    </FormField>
-                    <FormField label="Payment arrangement notes">
-                      <TextInput
-                        placeholder="e.g. Debit order on 1st"
-                        value={createStudentForm.paymentArrangementNotes}
-                        onChange={(e) => setCreateStudentForm((c) => ({ ...c, paymentArrangementNotes: e.target.value }))}
-                      />
-                    </FormField>
-                  </div>
-
-                  <div className="flex justify-end gap-2">
-                    <button type="button" className={financeSecondary} onClick={() => setShowCreateStudent(false)}>Cancel</button>
-                    <button type="submit" className={financePrimary} disabled={submitting || Boolean(duplicateStudentEmailMatch)}>
-                      {submitting ? 'Creating…' : 'Create student account'}
-                    </button>
-                  </div>
-                </form>
-              </section>
-            ) : null}
 
             {showCreateGuardian ? (
               <section className={panel} aria-label="Add guardian or household">
@@ -1405,7 +1106,7 @@ export function AdminStudentsRoute() {
                                   value={editForm.customSubject}
                                   onChange={(e) => setEditForm((c) => ({ ...c, customSubject: e.target.value }))}
                                 />
-                                <button type="button" className={financeSecondary} onClick={() => addCustomSubject('edit')}>Add</button>
+                                <button type="button" className={financeSecondary} onClick={() => addCustomSubject()}>Add</button>
                               </div>
                             </div>
 

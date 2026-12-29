@@ -17,7 +17,7 @@ test('student temporary passwords are set by an admin and replaced before portal
   assert.match(adminFunction, /mode: z\.literal\('reset_student_password'\)/);
   assert.match(adminFunction, /require_password_change: true/);
   assert.match(adminFunction, /email_confirm: true/);
-  assert.match(studentRoute, /mode: 'create'/);
+  assert.match(accountRoute, /mode === 'create'/);
   assert.match(studentRoute, /Temporary password/);
   assert.match(studentRoute, /mode: 'reset_student_password'/);
   assert.match(accountRoute, /Temporary password/);

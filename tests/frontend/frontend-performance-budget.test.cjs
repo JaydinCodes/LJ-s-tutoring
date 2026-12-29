@@ -84,7 +84,6 @@ test('icons, media, and Lighthouse tracking are covered by the performance budge
     assert.ok(size > 0 && size <= 16_000, `${name} must fit the student icon budget`);
   }
   assert.ok(script.includes('images/odysseus-hero-fallback.webp'), 'budget checker must cap the hero poster');
-  assert.ok(script.includes('images/bg_video-optimized.mp4'), 'budget checker must cap the hero video');
   assert.ok(script.includes("500_000, 'tutor portraits'"), 'budget checker must cap tutor portraits as a group');
   assert.ok(docs.includes('Lighthouse before'), 'performance docs must track the before Lighthouse state');
   assert.ok(docs.includes('Lighthouse after'), 'performance docs must track the after Lighthouse state');

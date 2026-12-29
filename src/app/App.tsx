@@ -1,6 +1,5 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { Toaster } from 'sonner';
 import { ProtectedRoute } from '../features/auth/ProtectedRoute';
 import { routeRedirects } from './routeManifest';
 
@@ -122,9 +121,7 @@ function RouteLoadingFallback() {
 
 export function App() {
   return (
-    <>
-      <Toaster position="top-right" richColors />
-      <Suspense fallback={<RouteLoadingFallback />}>
+    <Suspense fallback={<RouteLoadingFallback />}>
         <Routes>
           <Route path="/" element={<PublicHomeRoute />} />
           {routeRedirects.map((redirect) => <Route key={redirect.from} path={redirect.from} element={<Navigate to={redirect.to} replace />} />)}
@@ -201,6 +198,5 @@ export function App() {
           <Route path="*" element={<NotFoundRoute />} />
         </Routes>
       </Suspense>
-    </>
   );
 }
