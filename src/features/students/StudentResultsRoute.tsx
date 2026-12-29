@@ -13,6 +13,7 @@ import {
 } from './studentResultsRepository';
 import { useStudentResultsQuery } from './studentQueries';
 import { projectReleasedCognitivePaperBand, useMoodleGradebook } from './moodleGradebook';
+import { MathText } from '../learning/LearnerMath';
 import { StudentProgressRoute } from './StudentProgressRoute';
 
 const recordPath = '/dashboard/student/results';
@@ -132,7 +133,7 @@ function MoodleGradebookSection() {
         <article className="record-row" key={`${entry.classId}-${entry.itemId}`}>
           <span>
             <strong>{entry.title}</strong>
-            <small>{entry.feedbackReleased && entry.feedback ? entry.feedback : 'No written feedback released yet.'}</small>
+            <small>{entry.feedbackReleased && entry.feedback ? <MathText value={entry.feedback} /> : 'No written feedback released yet.'}</small>
           </span>
           <span>
             {entry.marksReleased && entry.percentage != null
@@ -163,7 +164,7 @@ export function ResultsHero({
       <div>
         <p className="record-caption">Latest released work · {latest.subject}</p>
         <h2>{latest.title}</h2>
-        {latest.feedbackSummary && <p className="record-excerpt">{latest.feedbackSummary}</p>}
+        {latest.feedbackSummary && <p className="record-excerpt"><MathText value={latest.feedbackSummary} /></p>}
         <Link className="record-link" to={recordPath + '/' + encodeURIComponent(latest.id)}>View result <ArrowRight aria-hidden="true" /></Link>
       </div>
       <div className="record-score">
@@ -301,7 +302,7 @@ function ResultDetail({ result }: { result: StudentResultItem }) {
       </div>
       <section className="record-section">
         <h2>Tutor feedback</h2>
-        <p className="whitespace-pre-wrap">{result.feedbackSummary || 'No written feedback released yet.'}</p>
+        <p className="whitespace-pre-wrap">{result.feedbackSummary ? <MathText value={result.feedbackSummary} /> : 'No written feedback released yet.'}</p>
       </section>
       {result.topicBreakdown.length > 0 && <section className="record-section">
         <h2>Topic breakdown</h2>

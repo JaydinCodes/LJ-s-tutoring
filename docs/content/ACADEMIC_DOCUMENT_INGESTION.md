@@ -100,6 +100,28 @@ $output = '.odysseus-ingestion/packet01'
 
 The output for this closeout is `.odysseus-ingestion/packet01/reviewed-runs/34c045fb2f7cb3679369`. `corrections.json` and `provenance.json` link the recorded observations to original PDFs and page regions. `review-evidence/` contains the PNG crops.
 
+### Packet 14 verification pilot (H-14), 28 December 2026
+
+A remediation verification run wrote read-only against `source/Grade 9` into the ignored output directory `.odysseus-ingestion/packet14-pilot`. All 20 Python unit tests (`unittest discover -s tests/academic_ingestion -v`) passed before running the pilot.
+
+- **Inventory**: 474 files indexed (220 PDF, 112 DOCX, 26 ODT, 80 worksheet generators, 20 videos, 14 presentations, 2 plain text — reflecting both top-level folders and a nested `Grade 9/` copy in the local source directory).
+- **Exploratory pilot (`runs/dab69b585f7def593a45`, `--pilot-pages 2 --ocr`)**: Processed 4 files (`1 Nature of numbers/Grade 9 1 HCF-LCM.{docx,pdf}` and `1 Nature of numbers/grade 9 2 Integers print ready.{docx,pdf}`), yielding **54 questions (54 leaves)**, **0 import candidates**, **0 linked source answers**, **0 symbolic calculations**, and **6 visual assets**.
+  - **Question extraction & layout**: `Grade 9 1 HCF-LCM.docx` (20 items) bled cells across its two-column table (e.g. Q11 absorbed neighbouring `PF =`, `HCF =`, and `LCM=` rows). `Grade 9 1 HCF-LCM.pdf` (10 items) segmented only the left column while collapsing right-column scaffolding into repeated `PF = PF = PF = PF =` lines. `grade 9 2 Integers print ready.docx` emitted `no_numbered_items` (0 questions) even though its companion PDF yielded 24 questions from the first 2 pages.
+  - **Answer-to-memo matching**: 54/54 records were flagged `missing_source_answer`; standalone print-ready worksheets have no paired memoranda in the subset, and partial worked lines inside the DOCX table were absorbed into question text rather than separated as answers.
+  - **Notation & topic classification**: `grade 9 2 Integers print ready.pdf` raised 20 `inferred_script_position` and 3 `math_layout_review` flags — negative exponents were transcribed with the minus sign outside the superscript brace (e.g. `2−^{2} + 2 − 2^{0}`, `3−^{1}(2 − 2−^{1})`), and filename-driven topic inference labelled exponent exercises as `INTEGERS`.
+  - **Diagrams & visuals**: 6 visual assets extracted (4 from HCF-LCM PDF, 2 from Integers PDF), with 2 `ambiguous_visual` document issues (`p1-visual1.png` on both PDFs) and 34 `visual_association_review` flags.
+  - **Source traceability**: All 54 records retained deterministic `record_id`, lowercase SHA-256, relative source path, exact DOCX XML cell locators (`word/document.xml/body[1]/tbl[1]/tr[4]/tc[1]/p[2]`) or PDF page coordinates, and `evidence/<root>/<sha>/extraction.json` links in `provenance.json`.
+- **Scored benchmark pilot (`runs/b71eb3f4908d86368134`, `--ocr --benchmark packet01/benchmark.json`)**: Processed 8 benchmark documents, yielding **335 questions (324 leaves)**, **213 symbolic calculations**, **30 visual assets**, and **0 import candidates**. The unattended gate reproduced the Packet 01 baseline and **failed** (`passed: false`) on the same three thresholds:
+  - Boundary precision: `144 / 144` (100%, gate 90%)
+  - Boundary recall: `144 / 144` (100%, gate 90%)
+  - Prompt fidelity: `16 / 16` (100%, gate 90%)
+  - Mathematical notation fidelity: `14 / 19` (73.7%, gate 95% — **failed**)
+  - Correct source-answer links: `0 / 3` (0%, gate 100% — **failed**)
+  - Safe abstentions: `7 / 7` (100%, gate 100%)
+  - Diagram localisation: `0 / 5` (0%, gate 90% — **failed**)
+
+Unattended bulk ingestion therefore remains blocked until stacked-fraction/negative-exponent notation parsing, two-column table/PDF segmentation, expression-level memo matching, and tighter diagram cropping meet the pilot thresholds.
+
 ## Verification
 
 ```powershell

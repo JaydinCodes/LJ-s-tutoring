@@ -11,6 +11,7 @@ import { getAiGradingPrefill } from '../assignments/aiGradingPrefill';
 import { markSubmission } from '../assignments/assignmentMutations';
 import { submissionFileLinks } from '../assignments/submissionFiles';
 import { addLearningAction, parseCriteria, parseLearningAction, type LearningActionType } from '../assignments/learningEvidence';
+import { MathText } from '../learning/LearnerMath';
 
 const mathFlagLabels = {
   unreadable: 'Unreadable handwriting',
@@ -106,7 +107,7 @@ export function TutorSubmissionReviewCard({
         {files.length ? <div><dt className="font-semibold text-slate-800 dark:text-slate-100">Files</dt><dd><ul>
           {files.map((file) => <li key={file.href}><a className="inline-flex min-h-9 items-center break-all font-semibold text-brand-aegean underline dark:text-brand-gold" href={file.href} rel="noreferrer" target="_blank">{file.name}</a></li>)}
         </ul></dd></div> : null}
-        {submission.text_answer ? <div><dt className="font-semibold text-slate-800 dark:text-slate-100">Answer</dt><dd className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800">{submission.text_answer}</dd></div> : null}
+        {submission.text_answer ? <div><dt className="font-semibold text-slate-800 dark:text-slate-100">Answer</dt><dd className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><MathText value={submission.text_answer} /></dd></div> : null}
       </dl>
       {aiPrefill.isAiDraft ? (
         <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
@@ -123,12 +124,12 @@ export function TutorSubmissionReviewCard({
               <li className="space-y-1 py-2" key={question.id}>
                 <p className="font-semibold">Question {question.id}: {question.marksAwarded}/{question.maxMarks}{question.alternative ? ' (alternative method)' : ''}</p>
                 {question.flags.length ? <p className="font-medium text-amber-800 dark:text-amber-200">{question.flags.map((flag) => mathFlagLabels[flag]).join(', ')}</p> : null}
-                {question.reasoningIssue ? <p>{question.reasoningIssue}</p> : null}
-                <p>{question.feedback}</p>
+                {question.reasoningIssue ? <p><MathText value={question.reasoningIssue} /></p> : null}
+                <p><MathText value={question.feedback} /></p>
                 {question.awards.length ? <ul className="list-disc space-y-1 pl-5 text-xs text-slate-700 dark:text-slate-200">
                   {question.awards.map((award, index) => (
                     <li key={`${question.id}-${index}`}>
-                      <span className="font-semibold">{award.marks} {award.kind}</span> ({award.source === 'student_text' ? 'typed answer' : `file ${award.source.slice('student_file_'.length)}, page ${award.page}`}): <q>{award.working}</q>. {award.reason}
+                      <span className="font-semibold">{award.marks} {award.kind}</span> ({award.source === 'student_text' ? 'typed answer' : `file ${award.source.slice('student_file_'.length)}, page ${award.page}`}): <q><MathText value={award.working} /></q>. <MathText value={award.reason} />
                     </li>
                   ))}
                 </ul> : null}
@@ -141,7 +142,7 @@ export function TutorSubmissionReviewCard({
       ) : null}
       <form className="mt-4 grid gap-3" onSubmit={(event) => void submit(event)}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <FormField label="Marks awarded">
+          <FormField label="Overall percentage (%)">
             <TextInput type="number" min="0" max="100" step="0.01" value={marksAwarded} onChange={(event) => setMarksAwarded(event.target.value)} />
           </FormField>
           <FormField label="Status">
