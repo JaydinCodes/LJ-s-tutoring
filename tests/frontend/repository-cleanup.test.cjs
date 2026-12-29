@@ -44,7 +44,6 @@ test('static assets are restricted to the production allowlist and owner-exclude
     'portal-config.js',
     'student/community.js',
     'sw-register.js',
-    'tailwind-input.css',
   ];
   assert.deepEqual(relativeFiles(path.join(root, 'assets')), expected);
 

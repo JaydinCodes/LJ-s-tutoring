@@ -50,9 +50,39 @@ test('admin filters curriculum coverage and opens the flagged question version',
       await route.fulfill({ json: { activities: [] } });
       return;
     }
-    if (name === 'get_question_version_review_bundle') {
-      expect(route.request().postDataJSON()).toMatchObject({ p_question_version_id: 'abcd0000-0000-4000-8000-000000000001' });
-      await route.fulfill({ json: { itemCode: 'Q.G9.PRACTICE.HCF', reviewStatus: 'approved' } });
+    if (name === 'get_academic_question_review') {
+      expect(route.request().postDataJSON()).toMatchObject({ p_version: 'abcd0000-0000-4000-8000-000000000001' });
+      await route.fulfill({ json: {
+        id: 'abcd0000-0000-4000-8000-000000000001',
+        itemId: 'abcd0000-0000-4000-8000-000000000002',
+        itemCode: 'Q.G9.PRACTICE.HCF',
+        reviewStatus: 'approved',
+        versionNumber: 2,
+        primarySkill: 'G9-NUM-WHOLE-HCF-LCM',
+        primarySkillId: 'abcd0000-0000-4000-8000-000000000003',
+        supportingSkillIds: [],
+        misconceptionIds: [],
+        prompt: 'Find the highest common factor of 12 and 18.',
+        answerConfig: { type: 'numeric', accepted: ['6'] },
+        marks: 1,
+        difficulty: 2,
+        activityType: 'independent_practice',
+        cognitiveLevel: 'routine',
+        representation: 'symbolic',
+        calculatorPolicy: 'not_allowed',
+        reasoningClassification: 'procedural',
+        solution: '6',
+        sourceTier: 'Odysseus_authored',
+        sourceNotes: null,
+        academicMemo: null,
+        materialChangeNote: null,
+        hints: [],
+        approvalErrors: [],
+        source: null,
+        clearance: null,
+        reviewHistory: [],
+        revisions: [{ id: 'abcd0000-0000-4000-8000-000000000001', number: 2, status: 'approved', note: null }],
+      } });
       return;
     }
     await route.fulfill({ json: {} });
@@ -78,6 +108,6 @@ test('admin filters curriculum coverage and opens the flagged question version',
   await page.getByRole('combobox', { name: /^Term/ }).selectOption('1');
   await page.getByRole('link', { name: 'Inspect question version' }).click();
   await expect(page).toHaveURL(/learning-content\?.*version=abcd0000-0000-4000-8000-000000000001/);
-  await expect(page.getByRole('textbox', { name: 'Search questions' })).toHaveValue('Q.G9.PRACTICE.HCF', { timeout: 90_000 });
-  await expect(page.getByRole('heading', { name: 'Review Q.G9.PRACTICE.HCF' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByLabel('Search questions')).toHaveValue('Q.G9.PRACTICE.HCF', { timeout: 90_000 });
+  await expect(page.getByRole('region', { name: 'Question review' }).getByRole('heading', { name: 'Q.G9.PRACTICE.HCF', exact: true })).toBeVisible({ timeout: 30_000 });
 });

@@ -5,6 +5,9 @@ const path = require('node:path');
 
 const migration = fs.readFileSync(path.join(__dirname, '..', '..', 'supabase', 'migrations', '20260923202257_sprint4_learning_content_authoring.sql'), 'utf8');
 const route = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'features', 'admin', 'AdminLearningContentRoute.tsx'), 'utf8');
+const questionBank = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'features', 'admin', 'AcademicQuestionBank.tsx'), 'utf8');
+const reviewPanel = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'features', 'admin', 'AcademicQuestionReviewPanel.tsx'), 'utf8');
+const authoringSurface = `${route}\n${questionBank}\n${reviewPanel}`;
 
 test('Sprint 4 content authoring uses controlled admin RPCs and draft-only creation', () => {
   assert.match(migration, /content_admin_required/);
@@ -24,9 +27,10 @@ test('structured answer configuration validates the supported deterministic type
 
 test('approval remains a canonical reviewed server-side transition', () => {
   assert.match(migration, /validate_question_version_for_approval/);
-  assert.match(route, /Submit for review/);
-  assert.match(route, /Create revision draft/);
-  assert.match(route, /ReviewPanel/);
+  assert.match(route, /AcademicQuestionBank/);
+  assert.match(authoringSurface, /Submit for review/);
+  assert.match(authoringSurface, /Create revision draft/);
+  assert.match(authoringSurface, /ReviewPanel/);
 });
 
 test('import is validate-first, duplicate-safe, and never auto-approves', () => {
@@ -41,7 +45,7 @@ test('import is validate-first, duplicate-safe, and never auto-approves', () => 
 test('catalog has bounded server-side pagination and learner APIs remain separate', () => {
   assert.match(migration, /limit least\(greatest\(coalesce\(p_page_size,25\),1\),100\)/);
   assert.match(migration, /offset v_offset/);
-  assert.doesNotMatch(route, /answerConfig.*learner-safe/i);
+  assert.doesNotMatch(authoringSurface, /answerConfig.*learner-safe/i);
 });
 
 test('activity authoring stays draft-first and approval validates learner-facing stage content', () => {

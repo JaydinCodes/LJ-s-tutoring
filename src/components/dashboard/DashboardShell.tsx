@@ -596,7 +596,7 @@ function MobileRoleNavigation({
   const primaryPaths = new Set(primaryItems.map((item) => item.to));
   const overflowItems = navItems.filter((item) => !primaryPaths.has(item.to));
   const visibleItems = navItems.length <= 5 && !requestedLabels ? navItems : primaryItems;
-  const showMore = overflowItems.length > 0;
+  const showMore = overflowItems.length > 0 || section !== 'student';
   const activeOverflow = overflowItems.some((item) => isCurrentPath(location.pathname, item, location.hash));
   const dialogId = `${section}-more-navigation`;
   const dialogTitleId = `${dialogId}-title`;

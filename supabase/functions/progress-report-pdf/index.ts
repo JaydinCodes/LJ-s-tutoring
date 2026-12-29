@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { renderProgressReportDocument, type ProgressReportDocument } from './pdf.ts';
+import type { ProgressReportDocument } from './pdf.ts';
 
 const bucket = 'student-progress-reports';
 const headers = {
@@ -55,6 +55,7 @@ Deno.serve(async (request) => {
     const cached = await storage.download(record.path);
     let pdf = cached.data;
     if (!pdf) {
+      const { renderProgressReportDocument } = await import('./pdf.ts');
       const bytes = await renderProgressReportDocument(record);
       const buffer = new Uint8Array(bytes);
       pdf = new Blob([buffer], { type: 'application/pdf' });

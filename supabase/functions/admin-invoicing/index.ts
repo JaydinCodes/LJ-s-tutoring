@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { renderInvoiceDocument, type InvoiceDocument } from './pdf.ts';
+import type { InvoiceDocument } from './pdf.ts';
 
 const bucket = 'student-invoice-documents';
 const headers = {
@@ -60,6 +60,7 @@ Deno.serve(async (request) => {
     let pdf = cached.data;
     let created = false;
     if (!pdf) {
+      const { renderInvoiceDocument } = await import('./pdf.ts');
       const bytes = await renderInvoiceDocument(record);
       pdf = new Blob([new Uint8Array(bytes)], { type: 'application/pdf' });
       const stored = await storage.upload(record.path, pdf, { contentType: 'application/pdf', upsert: false });

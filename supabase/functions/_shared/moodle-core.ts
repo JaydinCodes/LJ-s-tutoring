@@ -429,10 +429,16 @@ function emptyResponse(
   wantsLevelGuides: boolean,
   wantsNotes: boolean,
 ): CourseResponse {
-  if (wantsGradebook) return { status, gradebook: [] };
-  if (wantsLevelGuides) return { status, levelGuides: [] };
-  if (wantsNotes) return { status, notes: [] };
-  return { status, courses: [] };
+  if (status === 'not_linked') {
+    if (wantsGradebook) return { status: 'not_linked', gradebook: [] };
+    if (wantsLevelGuides) return { status: 'not_linked', levelGuides: [] };
+    if (wantsNotes) return { status: 'not_linked', notes: [] };
+    return { status: 'not_linked', courses: [] };
+  }
+  if (wantsGradebook) return { status: 'ready', gradebook: [] };
+  if (wantsLevelGuides) return { status: 'ready', levelGuides: [] };
+  if (wantsNotes) return { status: 'ready', notes: [] };
+  return { status: 'ready', courses: [] };
 }
 
 export async function resolveMoodleCourseRequest(

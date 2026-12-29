@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { renderPayslipDocument, type PayslipDocument } from './pdf.ts';
+import type { PayslipDocument } from './pdf.ts';
 
 const bucket = 'tutor-payslip-documents';
 const headers = {
@@ -55,6 +55,7 @@ Deno.serve(async (request) => {
     const cacheable = record.state === 'approved' || record.state === 'paid';
     let pdf = cacheable ? (await storage.download(record.path)).data : null;
     if (!pdf) {
+      const { renderPayslipDocument } = await import('./pdf.ts');
       const bytes = await renderPayslipDocument(record);
       const buffer = new Uint8Array(bytes);
       pdf = new Blob([buffer], { type: 'application/pdf' });

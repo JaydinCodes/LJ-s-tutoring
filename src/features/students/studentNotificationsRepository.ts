@@ -1,7 +1,6 @@
 // src/features/students/studentNotificationsRepository.ts
 import { requireSupabase } from '../../lib/supabase/client';
 import { callRpc } from '../../lib/supabase/rpc';
-import { isE2EAuthMockEnabled } from '../../lib/e2e/mockAuth';
 import type { StudentNotification } from '../../types/lms';
 
 export function studentNotificationHref(notification: Pick<StudentNotification, 'link' | 'entity_type' | 'entity_id' | 'type'>) {
@@ -30,7 +29,6 @@ export function studentNotificationHref(notification: Pick<StudentNotification, 
 
 export const studentNotificationsRepository = {
   async getNotifications(): Promise<StudentNotification[]> {
-    if (isE2EAuthMockEnabled()) return [];
     const supabase = requireSupabase();
     const { data, error } = await supabase
       .from('student_notifications')

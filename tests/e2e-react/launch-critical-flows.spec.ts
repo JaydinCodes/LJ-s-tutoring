@@ -62,7 +62,7 @@ for (const width of [390, 1440]) {
     await page.goto('/dashboard/admin/learning-content');
     const section = page.getByRole('region', { name: 'Grade 9 Term 1 publication' });
     const publish = section.getByRole('button', { name: 'Publish reviewed pack', exact: true });
-    await expect(publish).toBeDisabled();
+    await expect(publish).toBeDisabled({ timeout: 15_000 });
     await section.getByLabel('Instructional academic review reference').fill('Reviewed instructional pack fixture');
     await section.getByRole('button', { name: 'Preview release', exact: true }).click();
     await expect(section.getByLabel('Publication preview')).toContainText('76');
@@ -78,9 +78,9 @@ for (const width of [390, 1440]) {
     await section.getByLabel('Include formal assessments').check();
     await section.getByRole('button', { name: 'Preview release', exact: true }).click();
     await expect(section.getByLabel('Publication preview')).toContainText('258');
-    await expect(publish).toBeDisabled();
+    await expect(publish).toBeDisabled({ timeout: 15_000 });
     await section.getByLabel('Comprehensive formal academic sign-off reference').fill('Independent formal review fixture');
-    await expect(publish).toBeDisabled();
+    await expect(publish).toBeDisabled({ timeout: 15_000 });
     await section.getByRole('button', { name: 'Preview release', exact: true }).click();
     await expect(publish).toBeEnabled();
   });

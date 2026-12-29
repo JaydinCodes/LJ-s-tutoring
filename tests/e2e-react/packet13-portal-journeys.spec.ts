@@ -161,7 +161,7 @@ for (const viewport of viewports) {
       const sessionDialog = page.getByRole('dialog', { name: /Local Supabase Learner/ });
       await expect(sessionDialog).toBeVisible();
       await sessionDialog.getByRole('button', { name: 'complete', exact: true }).click();
-      await expect(sessionDialog.getByText('Local Supabase Learner', { exact: true })).toBeVisible();
+      await expect(sessionDialog.locator('strong').filter({ hasText: 'Local Supabase Learner' })).toBeVisible();
       await sessionDialog.getByLabel('Topics and lesson objective').fill(`Packet 13 ${viewport.name} attendance verification`);
       await sessionDialog.getByRole('button', { name: 'Complete session' }).click();
       await expect(sessionDialog).toHaveCount(0, { timeout: 15_000 });
@@ -181,8 +181,9 @@ for (const viewport of viewports) {
       await expect(page.getByRole('heading', { level: 1, name: 'Approvals' })).toBeVisible();
       await assertNoHorizontalOverflow(page);
 
+      const itemRole = isMobile ? 'article' : 'row';
       const submittedRow = page
-        .getByRole('row')
+        .getByRole(itemRole)
         .filter({ hasText: 'Local Supabase Tutor' })
         .filter({ hasText: 'Local Supabase Learner' })
         .filter({ hasText: viewport.startTime })
@@ -194,7 +195,7 @@ for (const viewport of viewports) {
       // Verify the session now appears under Approved
       await page.getByLabel('Status').selectOption('APPROVED');
       const approvedRow = page
-        .getByRole('row')
+        .getByRole(itemRole)
         .filter({ hasText: 'Local Supabase Tutor' })
         .filter({ hasText: 'Local Supabase Learner' })
         .filter({ hasText: viewport.startTime })
@@ -218,8 +219,8 @@ for (const viewport of viewports) {
 
       await signIn(page, 'ngo.supabase-e2e@projectodysseus.test', seededPassword, /\/dashboard\/ngo\/reports\/?$/);
       await expect(page.getByRole('heading', { name: 'Cohort impact', exact: true })).toBeVisible({ timeout: 15_000 });
-      await expect(page.getByText('Local Supabase NGO Cohort').first()).toBeVisible({ timeout: 15_000 });
-      await expect(page.getByText('Withheld', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByText('Local Supabase NGO Cohort').locator('visible=true').first()).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByText('Withheld', { exact: true }).locator('visible=true').first()).toBeVisible({ timeout: 15_000 });
       await expect(page.getByRole('status')).toContainText(/withheld/i);
       await expect(page.getByText('Local NGO Learner')).toHaveCount(0);
       await expect(page.getByText('Local Supabase Learner')).toHaveCount(0);

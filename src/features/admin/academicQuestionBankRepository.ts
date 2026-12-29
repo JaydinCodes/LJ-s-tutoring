@@ -75,13 +75,16 @@ export type EvidenceAsset = { name: string; id: string };
 export async function loadAcademicCatalog(filters: BankFilters, page: number) {
   const { data, error } = await requireSupabase().rpc('get_academic_question_catalog', { p_filters: filters, p_page: page });
   if (error) throw error;
-  return data as unknown as { items: BankQuestion[]; total: number };
+  const raw = (data && typeof data === 'object' ? data : null) as { items?: BankQuestion[]; total?: number } | null;
+  const items = Array.isArray(raw?.items) ? raw.items : [];
+  const total = typeof raw?.total === 'number' ? raw.total : items.length;
+  return { items, total };
 }
 
 export async function loadAcademicFilters() {
   const { data, error } = await requireSupabase().rpc('get_academic_question_filters');
   if (error) throw error;
-  return data as unknown as SkillFilter[];
+  return Array.isArray(data) ? (data as unknown as SkillFilter[]) : [];
 }
 
 export async function loadAcademicReview(version: string) {

@@ -38,14 +38,16 @@ export function AcademicQuestionBank({ reloadVersion }: { reloadVersion: number 
 
   const options = filterOptions.data ?? [];
   const unique = (values: string[]) => Array.from(new Set(values)).sort((left, right) => left.localeCompare(right, undefined, { numeric: true }));
-  const select = (label: string, name: keyof BankFilters, values: string[], format = (value: string) => value) =>
-    <label className="grid gap-1 text-sm font-medium" key={name}>
-      {label}
-      <select className={inputStyle} value={filters[name]} onChange={(event) => filter(name, event.target.value)}>
+  const select = (label: string, name: keyof BankFilters, values: string[], format = (value: string) => value) => {
+    const id = `question-bank-filter-${name}`;
+    return <div className="grid gap-1 text-sm font-medium" key={name}>
+      <label htmlFor={id}>{label}</label>
+      <select id={id} className={inputStyle} value={filters[name]} onChange={(event) => filter(name, event.target.value)}>
         <option value="">All</option>
         {values.map((value) => <option value={value} key={value}>{format(value)}</option>)}
       </select>
-    </label>;
+    </div>;
+  };
 
   return <section id="question-bank" className="space-y-4" aria-labelledby="question-bank-heading">
     <div className="flex flex-wrap items-center justify-between gap-3">
