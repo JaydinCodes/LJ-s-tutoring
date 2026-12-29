@@ -75,6 +75,30 @@ foreign-key cascade.
 The Storage receipt counts paths the worker cleared. A path already absent
 when the worker resumes counts as cleared.
 
+### Finance-owner decision required: `tutor-payslip-documents`
+
+Cached draft payslips are removed during tutor deletion and new drafts are
+rendered on demand without persisting to Storage. Approved and paid payslip
+PDFs stored in the private `tutor-payslip-documents` bucket remain under
+financial retention controls and are **not** deleted during tutor erasure or by
+`run_retention_cleanup` today. Before enabling automated end-of-life cleanup
+for approved and paid payslip PDFs, the finance owner must record a signed
+decision covering:
+
+1. **Statutory retention period:** confirm the required retention window for
+   approved and paid tutor payslip PDFs (e.g. aligning with South African
+   statutory tax/payroll retention requirements and the 7-year financial window
+   applied to `payments` and `tutor_payments`).
+2. **End-of-retention disposition:** decide whether expired approved/paid
+   payslip PDFs in `tutor-payslip-documents` are permanently purged once the
+   statutory period elapses or transferred to a separate finance archive, while
+   preserving any required de-identified payroll ledger entries.
+3. **Storage API purge procedure:** approve the operational procedure for
+   removing expired PDF objects via the Supabase Storage API (manifest
+   generation from retained `invoices` metadata, service-role Storage API
+   removal with fail-closed retry on partial failure, and immutable audit
+   logging — never direct SQL `DELETE FROM storage.objects`).
+
 ## Minimum evidence per request
 
 - requester identity and guardian authority where the learner is a minor;
@@ -98,7 +122,7 @@ remediation branch. Production status is tracked in the remediation tracker.
 | Progress-report records and PDFs, submission staging attempts, notification outbox | Remove subject Storage objects through the Storage API before database erasure. Remove subject records and pending notification payloads. | Exercise partial Storage failures and retry. |
 | Communication preferences and messages | Delete preferences and non-financial messages. Redact financial message snapshots, cancel pending sends, and retain transaction references. Export allowlisted communications fields and delivery events. | Confirm the financial retention basis and provider-side disposition. |
 | Moodle learner links and tokens | Keep each local link until remote suspension is confirmed. Export link metadata without credentials. Delete local links and tokens after suspension. | Verify Moodle plugin and worker compatibility. Decide how Moodle profiles, grades, submissions, logs and non-manual enrolments are retained or erased. |
-| Tutor data, payslips and financial history | The worker erases tutor identity and operational records covered by its manifest. The candidate also removes previously cached draft payslips under the subject's invoice paths and renders new drafts without storing them. Approved and paid PDFs and payroll records stay under the existing financial retention controls. | Finance-owner approval is still required for the retention period and disposition of approved and paid PDFs. |
+| Tutor data, payslips and financial history | The worker erases tutor identity and operational records covered by its manifest. The candidate also removes previously cached draft payslips under the subject's invoice paths and renders new drafts without storing them. Approved and paid PDFs in `tutor-payslip-documents` and payroll records stay under the existing financial retention controls. | Finance-owner approval is still required for `tutor-payslip-documents` approved and paid PDFs: statutory retention period, end-of-retention disposition, and Storage API purge procedure. |
 | Expired private objects in scheduled retention | The draft apply path rejects cleanup while a qualifying Storage object remains. A dry run preserves the object references for Storage API cleanup. | Supply and verify the approved Storage cleanup procedure before enabling scheduled apply. |
 
 Claim-bound worker stage writes prevent an expired worker from advancing a
