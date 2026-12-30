@@ -1,9 +1,10 @@
 const { execFileSync, spawn } = require('node:child_process');
 const path = require('node:path');
 const { chromium } = require('playwright');
+const { localTestPassword } = require('./local-supabase-test-status.cjs');
 
 const supabaseCli = require.resolve('supabase/dist/supabase.js');
-const viteCli = path.join(path.dirname(require.resolve('vite')), 'bin', 'vite.js');
+const viteCli = path.join(path.dirname(require.resolve('vite/package.json')), 'bin', 'vite.js');
 const outputDirectory = path.join(process.cwd(), 'docs', 'pitch', 'screenshots');
 const port = 5180;
 const baseUrl = `http://127.0.0.1:${port}`;
@@ -54,6 +55,7 @@ async function capture(page, filename) {
 }
 
 async function main() {
+  const password = localTestPassword();
   const status = localStatus();
   const server = spawn(process.execPath, [viteCli, '--config', 'vite.app.config.ts', '--host', '127.0.0.1', '--port', String(port)], {
     cwd: process.cwd(),
@@ -84,7 +86,7 @@ async function main() {
 
       await page.goto(`${baseUrl}/dashboard/login`, { waitUntil: 'networkidle' });
       await page.getByLabel('Email').fill('lethabo.mokoena@example.com');
-      await page.getByLabel('Password').fill('ProjectOdysseus!23');
+      await page.getByLabel('Password').fill(password);
       await page.getByRole('button', { name: 'Sign in', exact: true }).click();
       await page.waitForURL(/\/dashboard\/student\/?$/);
       await page.getByText('Lethabo Mokoena', { exact: true }).waitFor();
