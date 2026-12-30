@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { getE2EMockAuthSnapshot, isE2EAuthMockEnabled, signInWithE2EMock, signOutE2EMock } from '../../lib/e2e/mockAuth';
 import { captureAppError } from '../../lib/monitoring/errorReporting';
+import { queryClient } from '../../lib/query/client';
 import { isSupabaseConfigured, requireSupabase, supabase } from '../../lib/supabase/client';
 import type { Profile } from '../../types/lms';
 import { getDashboardPath, normalizeUserRole, type SupportedDashboardRole } from './roles';
@@ -166,7 +167,7 @@ export async function fetchCurrentProfile() {
     },
     status: 'authenticated' as const,
     operationalAccess,
-    mustChangeTemporaryPassword: role === 'student' && session.user.app_metadata?.require_password_change === true,
+    mustChangeTemporaryPassword: session.user.app_metadata?.require_password_change === true,
   };
 }
 
@@ -216,6 +217,7 @@ export async function sendMagicLink(email: string) {
 }
 
 export async function signOut() {
+  await queryClient.cancelQueries(undefined, { silent: true });
   if (isE2EAuthMockEnabled()) {
     await signOutE2EMock();
     return;

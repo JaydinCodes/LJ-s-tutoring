@@ -55,6 +55,14 @@ function journeyResults(report) {
 }
 
 function localStatus() {
+  if (process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return {
+      API_URL: process.env.SUPABASE_URL,
+      DB_URL: process.env.SUPABASE_DB_URL || 'postgresql://postgres:postgres@127.0.0.1:54322/postgres',
+      ANON_KEY: process.env.SUPABASE_ANON_KEY,
+      SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    };
+  }
   const raw = execFileSync(process.execPath, [supabaseCli, 'status', '-o', 'json'], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'inherit'],
@@ -199,6 +207,19 @@ async function removePreviousFixtures(request) {
   // Delete the fixture graph from leaves to owners. Several foreign keys use
   // SET NULL, so deleting a profile first leaves uniquely constrained orphan
   // records (such as guardians) that break a later E2E run.
+  const fixtureSessions = [
+    ...(studentIds.length ? await request(`/rest/v1/sessions?select=id&student_id=in.(${studentIds.join(',')})`) : []),
+    ...(tutorIds.length ? await request(`/rest/v1/sessions?select=id&tutor_id=in.(${tutorIds.join(',')})`) : []),
+  ];
+  const sessionIds = [...new Set(fixtureSessions.map((row) => row.id).filter(Boolean))];
+  if (sessionIds.length) {
+    await Promise.all([
+      deleteByIds(request, 'session_history', 'session_id', sessionIds),
+      deleteByIds(request, 'session_participants', 'session_id', sessionIds),
+    ]);
+    await deleteByIds(request, 'sessions', 'id', sessionIds);
+  }
+  await deleteByIds(request, 'tutoring_session_series', 'tutor_id', tutorIds);
   await Promise.all([
     deleteByIds(request, 'assignment_submissions', 'assignment_id', assignmentIds),
     deleteByIds(request, 'assignment_submissions', 'student_id', studentIds),

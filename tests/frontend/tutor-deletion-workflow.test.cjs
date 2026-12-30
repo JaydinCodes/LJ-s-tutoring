@@ -39,7 +39,7 @@ test('TUT-DEL-01 worker bans, clears storage, erases database data, and deletes 
   assert.match(worker, /claim_tutor_deletion/);
   assert.match(worker, /updateUserById\(authUserId, \{ ban_duration: '876000h' \}\)/);
   assert.match(worker, /get_tutor_deletion_storage_manifest/);
-  assert.match(worker, /storage\.from\('tutor-documents'\)\.remove/);
+  assert.match(worker, /bucket: 'tutor-documents', paths: manifest\.data/);
   assert.match(worker, /erase_tutor_data/);
   assert.match(worker, /auth\.admin\.deleteUser\(authUserId, false\)/);
   assert.match(worker, /finalize_tutor_deletion/);

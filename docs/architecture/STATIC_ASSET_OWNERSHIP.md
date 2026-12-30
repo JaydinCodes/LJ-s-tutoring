@@ -14,7 +14,6 @@ the active `assets/` tree only when it has a named consumer, appears in
 | `assets/analytics-module.js` | Explicitly copied ES-module compatibility wrapper around the telemetry bridge. |
 | `assets/portal-config.js` | Loaded by every React shell and rewritten in `dist/` by `scripts/inject-config.js` with public runtime configuration. |
 | `assets/sw-register.js` | Loaded by public route shells to register and safely update the service worker. |
-| `assets/tailwind-input.css` | Tailwind source entry compiled into the production stylesheet by `npm run build:css`. |
 | `assets/lib/sanitize.js` | Small compatibility sanitizer preserved by the explicit public-asset contract and exercised directly by security tests. |
 
 ## Owner-Excluded Historical File

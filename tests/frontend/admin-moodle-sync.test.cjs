@@ -2,23 +2,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
-const ts = require('typescript');
+const { loadMoodleModule } = require('./load-moodle-module.cjs');
 
 const root = path.resolve(__dirname, '..', '..');
 const read = (...segments) => fs.readFileSync(path.join(root, ...segments), 'utf8');
 
-function loadAdminSyncHandler() {
-  const sourcePath = path.join(root, 'supabase', 'functions', 'admin-moodle-sync', 'handler.ts');
-  const transpiled = ts.transpileModule(fs.readFileSync(sourcePath, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-    fileName: sourcePath,
-  });
-  const mod = { exports: {} };
-  new Function('exports', 'require', 'module', transpiled.outputText)(mod.exports, require, mod);
-  return mod.exports;
-}
-
-const { createAdminMoodleSyncHandler, extractPlainTextFromMoodleHtml } = loadAdminSyncHandler();
+const { createAdminMoodleSyncHandler, extractPlainTextFromMoodleHtml } = loadMoodleModule('admin-moodle-sync/handler.ts');
 
 const SUPABASE = 'https://example.supabase.co';
 const MOODLE = 'https://moodle.projectodysseus.live';
@@ -43,12 +32,12 @@ function makeReq(body, token = 'valid.jwt.token') {
   });
 }
 
-test('extractPlainTextFromMoodleHtml strips HTML tags and control characters safely', () => {
+test('extractPlainTextFromMoodleHtml normalises formatting and rejects scripts', () => {
   assert.equal(
     extractPlainTextFromMoodleHtml('<div class="no-overflow"><p>Check&nbsp;<strong>prime</strong> factors &amp; HCF.</p></div>'),
     'Check prime factors & HCF.',
   );
-  assert.equal(extractPlainTextFromMoodleHtml('<script>alert(1)</script>Safe'), 'alert(1) Safe');
+  assert.equal(extractPlainTextFromMoodleHtml('<script>alert(1)</script>Safe'), '');
 });
 
 test('admin-moodle-sync enforces active admin auth before checking Moodle config and handles overview/sync/discover/publish cleanly', async () => {
@@ -65,9 +54,20 @@ test('admin-moodle-sync enforces active admin auth before checking Moodle config
         return jsonRes({ id: ADMIN_UID });
       }
       if (parsed.pathname === '/rest/v1/profiles') {
+        if (parsed.searchParams.has('email')) {
+          assert.equal(parsed.searchParams.get('email'), 'ilike.thabo@example.test');
+          assert.equal(parsed.searchParams.get('role'), 'in.(admin,tutor)');
+          return jsonRes([]);
+        }
         return jsonRes([{ id: ADMIN_PID, role, account_status: 'active' }]);
       }
+      if (parsed.pathname === '/rest/v1/organization_members') {
+        assert.equal(parsed.searchParams.get('profile_id'), `eq.${ADMIN_PID}`);
+        assert.equal(parsed.searchParams.get('status'), 'eq.active');
+        return jsonRes([{ organization_id: ORG_ID }]);
+      }
       if (parsed.pathname === '/rest/v1/rpc/admin_moodle_get_sync_state') {
+        assert.deepEqual(JSON.parse(options.body), { p_organization_ids: [ORG_ID] });
         return jsonRes({
           classLinks: [{ id: 'cl-1', organizationId: ORG_ID, classId: CLASS_ID, moodleCourseId: 2, status: 'active' }],
           learnerLinks: [],
@@ -163,7 +163,7 @@ test('admin-moodle-sync enforces active admin auth before checking Moodle config
   const syncText = await syncRes.text();
   assert.doesNotMatch(syncText, /SecretToken12345678901234567890/, 'raw learner token must never be returned to browser');
   const syncJson = JSON.parse(syncText);
-  assert.equal(syncJson.syncedCount, 1);
+  assert.equal(syncJson.syncedCount, 1, syncText);
   assert.equal(syncJson.results[0].moodleUserId, 7);
 
   // 5. Discover course content strips HTML cleanly
@@ -188,7 +188,7 @@ test('admin-moodle-sync enforces active admin auth before checking Moodle config
 test('admin-moodle-sync enforces gateway verify_jwt=true and private-schema service_role RPCs', () => {
   const configToml = read('supabase', 'config.toml');
   assert.match(configToml, /\[functions\.admin-moodle-sync\][\s\S]*?verify_jwt\s*=\s*true/);
-  assert.match(read('scripts', 'verify-edge-function-policy.cjs'), /'admin-moodle-sync'/);
+  assert.equal(require('../../scripts/verify-edge-function-policy.cjs').readLocalPolicy().get('admin-moodle-sync'), true);
   assert.match(read('.github', 'workflows', 'deploy-production.yml'), /\badmin-moodle-sync\b/);
 
   const migration = read('supabase', 'migrations', '20261223163000_admin_moodle_sync_rpcs.sql');

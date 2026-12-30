@@ -229,23 +229,32 @@ function CurrentPracticeQuestion({ state, cue, busy, onAnswer, onAdvance, onHint
 function PracticeRunner({ session, lessonReturn }: { session: string; lessonReturn?: string }) {
   const scope = useStudentScope();
   const client = useQueryClient();
+  const pendingAnswer = useRef<{ position: number; version: string; answer: string; seconds: number; requestId: string } | null>(null);
   const key = [...studentLearningQueryKeys.all, scope, 'independent-practice', session];
   const state = useQuery({ queryKey: key, queryFn: () => loadIndependentPractice(session), retry: false, staleTime: 0 });
   const action = useMutation({
     mutationFn: async (request: { action: 'advance' } | { action: 'hint' } | { action: 'answer'; answer: string; seconds: number }) => {
       const current = state.data;
       if (!current?.position) throw new Error('This question is unavailable.');
-      if (request.action === 'advance') return { session: await advanceIndependentPractice(session, current.position) };
+      if (request.action === 'advance') {
+        const next = await advanceIndependentPractice(session, current.position);
+        pendingAnswer.current = null;
+        return { session: next };
+      }
       if (!current.question) throw new Error('This question is unavailable.');
       if (request.action === 'hint') {
         return { session: await openIndependentPracticeHint(session, current.position, current.question.hints.length) };
       }
+      const answer = request.answer.trim();
+      const version = current.question.id;
+      let submission = pendingAnswer.current;
+      if (!submission || submission.position !== current.position || submission.version !== version || submission.answer !== answer) {
+        submission = { position: current.position, version, answer, seconds: request.seconds, requestId: crypto.randomUUID() };
+        pendingAnswer.current = submission;
+      }
       let cue: PracticeFeedbackCue;
       try {
-        cue = await checkIndependentPracticeAnswer({
-          session, position: current.position, version: current.question.id,
-          answer: request.answer, seconds: request.seconds, requestId: crypto.randomUUID(),
-        });
+        cue = await checkIndependentPracticeAnswer({ session, ...submission });
       } catch (error) {
         // The response may have been saved before the evaluator was interrupted.
         const refreshed = await loadIndependentPractice(session);

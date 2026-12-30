@@ -191,9 +191,8 @@ console.log(`[perf-budget] deferred CSS: ${deferredCssRaw}/40000 bytes, ${deferr
 assertSizeIfBuilt('assets/learning-studio/brand-mark.webp', 16_000);
 assertSizeIfBuilt('assets/learning-studio/odie.webp', 16_000);
 assertSizeIfBuilt('images/odysseus-hero-fallback.webp', 150_000);
-assertSizeIfBuilt('images/bg_video-optimized.mp4', 1_000_000);
 assertCombinedSize([
-  'images/jaydin-morrison.webp',
+  'images/jaydin-morrison-20260812.webp',
   'images/nicholas-dreyer.webp',
   'images/liam-newton.webp',
   'images/logan-petrus.webp',

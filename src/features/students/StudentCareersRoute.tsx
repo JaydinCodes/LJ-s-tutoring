@@ -54,24 +54,17 @@ function relevantSubjectEvidence(programmes: CareerProgramme[], subjects: Subjec
   return (matched.length ? matched : subjects).sort((left, right) => Number(right.score ?? -1) - Number(left.score ?? -1));
 }
 
-async function streamCareersAssistant(
-  message: string,
-  history: OdieChatMessage[],
-  profile: StudentCareerProfile,
-  onChunk: (chunk: string) => void,
-  signal: AbortSignal,
-) {
-  return streamSupabaseFunctionText('odie-careers-chat-stream', {
-    message: [
-      'The learner is using the Project Odysseus Careers Pathway Builder.',
-      `Saved interests: ${profile.interests.join(', ') || 'none yet'}.`,
-      `Preferred subjects: ${profile.preferredSubjects.join(', ') || 'none yet'}.`,
-      `Saved careers: ${profile.savedCareers.join(', ') || 'none yet'}.`,
-      profile.apsTarget != null ? `APS target: ${profile.apsTarget}.` : 'APS target: not set.',
-      `Learner question: ${message}`,
-    ].join('\n'),
-    history: history.filter((item) => item.text.trim()).slice(-8).map((item) => ({ role: item.role, content: item.text })),
-  }, onChunk, signal);
+const ODIE_REQUEST_LIMIT = 1200;
+
+function odieQuestionPrefix(profile: StudentCareerProfile) {
+  const context = [
+    'The learner is using the Project Odysseus Careers Pathway Builder.',
+    `Saved interests: ${profile.interests.join(', ') || 'none yet'}.`,
+    `Preferred subjects: ${profile.preferredSubjects.join(', ') || 'none yet'}.`,
+    `Saved careers: ${profile.savedCareers.join(', ') || 'none yet'}.`,
+    profile.apsTarget != null ? `APS target: ${profile.apsTarget}.` : 'APS target: not set.',
+  ].join('\n');
+  return `${context.slice(0, 700)}\nLearner question: `;
 }
 
 function useOnlineStatus() {
@@ -228,20 +221,27 @@ export function StudentCareersRoute() {
     setOdieOpen(true);
   }
 
+  const questionPrefix = odieQuestionPrefix(profile);
+  const odieMessageLimit = ODIE_REQUEST_LIMIT - questionPrefix.length;
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const prompt = message.trim();
-    if (!prompt || !online) return;
+    if (abortRef.current || !prompt || !online || prompt.length > odieMessageLimit) return;
     const controller = new AbortController();
     abortRef.current = controller;
     setBusy(true);
     setMessage('');
     setChat([...chat, { role: 'user' as const, text: prompt }, { role: 'assistant' as const, text: '' }].slice(-MAX_CHAT_MESSAGES));
     try {
-      await streamCareersAssistant(prompt, chat, profile, (chunk) => {
+      await streamSupabaseFunctionText('odie-careers-chat-stream', {
+        message: questionPrefix + prompt,
+        history: chat.filter((item) => item.text.trim()).slice(-8).map((item) => ({ role: item.role, content: item.text.slice(0, 4000) })),
+      }, (chunk) => {
         setChat((current) => current.map((item, index) => index === current.length - 1 ? { ...item, text: `${item.text}${chunk}` } : item).slice(-MAX_CHAT_MESSAGES));
       }, controller.signal);
     } catch (error) {
+      setMessage((current) => current || prompt);
       if (controller.signal.aborted) {
         setChat((current) => current.map((item, index) => index === current.length - 1 ? { ...item, text: item.text || 'Stopped. Your draft stays here until you decide what to ask next.' } : item));
       } else {
@@ -251,7 +251,10 @@ export function StudentCareersRoute() {
           : details.includes('assistant_provider_timeout') || details.includes('request_failed:504')
             ? 'Odie took too long to answer. Please try again in a moment.'
             : 'Please check your connection and try again.';
-        setChat((current) => current.map((item, index) => index === current.length - 1 ? { ...item, text: `I cannot connect to Odie right now. ${recoveryMessage}` } : item));
+        const feedback = details.includes('request_failed:429') || details.includes('rate_limited')
+          ? 'You’ve sent several questions recently. Wait a moment and try again.'
+          : `I cannot connect to Odie right now. ${recoveryMessage}`;
+        setChat((current) => current.map((item, index) => index === current.length - 1 ? { ...item, text: feedback } : item));
       }
     } finally {
       setBusy(false);
@@ -326,6 +329,7 @@ export function StudentCareersRoute() {
           open={odieOpen}
           chat={chat}
           message={message}
+          messageLimit={odieMessageLimit}
           busy={busy}
           online={online}
           onClose={() => { abortRef.current?.abort(); setOdieOpen(false); }}

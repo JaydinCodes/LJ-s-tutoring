@@ -177,6 +177,14 @@ The ordered, immutable migrations below are the canonical database and RLS polic
 | `20261228130000_grade9_spaced_revision_content.sql` | `f372cce715716642acda2d9632728a1f4599b8cda60a734925947f6a7bc06980` |
 | `20261228131000_spaced_revision_delivery.sql` | `ed2e6b6dac3615090e8dcac88d61bf20bc17e45a59ed613c2de642cac082f60a` |
 | `20261228140000_grade9_educational_quality.sql` | `744ba304c7cc757110d7f16bb74c258f08c30e30b2a937cfc2caab2b2f426c91` |
+| `20261229095000_packet11a_curriculum_table_rls.sql` | `f2279223fc066f29a07fd9e0b22e38b744fd4b07026743cf24c07c50ec75eed9` |
+| `20261229100000_packet11a_rls_and_active_principal_hardening.sql` | `8494a1977246fa58eb015c71f281e814703f7f9f105ffca68d91d4d263c6eb29` |
+| `20261229100500_require_active_learning_question_viewers.sql` | `c022c1c93421f147943e31da9b721b6359be586e1c2d0bb829d20d838929512b` |
+| `20261229101000_packet11a_popia_erasure_export_retention_hardening.sql` | `2254da16e5af86b5d42647f1770454d4123fc0fb9964c1ed94e3c9c47058d8ad` |
+| `20261229110000_packet12_moodle_sync_hardening.sql` | `4ed061ce1744c6b49b8a8524097b2e1f15512c2248c876fd2ff7b0bfc9454272` |
+| `20261229120000_require_active_ngo_report_membership.sql` | `d1949886ae170cebc77e2a2bed6a61ffba7bdd21ce1c08c5bef83e404331b3cc` |
+| `20261229130000_academic_question_bank_review.sql` | `ceccebbd7eb4ac1b17ac3fad26b7d64eed47434013c7d7d2416d9c3b65d4edf2` |
+| `20261229140000_tutor_draft_payslip_erasure.sql` | `bf9d8f909c237bf66c5901834cc7b8b783a47fa73cde44f9192de363df310897` |
 
 ## Regeneration
 

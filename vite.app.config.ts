@@ -43,20 +43,34 @@ const minifyDeferredLibraries: Plugin = {
   },
 };
 
-const localSupabaseCsp = {
-  name: 'project-odysseus-local-supabase-csp',
-  transformIndexHtml(html: string) {
-    const signedSubmissionPath = '/storage/v1/object/sign/assignment-submissions/';
-    const localPreviews = `http://127.0.0.1:54321${signedSubmissionPath} http://localhost:54321${signedSubmissionPath}`;
-    return html
-      .replace("img-src 'self'", `img-src 'self' ${localPreviews}`)
-      .replace("frame-src 'self'", `frame-src 'self' ${localPreviews}`)
-      .replace(
-        "connect-src 'self'",
-        "connect-src 'self' http://127.0.0.1:54321 http://localhost:54321 ws://127.0.0.1:54321 ws://localhost:54321",
-      );
-  },
-};
+function localSupabaseCsp(supabaseUrl: string) {
+  const ports = new Set(['54321']);
+  try {
+    const parsed = new URL(supabaseUrl);
+    if (parsed.protocol === 'http:' && (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost') && /^\d+$/.test(parsed.port)) {
+      ports.add(parsed.port);
+    }
+  } catch {
+    // Keep the default local Supabase port only.
+  }
+  const signedSubmissionPath = '/storage/v1/object/sign/assignment-submissions/';
+  const localPreviews = [...ports]
+    .flatMap((port) => [`http://127.0.0.1:${port}${signedSubmissionPath}`, `http://localhost:${port}${signedSubmissionPath}`])
+    .join(' ');
+  const localConnect = [...ports]
+    .flatMap((port) => [`http://127.0.0.1:${port}`, `http://localhost:${port}`, `ws://127.0.0.1:${port}`, `ws://localhost:${port}`])
+    .join(' ');
+
+  return {
+    name: 'project-odysseus-local-supabase-csp',
+    transformIndexHtml(html: string) {
+      return html
+        .replace("img-src 'self'", `img-src 'self' ${localPreviews}`)
+        .replace("frame-src 'self'", `frame-src 'self' ${localPreviews}`)
+        .replace("connect-src 'self'", `connect-src 'self' ${localConnect}`);
+    },
+  };
+}
 
 function localRuntimeConfig(formspreeEndpoint: string) {
   return {
@@ -83,7 +97,7 @@ export default defineConfig(({ command, mode }) => {
     plugins: [
       react(),
       minifyDeferredLibraries,
-      ...(command === 'serve' ? [localSupabaseCsp, localRuntimeConfig(env.FORMSPREE_ENDPOINT || '')] : []),
+      ...(command === 'serve' ? [localSupabaseCsp(process.env.VITE_SUPABASE_URL || env.VITE_SUPABASE_URL || ''), localRuntimeConfig(env.FORMSPREE_ENDPOINT || '')] : []),
     ],
   define: {
     'process.env.NODE_ENV': JSON.stringify('production'),

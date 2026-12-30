@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase/client';
 import { isE2EAuthMockEnabled } from '../../lib/e2e/mockAuth';
+import { queryClient } from '../../lib/query/client';
 import {
   captureAppError,
   captureAppMessage,
@@ -22,6 +23,11 @@ interface AuthContextValue extends AuthState {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+function clearAuthCaches() {
+  void queryClient.cancelQueries(undefined, { silent: true });
+  queryClient.clear();
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const authConfigured = isSupabaseConfigured || isE2EAuthMockEnabled();
@@ -97,7 +103,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             : null;
 
       hasResolvedInitialAuth.current = true;
-      activeAuthUserId.current = session?.user.id ?? null;
+      const authUserId = session?.user.id ?? null;
+      if (activeAuthUserId.current !== authUserId) clearAuthCaches();
+      activeAuthUserId.current = authUserId;
       setState({
         configured,
         loading: false,
@@ -164,6 +172,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void refresh();
+    return () => {
+      latestRefreshId.current += 1;
+      clearAuthCaches();
+    };
   }, [refresh]);
 
   useEffect(() => {
@@ -230,6 +242,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         latestRefreshId.current += 1;
         hasResolvedInitialAuth.current = true;
         activeAuthUserId.current = null;
+        clearAuthCaches();
         setState({
           configured: true,
           loading: false,
@@ -261,6 +274,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // identity is being resolved. A genuine account switch is the one
           // auth transition that intentionally returns to the blocking gate.
           hasResolvedInitialAuth.current = false;
+          clearAuthCaches();
           setState({
             configured: true,
             loading: true,
@@ -277,9 +291,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setState((current) => ({
             ...current,
             session,
-            mustChangeTemporaryPassword:
-              current.profile?.role === 'student' &&
-              session.user.app_metadata?.require_password_change === true,
+            mustChangeTemporaryPassword: session.user.app_metadata?.require_password_change === true,
           }));
         }
       }

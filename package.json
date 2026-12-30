@@ -8,7 +8,6 @@
   },
   "dependencies": {
     "@emotion/is-prop-valid": "1.4.0",
-    "@gsap/react": "^2.1.2",
     "@sentry/react": "^10.56.0",
     "@supabase/supabase-js": "^2.106.2",
     "@tanstack/react-query": "^5.100.14",
@@ -24,7 +23,6 @@
     "react-markdown": "10.1.0",
     "react-router-dom": "7.18.8",
     "remark-gfm": "4.0.1",
-    "sonner": "^2.0.7",
     "temml": "0.14.1"
   },
   "devDependencies": {
@@ -57,23 +55,19 @@
     "vite": "^5.4.10",
     "wait-on": "8.0.5"
   },
-  "overrides": {
-    "vitest": "3.2.6"
-  },
   "scripts": {
     "clean": "rimraf dist",
     "dev:react": "vite --config vite.app.config.ts --host 0.0.0.0 --port 5173",
     "build:react": "vite build --config vite.app.config.ts",
     "build:static": "node scripts/build-static.js",
-    "build:css": "tailwindcss -c tailwind.config.js -i ./assets/tailwind-input.css -o ./dist/assets/tailwind-input.css --minify",
     "inject:config": "node scripts/inject-config.js",
     "verify:static-assets": "node scripts/verify-static-assets.js && node scripts/validate-route-manifest.cjs",
-    "build:assemble": "npm run build:static && npm run build:css && npm run inject:config && npm run verify:static-assets",
+    "build:assemble": "npm run build:static && npm run inject:config && npm run verify:static-assets",
     "build": "npm run build:react && npm run build:assemble",
     "serve": "node scripts/serve-static.js",
     "start:static": "npm run serve",
     "start": "npm run start:static",
-    "dev:static": "npm run build:static && npm run build:css && npm run inject:config && npm run serve",
+    "dev:static": "npm run build:static && npm run inject:config && npm run serve",
     "dev": "npm run dev:react",
     "supabase:start": "node scripts/start-local-supabase.cjs",
     "supabase:seed:auth": "node scripts/seed-local-auth.cjs",
@@ -95,7 +89,7 @@
     "test:rls": "node --test tests/frontend/supabase-schema-policy.test.cjs tests/frontend/assignment-versioning-locking.test.cjs tests/frontend/multi-org-rls-isolation.test.cjs tests/frontend/allocation-contract-fields.test.cjs tests/frontend/sessions-migration.test.cjs tests/frontend/finance-payroll-migration.test.cjs tests/frontend/weekly-reports-notifications-migration.test.cjs tests/frontend/tutor-onboarding-migration.test.cjs tests/frontend/growth-risk-monitoring-migration.test.cjs tests/frontend/academic-extras-volunteering-migration.test.cjs tests/frontend/rls-recursion-safety.test.cjs tests/frontend/permission-gate-null-safety.test.cjs tests/frontend/transactional-onboarding-rate-limit.test.cjs",
     "test:rls:runtime": "npx supabase test db",
     "verify:supabase:roles": "node scripts/verify-supabase-dashboard-access.cjs",
-    "test:release:evidence": "node --test tests/release-evidence.test.cjs",
+    "test:release:evidence": "node --test tests/release-evidence.test.cjs tests/release-evidence-negative.test.cjs",
     "test:e2e": "playwright test --config playwright.react.config.ts",
     "test:e2e:supabase": "node scripts/run-local-supabase-e2e.cjs",
     "test:e2e:install": "playwright install --with-deps chromium",

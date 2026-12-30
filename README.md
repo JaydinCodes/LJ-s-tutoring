@@ -201,7 +201,6 @@ dist/
       sanitize.js
     portal-config.js
     sw-register.js
-    tailwind-input.css
   dashboard/
     student/
     admin/

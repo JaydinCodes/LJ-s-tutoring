@@ -8,6 +8,7 @@ import { FormField, TextArea, TextInput } from '../../components/ui/FormField';
 import { ErrorState, InlineFeedback, LoadingState } from '../../components/ui/State';
 import { formatDate } from '../../lib/utils/format';
 import { useAuth } from '../auth/AuthProvider';
+import { MathText } from '../learning/LearnerMath';
 import { loadMarkingQueue, loadMarkingReview, saveMarkingReview, type MarkingScope, type ReviewAction } from './assignmentMarkingReview';
 import { calculateReviewScores } from './assignmentReviewScores';
 
@@ -168,20 +169,20 @@ function MarkingEditor({ detail, role, onSaved }: { detail: Detail; role: 'admin
               </label>
             </div>
             {question.flags.length ? <p className="flex items-start gap-1.5 text-xs font-semibold text-amber-800 dark:text-amber-200"><TriangleAlert size={14} className="shrink-0" />{question.flags.map((flag) => flagLabels[flag]).join(', ')}</p> : null}
-            {question.reasoningIssue ? <p className="text-sm">{question.reasoningIssue}</p> : null}
-            {question.feedback ? <p className="text-sm text-slate-700 dark:text-slate-200">{question.feedback}</p> : null}
+            {question.reasoningIssue ? <p className="text-sm"><MathText value={question.reasoningIssue} /></p> : null}
+            {question.feedback ? <p className="text-sm text-slate-700 dark:text-slate-200"><MathText value={question.feedback} /></p> : null}
             {question.awards.length ? <details className="text-xs"><summary className="cursor-pointer font-semibold">AI reasoning and evidence</summary>
               <ul className="mt-1 space-y-1">{question.awards.map((award, index) => <li key={`${question.id}-${index}`}>
                 <button type="button" className="font-semibold text-brand-aegean underline dark:text-brand-gold" onClick={() => setTarget({ index: award.source === 'student_text' ? -1 : Number(award.source.replace('student_file_', '')) - 1, page: award.page })}>
                   {award.source === 'student_text' ? 'Typed work' : `File ${award.source.replace('student_file_', '')}, page ${award.page}`}
-                </button> · {award.marks} {award.kind}: <q>{award.working}</q>. {award.reason}
+                </button> · {award.marks} {award.kind}: <q><MathText value={award.working} /></q>. <MathText value={award.reason} />
               </li>)}</ul>
             </details> : null}
           </li>)}
         </ol>
         {calculated.invalid ? <InlineFeedback>Enter a mark within each question’s maximum, using up to two decimal places.</InlineFeedback> : null}
         <FormField label="Learner feedback"><TextArea value={feedback} maxLength={5000} readOnly={!editable || busy} onChange={(event) => { setDirty(true); setFeedback(event.target.value); }} /></FormField>
-        {row.ai_feedback && feedback !== row.ai_feedback ? <details className="text-sm"><summary className="cursor-pointer font-semibold">Original AI feedback</summary><p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{row.ai_feedback}</p></details> : null}
+        {row.ai_feedback && feedback !== row.ai_feedback ? <details className="text-sm"><summary className="cursor-pointer font-semibold">Original AI feedback</summary><p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]"><MathText value={row.ai_feedback} /></p></details> : null}
         {reasonAction ? <div className="space-y-2 border-b border-slate-200 pb-3 dark:border-slate-700">
           <FormField label={reasonAction === 'reopen' ? 'Reason for re-marking' : 'Reason for rejection'}><TextArea value={reason} maxLength={1000} onChange={(event) => setReason(event.target.value)} /></FormField>
           <div className="flex flex-wrap gap-2"><button className="academy-btn academy-btn-primary" type="button" disabled={busy || !reason.trim()} onClick={() => apply(reasonAction)}>{reasonAction === 'reopen' ? 'Confirm re-marking' : 'Confirm rejection'}</button>
@@ -232,7 +233,7 @@ function DocumentPane({ detail, target, onTarget }: { detail: Detail; target: Ev
     <div className="max-h-[75vh] overflow-auto rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900">
       {file?.url && image ? <img src={file.url} alt={file.name} className="mx-auto block max-w-none" style={{ width: `${zoom}%` }} />
         : file?.url && file.mime === 'application/pdf' ? <iframe key={`${target.index}:${target.page}`} className="block h-[65vh] w-full" src={`${file.url}#page=${target.page}`} title={file.name} referrerPolicy="no-referrer" />
-        : target.index === -1 && detail.row.text_answer ? <p className="min-h-36 whitespace-pre-wrap p-4 text-base leading-relaxed [overflow-wrap:anywhere]">{detail.row.text_answer}</p>
+        : target.index === -1 && detail.row.text_answer ? <p className="min-h-36 whitespace-pre-wrap p-4 text-base leading-relaxed [overflow-wrap:anywhere]"><MathText value={detail.row.text_answer} /></p>
         : <p className="p-4 text-sm">{file?.url ? 'Open the file in a new tab to view it.' : 'No preview available.'}</p>}
     </div>
   </section>;

@@ -8,6 +8,7 @@ import { FormField, TextInput, inputClassName } from '../../components/ui/FormFi
 import { ErrorState, InlineFeedback, LoadingState } from '../../components/ui/State';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useAsyncResource } from '../../hooks/useAsyncResource';
+import { startOfCalendarWeek } from '../../lib/utils/format';
 import { financeDate, financeToday, formatZar, loadFinanceEntries } from './adminFinanceRepository';
 import { FinanceActionDialog, financePrimary, financeSecondary, type FinanceDialogTarget } from './FinanceActionDialog';
 import { financePanel } from './FinanceOverview';
@@ -28,7 +29,7 @@ import {
 import { PayrollStatementDialog } from './PayrollStatementDialog';
 
 export function AdminPayrollRoute() {
-  const [weekStart, setWeekStart] = useState(currentWeekStart());
+  const [weekStart, setWeekStart] = useState(() => startOfCalendarWeek(financeToday()));
   const [revision, setRevision] = useState(0);
   const [target, setTarget] = useState<FinanceDialogTarget>();
   const [detailInvoiceId, setDetailInvoiceId] = useState<string | null>(null);
@@ -142,7 +143,9 @@ export function AdminPayrollRoute() {
               max="9999-12-31"
               required
               value={weekStart}
-              onChange={(event) => { if (event.target.validity.valid) setWeekStart(normalizeWeekStart(event.target.value)); }}
+              onChange={(event) => {
+                if (event.target.value && event.target.validity.valid) setWeekStart(startOfCalendarWeek(event.target.value));
+              }}
             />
           </FormField>
           <div className="flex flex-wrap gap-2">
@@ -186,7 +189,7 @@ export function AdminPayrollRoute() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="font-display text-xl font-semibold text-academy-navy dark:text-white">Weekly payroll statements</h2>
-                  <p className="mt-0.5 text-sm text-academy-muted">Lock the week to approve statements, then queue and settle payouts directly into Packet 01 Finance.</p>
+                  <p className="mt-0.5 text-sm text-academy-muted">Lock the week to approve statements, then queue and settle payouts in Finance.</p>
                 </div>
                 <StatusBadge value={data.integrity.payPeriod?.status || 'open'} />
               </div>
@@ -326,7 +329,7 @@ export function AdminPayrollRoute() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="font-display text-xl font-semibold text-academy-navy dark:text-white">Payroll payment history</h2>
-                  <p className="mt-0.5 text-sm text-academy-muted">Synchronized with Packet 01 Finance expenses. Settled payouts immediately enter cash profit reports.</p>
+                  <p className="mt-0.5 text-sm text-academy-muted">Settled payouts appear in Finance and in cash profit reports.</p>
                 </div>
                 <Link className={financeSecondary} to="/dashboard/admin/payments?view=payouts">All payouts</Link>
               </div>
@@ -551,15 +554,4 @@ function IntegrityTile({ label, value, alert = false }: { label: string; value: 
       <p className={`mt-1 text-xl font-semibold tabular-nums ${alert ? 'text-red-700 dark:text-red-300' : 'text-academy-navy dark:text-white'}`}>{value}</p>
     </div>
   );
-}
-
-function currentWeekStart() {
-  return normalizeWeekStart(financeToday());
-}
-
-function normalizeWeekStart(value: string) {
-  const [year, month, day] = value.split('-').map(Number);
-  const date = new Date(year, month - 1, day);
-  date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
-  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 }

@@ -144,6 +144,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  if (/\.(?:json|xml|txt)$/i.test(url.pathname) || url.pathname === "/sw.js") {
+    return;
+  }
+
   if (isHTMLRequest(req)) {
     event.respondWith(networkFirst(req));
     return;
@@ -156,10 +160,7 @@ self.addEventListener("fetch", (event) => {
 
   if (isMediaRequest(url)) {
     event.respondWith(staleWhileRevalidate(req, CACHE_MEDIA));
-    return;
   }
-
-  event.respondWith(cacheFirst(req, CACHE_APP));
 });
 
 async function networkFirst(req) {

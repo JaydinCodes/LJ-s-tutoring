@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
-# Idempotent runtime entrypoint for Moodle 5.3.2 LTS on Azure App Service for Containers.
-# Starts Apache immediately so Azure's port-80 startup probe passes within seconds while
-# first-time database schema installation finishes safely in the background.
+# Idempotent, hardened runtime entrypoint for Moodle 5.3.2 LTS on Azure App Service for Containers.
+#
+# Security hardening (Packet 12 / H-04):
+# - Sets mode 0750 (never 0777) on local cache and temp directories owned by www-data.
+# - Passes install credentials via positional arguments to `su` (zero double-quoted shell interpolation).
+# - Removes `--allow-unstable` from `upgrade.php` and runs `upgrade.php --non-interactive` ONLY
+#   when explicitly enabled via `MOODLE_RUN_UPGRADE=true` or when `local_odysseus_sync` version advances.
 
 set -euo pipefail
 
@@ -15,17 +19,20 @@ MOODLE_DB_PASS="${MOODLE_DB_PASS:?Set MOODLE_DB_PASS in Azure App Service settin
 MOODLE_ADMIN_USER="${MOODLE_ADMIN_USER:-odysseusadmin}"
 MOODLE_ADMIN_PASS="${MOODLE_ADMIN_PASS:?Set MOODLE_ADMIN_PASS in Azure App Service settings}"
 MOODLE_ADMIN_EMAIL="${MOODLE_ADMIN_EMAIL:-ops@projectodysseus.live}"
+MOODLE_RUN_UPGRADE="${MOODLE_RUN_UPGRADE:-false}"
 
 PERSIST_ROOT="/home/odysseus-moodle"
 DATAROOT="${PERSIST_ROOT}/moodledata"
 CONFIG_FILE="${PERSIST_ROOT}/config.php"
 DONE_MARKER="${PERSIST_ROOT}/.install_v532_done"
+PLUGIN_VERSION_FILE="/var/www/html/public/local/odysseus_sync/version.php"
+UPGRADE_MARKER="${PERSIST_ROOT}/.odysseus_sync_version"
 
 mkdir -p "${DATAROOT}" /tmp/moodle-localcache /tmp/moodle-temp
 rm -rf /tmp/moodle-localcache/* /tmp/moodle-temp/*
 chown -R www-data:www-data "${PERSIST_ROOT}" /tmp/moodle-localcache /tmp/moodle-temp 2>/dev/null || true
 chmod 770 "${DATAROOT}" 2>/dev/null || true
-chmod 777 /tmp/moodle-localcache /tmp/moodle-temp 2>/dev/null || true
+chmod 750 /tmp/moodle-localcache /tmp/moodle-temp 2>/dev/null || true
 
 # Write config.php reading credentials from environment variables (never hardcoded on disk).
 cat > "${CONFIG_FILE}" <<'PHP'
@@ -69,34 +76,44 @@ chmod 640 /var/www/html/config.php 2>/dev/null || true
 # Run first-time database installation + restricted REST setup in the background
 # so Apache binds port 80 immediately and Azure never aborts startup mid-install.
 (
-  set +e
+  set -euo pipefail
   if [[ ! -f "${DONE_MARKER}" ]]; then
     echo "==> Background: installing Moodle 5.3.2 database schema against ${MOODLE_DB_HOST}..."
-    su -s /bin/bash www-data -c "PGSSLMODE=require php /var/www/html/admin/cli/install_database.php \
-      --agree-license \
-      --lang=en \
-      --fullname=\"Project Odysseus Learning Studio\" \
-      --shortname=\"Odysseus\" \
-      --adminuser=\"${MOODLE_ADMIN_USER}\" \
-      --adminpass=\"${MOODLE_ADMIN_PASS}\" \
-      --adminemail=\"${MOODLE_ADMIN_EMAIL}\""
-    INSTALL_EXIT=$?
-    echo "==> Background: install_database.php exited with code ${INSTALL_EXIT}"
-    if [[ "${INSTALL_EXIT}" -eq 0 ]]; then
-      touch "${DONE_MARKER}"
-    fi
+    su -s /bin/bash www-data -c '
+      PGSSLMODE=require exec php /var/www/html/admin/cli/install_database.php \
+        --agree-license \
+        --lang=en \
+        --fullname="Project Odysseus Learning Studio" \
+        --shortname="Odysseus" \
+        --adminuser="$1" \
+        --adminpass="$2" \
+        --adminemail="$3"
+    ' -- _ "${MOODLE_ADMIN_USER}" "${MOODLE_ADMIN_PASS}" "${MOODLE_ADMIN_EMAIL}"
+    touch "${DONE_MARKER}"
+    echo "==> Background: install_database.php completed."
   fi
 
-  echo "==> Background: running idempotent plugin upgrade (local_odysseus_sync)..."
-  su -s /bin/bash www-data -c "PGSSLMODE=require php /var/www/html/admin/cli/upgrade.php --non-interactive --allow-unstable" || true
+  CURRENT_PLUGIN_VER="$(grep -Eo '[0-9]{10}' "${PLUGIN_VERSION_FILE}" | head -n 1 || true)"
+  APPLIED_PLUGIN_VER="$(cat "${UPGRADE_MARKER}" 2>/dev/null || true)"
+  if [[ "${MOODLE_RUN_UPGRADE}" == "true" || ( -n "${CURRENT_PLUGIN_VER}" && "${CURRENT_PLUGIN_VER}" != "${APPLIED_PLUGIN_VER}" ) ]]; then
+    echo "==> Background: running gated plugin upgrade (local_odysseus_sync ${CURRENT_PLUGIN_VER:-manual})..."
+    su -s /bin/bash www-data -c 'PGSSLMODE=require exec php /var/www/html/admin/cli/upgrade.php --non-interactive'
+    if [[ -n "${CURRENT_PLUGIN_VER}" ]]; then
+      printf '%s\n' "${CURRENT_PLUGIN_VER}" > "${UPGRADE_MARKER}"
+      chown www-data:www-data "${UPGRADE_MARKER}" 2>/dev/null || true
+      chmod 640 "${UPGRADE_MARKER}" 2>/dev/null || true
+    fi
+  else
+    echo "==> Background: skipping upgrade.php (plugin version ${CURRENT_PLUGIN_VER:-unknown} already applied; set MOODLE_RUN_UPGRADE=true to force)."
+  fi
 
   echo "==> Background: configuring Odysseus restricted read-only & admin sync services..."
-  su -s /bin/bash www-data -c "PGSSLMODE=require php /opt/odysseus/provision-service.php setup"
-  su -s /bin/bash www-data -c "PGSSLMODE=require php /opt/odysseus/provision-service.php setup-admin-sync"
+  su -s /bin/bash www-data -c 'PGSSLMODE=require exec php /opt/odysseus/provision-service.php setup'
+  su -s /bin/bash www-data -c 'PGSSLMODE=require exec php /opt/odysseus/provision-service.php setup-admin-sync'
 
   echo "==> Background: starting Moodle cron loop"
   while true; do
-    su -s /bin/bash www-data -c "PGSSLMODE=require php /var/www/html/admin/cli/cron.php" >/dev/null 2>&1 || true
+    su -s /bin/bash www-data -c 'PGSSLMODE=require exec php /var/www/html/admin/cli/cron.php' >/dev/null 2>&1 || true
     sleep 60
   done
 ) &

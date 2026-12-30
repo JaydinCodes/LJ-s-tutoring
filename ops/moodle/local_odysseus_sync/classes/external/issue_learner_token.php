@@ -16,6 +16,33 @@ use moodle_exception;
 use webservice;
 
 class issue_learner_token extends external_api {
+    private const PRIVILEGED_ROLE_SHORTNAMES = [
+        'manager',
+        'coursecreator',
+        'editingteacher',
+        'teacher',
+    ];
+
+    public static function is_privileged_user(int $userid, context_system $context): bool {
+        global $DB;
+
+        if ($userid <= 0 || isguestuser($userid) || is_siteadmin($userid)) {
+            return true;
+        }
+        if (has_capability('moodle/site:config', $context, $userid)) {
+            return true;
+        }
+
+        [$insql, $inparams] = $DB->get_in_or_equal(self::PRIVILEGED_ROLE_SHORTNAMES, SQL_PARAMS_NAMED, 'privrole');
+        $params = array_merge(['userid' => $userid], $inparams);
+        $sql = "SELECT 1
+                  FROM {role_assignments} ra
+                  JOIN {role} r ON r.id = ra.roleid
+                 WHERE ra.userid = :userid
+                   AND r.shortname {$insql}";
+        return $DB->record_exists_sql($sql, $params);
+    }
+
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters([
             'userid' => new external_value(PARAM_INT, 'Positive Moodle user ID'),
@@ -43,6 +70,12 @@ class issue_learner_token extends external_api {
         $service = $DB->get_record('external_services', ['shortname' => 'odysseus_live_readonly', 'enabled' => 1], '*', MUST_EXIST);
         $roleid = $DB->get_field('role', 'id', ['shortname' => 'odysseusrest'], MUST_EXIST);
         $user = $DB->get_record('user', ['id' => $uid, 'deleted' => 0, 'suspended' => 0], '*', MUST_EXIST);
+
+        // Protect Moodle administrators, managers, course creators, and teachers from
+        // receiving the system-level `odysseusrest` CAP_PROHIBIT learner role.
+        if (self::is_privileged_user((int)$user->id, $context)) {
+            throw new moodle_exception('cannotassignprivilegeduser', 'local_odysseus_sync');
+        }
 
         set_role_contextlevels($roleid, [CONTEXT_SYSTEM]);
         role_assign($roleid, $user->id, $context->id);

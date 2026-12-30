@@ -299,8 +299,8 @@ export function StudentLearningTopicRoute() {
   const topicQuery = useGrade9LearningTopic(topicCode);
   const mapQuery = useGrade9Term1TopicLearningMap(topicCode);
   const videosQuery = useApprovedLearningVideos();
-  const moodleGuides = useGrade9MoodleLevelGuides();
   const [thinkingGuideOpen, setThinkingGuideOpen] = useState(false);
+  const moodleGuides = useGrade9MoodleLevelGuides(thinkingGuideOpen);
   const topicTerm = mapQuery.data?.term ?? topicQuery.data?.term ?? (isGrade9Term1TopicCode(topicCode) ? 1 : term4TopicCodes.has(topicCode) ? 4 : term3TopicCodes.has(topicCode) ? 3 : 2);
   const journeyQuery = useGrade9Term1LearningJourney(topicTerm);
   const setContext = useSetGrade9Term1LearningContextMutation();
@@ -311,6 +311,8 @@ export function StudentLearningTopicRoute() {
     : location.hash === `#skill-${encodeURIComponent(skill.skillCode)}`);
   const rawStep = searchParams.get('step');
   const sectionId = searchParams.get('section');
+  const discovery = searchParams.get('discovery');
+  const showReviewedLesson = searchParams.get('legacy') === '1' && !discovery;
   const step = rawStep === 'example' ? 'example' : 'concept';
   const exampleParam = searchParams.get('example');
   const lessonReady = topicQuery.isSuccess && mapQuery.isSuccess && journeyQuery.isSuccess;
@@ -319,7 +321,7 @@ export function StudentLearningTopicRoute() {
     if (!lessonReady) return;
     window.scrollTo(0, 0);
     if (lesson?.skillCode) lessonHeading.current?.focus({ preventScroll: true });
-  }, [topicCode, lesson?.skillCode, rawStep, sectionId, exampleParam, lessonReady]);
+  }, [topicCode, lesson?.skillCode, rawStep, sectionId, exampleParam, showReviewedLesson, lessonReady]);
 
   const subtitle = `Grade 9 Mathematics · Term ${topicTerm}`;
   const learningHomeRoute = topicTerm > 1 ? `/dashboard/student/learning?term=${topicTerm}` : '/dashboard/student/learning';
@@ -386,13 +388,13 @@ export function StudentLearningTopicRoute() {
     const availableIndex = availableLessons.findIndex((skill) => skill.skillCode === lesson.skillCode);
     const previousLesson = availableIndex > 0 ? availableLessons[availableIndex - 1] : null;
     const nextLesson = availableIndex >= 0 ? availableLessons[availableIndex + 1] : null;
-    const presentation = lessonPresentation(lesson.skillCode);
+    const presentation = showReviewedLesson ? null : lessonPresentation(lesson.skillCode);
     const exampleCount = presentation?.examples?.length ?? 0;
     const requestedExample = Number(exampleParam);
     const activeExampleIndex = Number.isInteger(requestedExample) && requestedExample >= 0 && requestedExample < exampleCount ? requestedExample : 0;
     const lessonParams = new URLSearchParams({ lesson: lesson.skillCode });
     if (lessonGroup) lessonParams.set('subtopic', lessonGroup.title);
-    if ((pathwayEnabled || integersPathwayEnabled || exponentsPathwayEnabled || patternsPathwayEnabled || Boolean(term2Pathway)) && (searchParams.get('legacy') === '1' || searchParams.has('discovery'))) lessonParams.set('legacy', '1');
+    if (showReviewedLesson || (discovery && (pathwayEnabled || integersPathwayEnabled || exponentsPathwayEnabled || patternsPathwayEnabled || term2Pathway))) lessonParams.set('legacy', '1');
     const retentionCheck = searchParams.get('retentionCheck');
     if (retentionCheck) lessonParams.set('retentionCheck', retentionCheck);
     const practiceQuestion = searchParams.get('question');
@@ -404,8 +406,7 @@ export function StudentLearningTopicRoute() {
     if (retentionCheck) practiceParams.set('retentionCheck', retentionCheck);
     if (practiceQuestion) practiceParams.set('question', practiceQuestion);
     const practiceRoute = lesson.activityCode ? `/dashboard/student/learning/activity/${encodeURIComponent(lesson.activityCode)}?${practiceParams}` : undefined;
-    const studioLesson = isWholeNumbersStudioLesson(lesson.skillCode);
-    const discovery = searchParams.get('discovery');
+    const studioLesson = !showReviewedLesson && isWholeNumbersStudioLesson(lesson.skillCode);
     const showPathway = pathwayEnabled && lesson.content && pathwaySkills.includes(lesson.skillCode)
       && searchParams.get('legacy') !== '1' && !discovery
       && (sectionId || (!rawStep && !retentionCheck && !practiceQuestion));
@@ -479,22 +480,26 @@ export function StudentLearningTopicRoute() {
     }
 
 
-    return <PageShell title={presentation?.learnerTitle ?? lesson.skillName} subtitle={`${map.topicName} · Lesson ${availableIndex >= 0 ? availableIndex + 1 : lessonIndex + 1} of ${availableIndex >= 0 ? availableLessons.length : topic.skills.length}`} section="student">
+    const reviewedParams = new URLSearchParams(lessonParams);
+    reviewedParams.set('legacy', '1');
+    if (step === 'example') reviewedParams.set('step', 'example');
+    return <PageShell title={presentation?.learnerTitle ?? (showReviewedLesson ? lesson.content?.title : null) ?? lesson.skillName} subtitle={`${map.topicName} · Lesson ${availableIndex >= 0 ? availableIndex + 1 : lessonIndex + 1} of ${availableIndex >= 0 ? availableLessons.length : topic.skills.length}`} section="student">
       <div className="learning-overview learning-lesson studio-reading">
         <Link className="learning-text-link" to={topicRoute}><ArrowLeft size={16} aria-hidden="true" /> {map.topicName}</Link>
         {lessonGroup && lessonGroup.title !== 'Lessons' ? <p className="learning-muted">Subtopic: {lessonGroup.title}</p> : null}
         <LessonSteps stage={step} conceptRoute={conceptRoute} exampleRoute={exampleRoute} practiceRoute={practiceRoute} />
+        {lesson.content && (studioLesson || presentation) ? <Link className="learning-text-link" to={`${topicRoute}?${reviewedParams}`}>Reviewed lesson and resources</Link> : null}
         {lesson.content ? <>
           <section className={`learning-reading${step === 'concept' && studioLesson ? ' learning-reading-studio' : ''}`} aria-labelledby="lesson-content-heading">
             <p className="learning-eyebrow">{step === 'concept' ? 'The idea' : 'See it'}</p>
             <h2 id="lesson-content-heading" className={step === 'concept' && studioLesson ? 'sr-only' : undefined} ref={lessonHeading} tabIndex={-1}>{step === 'concept' ? presentation?.learnerTitle ?? lesson.content.title : presentation?.examples?.length ? 'Worked examples' : 'Worked example'}</h2>
             {step === 'concept' && studioLesson ? <Suspense fallback={<p role="status">Preparing your interactive maths studio…</p>}><WholeNumbersStudio skillCode={lesson.skillCode} discovery={discovery} lessonRoute={conceptRoute} practiceRoute={practiceRoute} /></Suspense> : step === 'concept' ? <>
-              {presentation?.learnerSummary ? <p className="learning-lesson-objective">{presentation.learnerSummary}</p> : lesson.content.learningObjective ? <p className="learning-lesson-objective">{lesson.content.learningObjective}</p> : null}
-              {presentation?.hook ? <aside className="learning-lesson-hook"><h3>{presentation.hook.title}</h3><p>{presentation.hook.body}</p></aside> : null}
+              {presentation?.learnerSummary ? <p className="learning-lesson-objective"><MathText value={presentation.learnerSummary} /></p> : lesson.content.learningObjective ? <p className="learning-lesson-objective"><MathText value={lesson.content.learningObjective} /></p> : null}
+              {presentation?.hook ? <aside className="learning-lesson-hook"><h3>{presentation.hook.title}</h3><p><MathText value={presentation.hook.body} /></p></aside> : null}
               {presentation?.idea ? <><h3 className="learning-idea-heading">{presentation.idea.title}</h3><p className="learning-lesson-copy"><MathText value={presentation.idea.body} /></p><ConceptSteps items={presentation.conceptSteps} />{lesson.skillCode === 'G9-NUM-REAL-IRRATIONAL' ? <NumberFamiliesExplorer /> : <NumberSetHierarchy items={presentation.numberHierarchy} />}</> : <p className="learning-lesson-copy"><MathText value={lesson.content.explanation} /></p>}
             </> : <>
               {presentation?.examples?.length ? <WorkedExamples activeIndex={activeExampleIndex} exampleRoute={exampleRoute} examples={presentation.examples} skillCode={lesson.skillCode} /> : <div className="learning-worked-example">{exampleSteps.length ? <ol aria-label="Worked example reasoning">{exampleSteps.map((exampleStep, index) => <li key={index}><MathText value={exampleStep} /></li>)}</ol> : <p><MathText value={lesson.content.workedExample} /></p>}</div>}
-              {lesson.content.commonMisconception ? <aside className="learning-useful-check"><h3>A useful check</h3><p>{lesson.content.commonMisconception}</p></aside> : null}
+              {lesson.content.commonMisconception ? <aside className="learning-useful-check"><h3>A useful check</h3><p><MathText value={lesson.content.commonMisconception} /></p></aside> : null}
             </>}
           </section>
           <details className="learning-lesson-resources">

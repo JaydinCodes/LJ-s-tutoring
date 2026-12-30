@@ -5,11 +5,12 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const snapshotPath = path.join(root, 'supabase', 'types', 'public.generated.ts');
 const supabaseCli = require.resolve('supabase/dist/supabase.js');
+const localWorkdir = path.resolve(process.env.ODYSSEUS_SUPABASE_WORKDIR || root);
 
 function localDatabaseUrl() {
   const status = execFileSync(
     process.execPath,
-    [supabaseCli, 'status', '--output', 'env'],
+    [supabaseCli, 'status', '--output', 'env', '--workdir', localWorkdir],
     { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] },
   );
   const entry = status.match(/^DB_URL=(?:"([^"]+)"|'([^']+)'|(.+))$/m);

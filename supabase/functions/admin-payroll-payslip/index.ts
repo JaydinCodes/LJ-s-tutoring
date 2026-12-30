@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { renderPayslipDocument, type PayslipDocument } from './pdf.ts';
+import type { PayslipDocument } from './pdf.ts';
 
 const bucket = 'tutor-payslip-documents';
 const headers = {
@@ -52,17 +52,20 @@ Deno.serve(async (request) => {
   const storage = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }).storage.from(bucket);
 
   try {
-    const cached = await storage.download(record.path);
-    let pdf = cached.data;
+    const cacheable = record.state === 'approved' || record.state === 'paid';
+    let pdf = cacheable ? (await storage.download(record.path)).data : null;
     if (!pdf) {
+      const { renderPayslipDocument } = await import('./pdf.ts');
       const bytes = await renderPayslipDocument(record);
       const buffer = new Uint8Array(bytes);
       pdf = new Blob([buffer], { type: 'application/pdf' });
-      const uploaded = await storage.upload(record.path, buffer, { contentType: 'application/pdf', upsert: false });
-      if (uploaded.error) {
-        console.warn('Payslip storage cache write skipped', uploaded.error.message);
-        const existing = await storage.download(record.path);
-        if (existing.data) pdf = existing.data;
+      if (cacheable) {
+        const uploaded = await storage.upload(record.path, buffer, { contentType: 'application/pdf', upsert: false });
+        if (uploaded.error) {
+          console.warn('Payslip storage cache write skipped', uploaded.error.message);
+          const existing = await storage.download(record.path);
+          if (existing.data) pdf = existing.data;
+        }
       }
     }
     return new Response(pdf, {

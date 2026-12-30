@@ -137,6 +137,7 @@ Deno.serve(async (req) => {
     .from('profiles')
     .select('id, role')
     .eq('auth_user_id', userData.user.id)
+    .eq('account_status', 'active')
     .maybeSingle();
   if (!profileRow || (profileRow as { role?: string }).role !== 'student') {
     return json({ error: 'forbidden' }, 403);

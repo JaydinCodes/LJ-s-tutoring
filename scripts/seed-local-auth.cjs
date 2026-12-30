@@ -9,12 +9,18 @@ const users = [
 ];
 
 function getLocalStatus() {
-  const status = JSON.parse(execFileSync(process.execPath, [
-    require.resolve('supabase/dist/supabase.js'),
-    'status',
-    '-o',
-    'json',
-  ], { encoding: 'utf8' }));
+  const status = process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
+    ? {
+      API_URL: process.env.SUPABASE_URL,
+      ANON_KEY: process.env.SUPABASE_ANON_KEY,
+      SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    }
+    : JSON.parse(execFileSync(process.execPath, [
+      require.resolve('supabase/dist/supabase.js'),
+      'status',
+      '-o',
+      'json',
+    ], { encoding: 'utf8' }));
 
   const apiUrl = new URL(status.API_URL);
   if (!['127.0.0.1', 'localhost', '::1'].includes(apiUrl.hostname)) {

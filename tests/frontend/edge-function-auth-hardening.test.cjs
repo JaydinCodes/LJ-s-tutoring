@@ -7,21 +7,19 @@ const test = require('node:test');
 const root = path.resolve(__dirname, '..', '..');
 const read = (relativePath) => fs.readFileSync(path.join(root, ...relativePath.split('/')), 'utf8');
 
-function functionConfigSection(config, name) {
-  const start = config.indexOf(`[functions.${name}]`);
-  if (start === -1) return null;
-  const next = config.indexOf('\n[', start + 1);
-  return config.slice(start, next === -1 ? undefined : next);
-}
-
-test('learner-facing Edge Functions require an active student record, not merely a valid JWT', () => {
+test('learner-facing Edge Functions require an active profile and operational student record', () => {
+  const password = read('supabase/functions/complete-temporary-password/index.ts');
   const odie = read('supabase/functions/odie-careers-chat-stream/index.ts');
   const grading = read('supabase/functions/grade-submission/index.ts');
 
-  for (const source of [odie, grading]) {
+  for (const source of [password, odie, grading]) {
     assert.match(source, /admin\.auth\.getUser\(token\)/);
+    assert.match(source, /\.from\('profiles'\)[\s\S]{0,240}\.eq\('account_status', 'active'\)\s*\.maybeSingle\(\)/);
+  }
+  for (const source of [odie, grading]) {
     assert.match(source, /\.from\('students'\)[\s\S]{0,240}\.eq\('status', 'active'\)/);
   }
+  assert.ok(password.indexOf(".eq('account_status', 'active')") < password.indexOf('updateUserById'));
   assert.match(odie, /operational student access requires an active/);
   assert.ok(
     grading.indexOf(".eq('status', 'active')") < grading.indexOf("error: 'gemini_not_configured'"),
@@ -49,14 +47,7 @@ test('privileged workers require the actual service-role secret and do not trust
   assert.match(trustedWorker, /difference \|=/);
 });
 
-test('all non-public Edge Functions explicitly retain gateway JWT verification', () => {
-  const config = read('supabase/config.toml');
-  for (const name of ['admin-invite-user', 'complete-temporary-password', 'cleanup-submission-assets', 'grade-submission', 'odie-careers-chat-stream', 'refresh-stale-weekly-reports']) {
-    const section = functionConfigSection(config, name);
-    assert.ok(section, `expected a config section for ${name}`);
-    assert.match(section, /^verify_jwt\s*=\s*true\s*$/m);
-  }
-
+test('discovered Edge Functions have explicit gateway or handler authentication policy', () => {
   execFileSync(process.execPath, ['scripts/verify-edge-function-policy.cjs'], { cwd: root, stdio: 'pipe' });
 });
 

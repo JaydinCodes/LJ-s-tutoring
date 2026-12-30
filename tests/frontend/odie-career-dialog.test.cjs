@@ -12,6 +12,19 @@ const markdownSource = fs.readFileSync(
   'utf8',
 );
 const viteConfig = fs.readFileSync(path.resolve(__dirname, '..', '..', 'vite.app.config.ts'), 'utf8');
+const careersRoute = fs.readFileSync(
+  path.resolve(__dirname, '..', '..', 'src', 'features', 'students', 'StudentCareersRoute.tsx'),
+  'utf8',
+);
+
+test('Odie enforces one active stream and accounts for profile context in the question budget', () => {
+  assert.match(source, /if \(canSend\) event\.currentTarget\.form\?\.requestSubmit\(\)/);
+  assert.match(source, /disabled=\{!canSend\}/);
+  assert.match(source, /maxLength=\{messageLimit\}/);
+  assert.match(careersRoute, /const odieMessageLimit = ODIE_REQUEST_LIMIT - questionPrefix\.length/);
+  assert.match(careersRoute, /if \(abortRef\.current \|\| !prompt \|\| !online \|\| prompt\.length > odieMessageLimit\) return/);
+  assert.match(careersRoute, /request_failed:429/);
+});
 
 test('Odie uses a responsive side panel with safe formatted responses', () => {
   assert.match(source, /h-\[100dvh\]/, 'the panel must fit the visible mobile viewport');

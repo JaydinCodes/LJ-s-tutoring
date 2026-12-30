@@ -288,7 +288,7 @@ export function OdiePathwayCallout({ onOpen }: { onOpen: () => void }) {
     <section className="relative overflow-hidden rounded-[1.35rem] border border-white/10 bg-academy-navy p-5 text-white shadow-[0_14px_34px_rgba(7,19,38,0.18)]" id="odie-pathway">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <div className="-my-2 h-24 w-24 shrink-0 self-center sm:self-auto" aria-hidden="true">
-          <img className="h-full w-full object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.3)]" src="/images/dashboard/odie-pathway-mascot.png" alt="" />
+          <img className="h-full w-full object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.3)]" src="/assets/learning-studio/odie.webp" alt="" />
         </div>
         <div className="min-w-0 flex-1"><h2 className="font-display text-xl font-semibold">Ask Odie to explain this pathway</h2><p className="mt-1 text-sm leading-6 text-slate-300">Odie can explain the saved career, subjects and APS target already approved for Careers. You review the prompt before anything is sent.</p></div>
         <button className="academy-btn academy-btn-gold min-h-12 shrink-0" onClick={onOpen} type="button"><MessageCircle className="h-4 w-4" aria-hidden="true" />Ask Odie</button>

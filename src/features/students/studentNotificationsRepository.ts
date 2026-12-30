@@ -3,6 +3,30 @@ import { requireSupabase } from '../../lib/supabase/client';
 import { callRpc } from '../../lib/supabase/rpc';
 import type { StudentNotification } from '../../types/lms';
 
+export function studentNotificationHref(notification: Pick<StudentNotification, 'link' | 'entity_type' | 'entity_id' | 'type'>) {
+  const origin = 'https://portal.invalid';
+  const link = notification.link;
+  if (typeof link === 'string' && link.startsWith('/') && !link.startsWith('//')) {
+    try {
+      const url = new URL(link, origin);
+      if (url.origin === origin && /^\/dashboard\/student(?:\/|$)/.test(url.pathname)) {
+        return url.pathname + url.search + url.hash;
+      }
+    } catch {
+      // Use the notification's entity or type to choose a safe destination.
+    }
+  }
+  if (notification.entity_type === 'assignment' && notification.entity_id
+    && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(notification.entity_id)) {
+    return `/dashboard/student/assignments/${notification.entity_id}`;
+  }
+  if (notification.type === 'GRADE_RELEASED') return '/dashboard/student/results';
+  if (notification.type === 'ASSIGNMENT_DUE' || notification.type === 'ASSIGNMENT_RELEASED' || notification.type === 'ASSIGNMENT_UPDATED') {
+    return '/dashboard/student/assignments';
+  }
+  return '/dashboard/student';
+}
+
 export const studentNotificationsRepository = {
   async getNotifications(): Promise<StudentNotification[]> {
     const supabase = requireSupabase();

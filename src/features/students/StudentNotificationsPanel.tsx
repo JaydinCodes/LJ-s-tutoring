@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useModalDialog } from '../../hooks/useModalDialog';
 import { useStudentNotifications, useMarkNotificationRead, useMarkAllNotificationsRead } from './useStudentNotifications';
+import { studentNotificationHref } from './studentNotificationsRepository';
 import type { StudentNotification } from '../../types/lms';
 
 type NotificationSurfaceProps = {
@@ -93,7 +94,7 @@ function NotificationPanel({ onClose }: NotificationSurfaceProps) {
 }
 
 function NotificationRow({ notification, onMarkRead, onClose }: { notification: StudentNotification; onMarkRead: () => void; onClose: () => void }) {
-  const actionHref = notification.link || actionHrefFor(notification);
+  const actionHref = studentNotificationHref(notification);
   const urgency = urgencyFor(notification);
   const markRead = () => { if (!notification.is_read) onMarkRead(); };
   return (
@@ -105,13 +106,6 @@ function NotificationRow({ notification, onMarkRead, onClose }: { notification: 
       <div className="mt-3 flex flex-wrap items-center gap-2"><Link className="academy-btn academy-btn-outline min-h-11 px-3 text-xs" to={actionHref} onClick={() => { markRead(); onClose(); }}>{actionLabelFor(notification)}</Link>{!notification.is_read ? <button className="min-h-11 text-sm font-semibold text-academy-aegean dark:text-academy-gold" type="button" onClick={markRead}>Mark read</button> : null}</div>
     </article>
   );
-}
-
-function actionHrefFor(notification: StudentNotification) {
-  if (notification.entity_type === 'assignment' && notification.entity_id) return `/dashboard/student/assignments/${notification.entity_id}`;
-  if (notification.type === 'GRADE_RELEASED') return '/dashboard/student/results';
-  if (notification.type === 'ASSIGNMENT_DUE' || notification.type === 'ASSIGNMENT_RELEASED' || notification.type === 'ASSIGNMENT_UPDATED') return '/dashboard/student/assignments';
-  return '/dashboard/student';
 }
 
 function actionLabelFor(notification: StudentNotification) {

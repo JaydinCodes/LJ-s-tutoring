@@ -1,60 +1,39 @@
-# Production Moodle 5.3 LTS Hosting & Cutover Runbook
+# Production Moodle 5.3.2 LTS Hosting & Cutover Runbook
 
-This directory contains the production hosting configuration, one-command Ubuntu 24.04 Azure VM bootstrap script, and hardened REST provisioning CLI for connecting a hosted **Moodle 5.3 LTS** instance to Project Odysseus (`supabase/functions/moodle-courses`).
+This directory contains the hardened production hosting kits, `local_odysseus_sync` Moodle plugin, and restricted REST provisioning CLI for connecting a hosted **Moodle 5.3.2 LTS** instance to Project Odysseus (`supabase/functions/moodle-courses` and `supabase/functions/admin-moodle-sync`).
 
 ## Architectural Boundaries
 
 - **Supabase remains authoritative** for learner authentication, active-student status, tenant/class enrolments, assignments, assessments, school records, and skill mastery.
 - **Moodle is read-only supplementary delivery** for approved plain-text study notes, CAPS cognitive level guides, and released supplementary gradebook items — plus full tutor/admin authoring at `https://moodle.projectodysseus.live`.
 - **Zero Moodle credentials in browser code**: learner tokens live exclusively in `private.moodle_learner_tokens` inside Postgres and are readable only by `service_role` via the `public.get_moodle_learner_context` RPC after the Edge Function verifies the caller's JWT, active student record, organisation, and class enrolments both before and after calling Moodle.
-- **Fail-closed default**: until `MOODLE_BASE_URL` is configured in Supabase Edge Function secrets and `VITE_MOODLE_LIVE_ENABLED=true` is enabled in `.do/app.yaml`, the student portal makes zero Moodle calls and `moodle-courses` returns `503 { "status": "retry_later" }`.
+- **Native fallback**: verified active learners without a Moodle link receive HTTP `200 { "status": "not_linked" }` (zero Moodle calls and zero alert banners); revoked or expired links fail closed with `403`, and unset `MOODLE_BASE_URL` fails closed with `503`.
 
 ---
 
-## Option A (Recommended for $50/mo Azure Budget): Single Azure VM in South Africa North
+## Option A (Primary Production Target): Azure App Service + PostgreSQL Flexible Server
 
-Running Caddy + Moodle 5.3 LTS + PostgreSQL 17 + cron in Docker on **one** Azure burstable VM avoids paying for a separate managed PostgreSQL instance and fits comfortably inside a **$50/month (~R900/month)** Azure credit allocation while giving South African learners low latency from Johannesburg (`southafricanorth`).
+`ops/moodle/deploy-azure-appservice.sh` builds `ops/moodle/Dockerfile.appservice` (Moodle 5.3.2 LTS with `/var/www/html/public` webroot and `local_odysseus_sync` plugin) and deploys it with Packet 12 security hardening:
 
-### 1. Create the Azure VM (Azure Cloud Shell or Azure Portal)
-
-Open **https://shell.azure.com** (Bash) and run:
+- **Azure Container Registry**: created with `--admin-enabled false`; Web App pulls via System-Assigned Managed Identity (`AcrPull` + `acrUseManagedIdentityCreds=true`).
+- **PostgreSQL Flexible Server**: created with `--public-access None` (never `0.0.0.0`); either uses private VNet integration (`USE_PRIVATE_VNET=true`, `PG_SUBNET_ID`, `PG_PRIVATE_DNS_ZONE_ID`, `APP_SUBNET_ID`) or binds explicit per-IP firewall rules restricted to the Web App's `possibleOutboundIpAddresses`.
+- **Secrets hygiene**: never echoes `MOODLE_ADMIN_PASS` or `DB_PASS` to stdout; passes App Settings via a mode-`0600` temp JSON file deleted on exit and writes bootstrap secrets to `${SECRETS_OUT_DIR:-$HOME/.odysseus-moodle-secrets}/${WEBAPP_NAME}.env` (`chmod 600`).
+- **Runtime hardening (`appservice-entrypoint.sh`)**: mode-`0750` temp/cache dirs, positional `su` args without shell interpolation, and version-gated `upgrade.php --non-interactive` (never `--allow-unstable`; set `MOODLE_RUN_UPGRADE=true` for intentional manual upgrades).
 
 ```bash
-az group create --name rg-odysseus-moodle --location southafricanorth
-
-az vm create \
-  --resource-group rg-odysseus-moodle \
-  --name vm-odysseus-moodle \
-  --image Ubuntu2404 \
-  --size Standard_B2ls_v2 \
-  --admin-username azureuser \
-  --generate-ssh-keys \
-  --public-ip-sku Standard \
-  --os-disk-size-gb 64 \
-  --storage-sku StandardSSD_LRS
-
-# Open only HTTP (80 for ACME/redirect) and HTTPS (443). Never open 5432.
-az vm open-port --resource-group rg-odysseus-moodle --name vm-odysseus-moodle --port 80 --priority 1010
-az vm open-port --resource-group rg-odysseus-moodle --name vm-odysseus-moodle --port 443 --priority 1020
+# Run in Azure Cloud Shell (https://shell.azure.com, Bash)
+bash ops/moodle/deploy-azure-appservice.sh
 ```
 
-*(If `Standard_B2ls_v2` is unavailable in your subscription quota, use `--size Standard_B2s`.)*
+---
 
-Note the `publicIpAddress` printed by `az vm create`.
+## Option B (Secondary / Self-Hosted VM): Single Ubuntu 24.04 VM / Droplet
 
-### 2. Add Cloudflare DNS Record
-
-In Cloudflare DNS for `projectodysseus.live`:
-- Add an **`A`** record: `moodle` → `<AZURE_VM_PUBLIC_IP>`
-- Set **Proxy status = DNS only (grey cloud)** while Caddy issues its automatic Let's Encrypt TLS certificate (or switch to Proxied + **Full (strict)** SSL mode afterwards).
-
-### 3. Upload `ops/moodle/` and Run the Bootstrap Script
-
-From your machine (or Azure Cloud Shell after cloning the repo):
+`ops/moodle/docker-compose.production.yml` + `ops/moodle/azure-bootstrap.sh` provide an updated Moodle 5.3.2 LTS Docker Compose stack (Caddy automatic HTTPS + `moodlehq/moodle-php-apache:8.3` serving `/var/www/html/public` with `./local_odysseus_sync` mounted + PostgreSQL 17 on an `internal: true` network + cron).
 
 ```bash
-scp -r ops/moodle azureuser@<AZURE_VM_PUBLIC_IP>:/tmp/odysseus-moodle
-ssh azureuser@<AZURE_VM_PUBLIC_IP>
+scp -r ops/moodle azureuser@<VM_PUBLIC_IP>:/tmp/odysseus-moodle
+ssh azureuser@<VM_PUBLIC_IP>
 sudo mkdir -p /srv && sudo mv /tmp/odysseus-moodle /srv/odysseus-moodle
 sudo MOODLE_DOMAIN=moodle.projectodysseus.live \
      CADDY_ADMIN_EMAIL=ops@projectodysseus.live \
@@ -62,70 +41,57 @@ sudo MOODLE_DOMAIN=moodle.projectodysseus.live \
      bash /srv/odysseus-moodle/azure-bootstrap.sh
 ```
 
-`azure-bootstrap.sh` automatically:
-1. Installs Docker Engine + Compose v2.
-2. Generates mode-`0600` database & admin secrets under `/srv/odysseus-moodle/secrets/`.
-3. Downloads official Moodle 5.3.2 LTS and verifies its SHA-256 checksum (`69ba3599264548129277efa3cc1a728c866d05e6ed67d810b4c04f2986b6d9ce`).
-4. Initializes PostgreSQL 17 (internal Docker network only) + Moodle 5.3.2 (`$CFG->sslproxy = true`).
-5. Starts Caddy automatic HTTPS + Moodle + cron.
-6. Runs `provision-service.php setup` (locking REST to the 4 read-only functions and prohibited capabilities).
-7. Installs a nightly 02:00 UTC `pg_dump` backup cron retaining 14 days in `/var/backups/odysseus-moodle/`.
-
----
-
-## Option B: DigitalOcean Droplet (or Any Ubuntu 24.04 VPS)
-
-Use any 2 vCPU / 4 GB RAM Ubuntu 24.04 VM with ports `22`, `80`, and `443` open, point `moodle.projectodysseus.live` to its IPv4 address, copy `ops/moodle/` to `/srv/odysseus-moodle/`, and run the exact same `azure-bootstrap.sh` script above.
-
 ---
 
 ## Link Classes, Learners, and Tokens
 
-1. Sign in at `https://moodle.projectodysseus.live` using the admin username (`odysseusadmin`) and secret in `/srv/odysseus-moodle/secrets/admin_secret.txt`, create your Grade 9 Mathematics course and learner accounts, and note their Moodle `course.id` and `user.id`.
-2. Issue a bounded-expiry token (default 30 days) for each linked learner:
+### Existing Azure deployment verification & approved cutover sequence
+
+The public login route (`https://moodle.projectodysseus.live/login/index.php`) returns HTTP 200 with HTTPS-only enabled, and `/webservice/rest/server.php` rejects unauthenticated calls with `invalidtoken`. Read-only Azure inspection previously found the ACR admin account enabled, managed-identity image pulls disabled, and PostgreSQL using the Azure-wide `0.0.0.0` firewall rule.
+
+Execute the following **owner-approved cutover order** so replacement access paths are verified before any legacy path is removed:
+
+1. **ACR Managed Identity cutover (replace ACR admin credentials)**:
+   - Retain the current production image tag in ACR for rollback before building/pushing the new `odysseus-moodle:5.3.2` image containing `local_odysseus_sync` `2026122900`.
+   - Assign System-Assigned Managed Identity to the Web App (`az webapp identity assign`), grant `AcrPull` on the ACR scope (`az role assignment create --role AcrPull`), and enable `acrUseManagedIdentityCreds=true` (`az webapp config set --generic-configurations '{"acrUseManagedIdentityCreds": true}'`).
+   - Remove legacy `DOCKER_REGISTRY_SERVER_USERNAME` / `DOCKER_REGISTRY_SERVER_PASSWORD` app settings, restart the Web App, and confirm the container pulls and boots cleanly via Managed Identity.
+   - **Only after** Managed Identity image pull is verified healthy, disable the ACR admin user (`az acr update --admin-enabled false`).
+2. **PostgreSQL Flexible Server cutover (replace `0.0.0.0` Azure-wide firewall rule)**:
+   - Either add explicit per-IP firewall rules for every address in `az webapp show --query possibleOutboundIpAddresses -o tsv` (`odysseus-webapp-ip-<n>`, matching `deploy-azure-appservice.sh`), **or** attach VNet integration (`USE_PRIVATE_VNET=true`, `APP_SUBNET_ID`, `PG_SUBNET_ID`, `PG_PRIVATE_DNS_ZONE_ID`).
+   - Restart/probe Moodle with `PGSSLMODE=require` and confirm database connectivity succeeds.
+   - **Only after** scoped connectivity is verified, delete the legacy `0.0.0.0` (`AllowAllAzureServicesAndResourcesWithinAzureIps`) firewall rule.
+3. **Plugin version `2026122900` & synthetic learner verification**:
+   - Confirm `/var/www/html/public/local/odysseus_sync/version.php` on the running container reports `$plugin->version = 2026122900` (or later).
+   - Using an **approved synthetic learner** and the restricted `MOODLE_ADMIN_TOKEN`, invoke `local_odysseus_sync_revoke_learner` with `userid=<synthetic_moodle_user_id>&suspenduser=1` against `https://moodle.projectodysseus.live/webservice/rest/server.php` (never log or commit the token):
+     - First call must return `{"revoked":true,"userid":<id>,"privacyconfirmed":true}` and suspend the synthetic Moodle account, delete its tokens, unenrol manual courses, and destroy active sessions.
+     - Repeat call must also return `{"revoked":true,"userid":<id>,"privacyconfirmed":true}` (idempotent retry confirmation).
+   - A successful login-page check only confirms the public HTTPS route; do not enable `process-privacy-deletion` against Moodle in production until the `2026122900` plugin and synthetic learner checks pass.
+
+Use the Admin portal (**Classes & Moodle → Moodle 1-Click Sync**) once `MOODLE_BASE_URL` and `MOODLE_ADMIN_TOKEN` are configured in Supabase Edge Function secrets.
+
+For CLI fallback / token rotation on the Moodle host:
 
 ```bash
-cd /srv/odysseus-moodle
-sudo docker compose -f docker-compose.production.yml exec -T moodle \
-  php /opt/odysseus/provision-service.php issue-token <moodle_user_id>
+php /opt/odysseus/provision-service.php setup
+php /opt/odysseus/provision-service.php setup-admin-sync
+php /opt/odysseus/provision-service.php issue-token <moodle_user_id>
+php /opt/odysseus/provision-service.php revoke-user <moodle_user_id>
 ```
 
-3. Insert the server-owned links in the production Supabase SQL Editor (never from client code):
+*(Both `local_odysseus_sync_issue_learner_token` and `provision-service.php issue-token` refuse to assign the system-level `odysseusrest` `CAP_PROHIBIT` role to Moodle site admins, managers, course creators, or teachers.)*
 
-```sql
--- Link a Supabase class to a Moodle course
-insert into private.moodle_class_links (organization_id, class_id, moodle_course_id)
-values ('<org_uuid>', '<class_uuid>', <moodle_course_id>);
+## Rotation, Backups, Rollback & Emergency Kill Switch
 
--- Link a Supabase student to a Moodle user + store their bounded-expiry REST token
-with link as (
-  insert into private.moodle_learner_links (organization_id, student_id, moodle_user_id)
-  values ('<org_uuid>', '<student_uuid>', <moodle_user_id>)
-  returning id
-)
-insert into private.moodle_learner_tokens (learner_link_id, ws_token, expires_at)
-select id, '<token_from_issue_token>', '<expiresAt_from_issue_token>'::timestamptz
-from link;
-```
-
-*(Add approved plain-text rows to `private.moodle_resource_mappings` for study notes / CAPS level guides and `private.moodle_grade_item_mappings` for released supplementary gradebook items.)*
-
-## Enable Live Moodle Integration in Production
-
-1. Set the HTTPS Moodle origin in Supabase Edge Function secrets:
-
-```bash
-supabase secrets set MOODLE_BASE_URL=https://moodle.projectodysseus.live --project-ref jscrgpwyniphagitliuz
-```
-
-2. Confirm `moodle-courses` is deployed with `verify_jwt = true` (`npm run verify:edge-function-policy -- --production`).
-3. Add `VITE_MOODLE_LIVE_ENABLED: "true"` to `.do/app.yaml` (both top-level `envs` and `static_sites[0].envs`) and deploy `main`.
-
-## Rotation, Backups & Emergency Kill Switch
-
-- **Rotate a learner token**: re-run `issue-token <moodle_user_id>` and update `private.moodle_learner_tokens` (`ws_token`, `expires_at`, `rotated_at = now()`).
-- **Revoke one learner**: run `revoke-user <moodle_user_id>` and set `status = 'revoked', revoked_at = now()` on `private.moodle_learner_links`.
-- **Emergency kill switch (immediate)**:
-  1. Run `php /opt/odysseus/provision-service.php revoke-all` on the Moodle VM; and/or
-  2. Unset `MOODLE_BASE_URL` in Supabase Edge Function secrets (`moodle-courses` immediately fails closed with `503`); and/or
-  3. Set `VITE_MOODLE_LIVE_ENABLED=false` in `.do/app.yaml`.
+- **Rotate a learner token**: re-sync the class in Admin portal or re-run `issue-token <moodle_user_id>`.
+- **Revoke one learner**: click **Revoke** in Admin portal (`admin-moodle-sync` fails loudly and keeps the learner in retryable `revoking` state if Moodle is unreachable). POPIA erasure invokes `local_odysseus_sync_revoke_learner` with `suspenduser=1` to delete tokens, unenrol manual courses, destroy sessions, and suspend the Moodle account.
+- **Emergency kill switch (immediate vs. build-time)**:
+  1. **Immediate server-side cutoff**: unset `MOODLE_BASE_URL` in Supabase Edge Function secrets (`moodle-courses` immediately fails closed with `503`; native fallback remains unaffected); and/or
+  2. **Immediate Moodle token revocation**: run `php /opt/odysseus/provision-service.php revoke-all` on the Moodle host; and/or
+  3. **Frontend feature-flag cutoff**: set `VITE_MOODLE_LIVE_ENABLED: "false"` in **both** top-level `envs` and `static_sites[0].envs` in `.do/app.yaml` and redeploy via the release workflow (this is a build-time flag).
+- **Azure App Service image / slot rollback**:
+  1. Pause `process-privacy-deletion` worker processing first (per `docs/deployment/PRODUCTION_RELEASE_GUARDRAILS.md`).
+  2. If using an App Service deployment slot, swap back to the previous known-good slot; otherwise repoint the Web App container to the previous immutable ACR image tag (`az webapp config container set --container-image-name <acr>.azurecr.io/odysseus-moodle:<previous-tag>`) and run `az webapp restart`.
+  3. `appservice-entrypoint.sh` only executes `upgrade.php --non-interactive` when `MOODLE_RUN_UPGRADE=true` or when `local_odysseus_sync` version advances, so rolling back the container image will not trigger destructive schema changes.
+- **Fail-closed behavior if Moodle plugin is older than `2026122900`**:
+  - `process-privacy-deletion` calls `revokeMoodleLearner(..., mode: 'privacy_erasure')` (`supabase/functions/_shared/moodle-revocation.ts`), which requires `privacyconfirmed === true` from `local_odysseus_sync_revoke_learner`.
+  - If the deployed plugin is older than `2026122900` (or rolled back below `2026122900`), Moodle does not return `privacyconfirmed: true`; the worker fails closed with `moodle_remote_revocation_unconfirmed` (HTTP `503`), leaves the learner link in retryable `revoking` state, preserves the local Moodle link and pending privacy queue, and does **not** erase DB records or delete the Auth user until a compatible plugin (`>= 2026122900`) confirms suspension.

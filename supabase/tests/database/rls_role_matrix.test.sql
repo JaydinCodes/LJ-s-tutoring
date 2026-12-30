@@ -613,7 +613,7 @@ select throws_ok(
     values ('Cross-org raw write', '10000000-0000-0000-0000-000000000003', 'published', 'a0000000-0000-0000-0000-000000000002')
   $$,
   '42501',
-  'new row violates row-level security policy for table "assignments"',
+  'permission denied for table assignments',
   'tutor cannot directly insert an assignment into another organization'
 );
 select throws_ok(
@@ -679,13 +679,15 @@ select throws_ok(
   'assignment_create_retry_payload_mismatch',
   'an assignment request UUID cannot be reused for changed content'
 );
-select lives_ok(
+select throws_ok(
   $$
     update public.assignments
     set organization_id = 'a0000000-0000-0000-0000-000000000002'
     where id = '50000000-0000-0000-0000-000000000001'
   $$,
-  'direct assignment update is denied by RLS rather than changing organization'
+  '42501',
+  'permission denied for table assignments',
+  'tutor cannot directly update the assignment organization'
 );
 select is(
   (select organization_id from public.assignments where id = '50000000-0000-0000-0000-000000000001'),
@@ -2232,18 +2234,23 @@ from public.curriculum_versions where code = 'CAPS-MATH-G9-2026';
 insert into public.question_versions (
   id, question_item_id, version_number, review_status, activity_type,
   cognitive_level, representation, calculator_policy, prompt, answer_config,
-  marks, reviewed_by, reviewed_at, review_notes
+  marks
 ) values (
   '92000000-0000-0000-0000-000000000001',
-  '91000000-0000-0000-0000-000000000001', 1, 'approved', 'independent_practice',
+  '91000000-0000-0000-0000-000000000001', 1, 'draft', 'independent_practice',
   'routine', 'symbolic', 'not_allowed', 'Expand 3(x + 4).',
-  '{"accepted_answers":["3x + 12"]}'::jsonb, 2,
-  '10000000-0000-0000-0000-000000000001', now(), 'Runtime RLS test approval'
+  '{"accepted_answers":["3x + 12"]}'::jsonb, 2
 );
 insert into public.question_version_skill_links (question_version_id, skill_id, relationship_type)
 select '92000000-0000-0000-0000-000000000001', id, 'primary'
 from public.curriculum_skills 
 where skill_code = 'G9.ALG.DISTRIBUTIVE';
+update public.question_versions
+set review_status = 'approved',
+    reviewed_by = '10000000-0000-0000-0000-000000000001',
+    reviewed_at = now(),
+    review_notes = 'Runtime RLS test approval'
+where id = '92000000-0000-0000-0000-000000000001';
 reset role;
 
 select pg_temp.authenticate_as('00000000-0000-0000-0000-000000000002');

@@ -14,6 +14,8 @@ The supplied plan sequences distributivity and factorisation early and explicitl
 
 The audit reviewed each section’s curriculum placement, prerequisite explanation, conceptual reasoning, accuracy, language, formula use, visual, worked examples, misconceptions and checks. This is a repository review of authored teaching and scenario maths. Publication and historically recorded skill evidence still come from the existing learner-scoped catalogue and activities.
 
+**Reviewed lesson and resources** opens the approved explanation, objective, worked example and resources returned by the learner topic RPC. The interactive pathways keep their checked-in demonstrations and teaching activities. Review changes to the database content and changes to the interactive pathway independently.
+
 ## Term 1 · Whole numbers
 
 | ATP subtopic ID | Existing section(s) | Instructional evidence and level of change |
@@ -24,6 +26,58 @@ The audit reviewed each section’s curriculum placement, prerequisite explanati
 | t1-ratio-rate | T1-WN-06, T1-WN-07 | Retained · Batch bars and unit-price receipt |
 | t1-proportion | T1-WN-08, T1-WN-09 | Strengthened · Line through zero and fixed worker-hour model |
 | t1-finance | T1-WN-10, T1-WN-11, T1-WN-12, T1-WN-13, T1-WN-14, T1-WN-15, T1-WN-16, T1-WN-17, T1-WN-18, T1-WN-19 | Strengthened · Hundred square, receipts, balance and interest models |
+
+### Whole Numbers route comparison
+
+| Learner surface | Authoritative role | Coverage relevant to consolidation |
+| --- | --- | --- |
+| Reviewed lesson (`learning_skill_content` + learner topic RPCs) | **Authoritative source** for skill availability, approved lesson copy, recorded practice, baseline/endline assessments, and mastery evidence | Serves the approved explanation and worked example for each mapped skill and links to the existing recorded activity where available. |
+| Interactive studio (`WholeNumbersStudio.tsx`) + `studentLearningPresentation.ts` | Checked-in production learner presentation and interactive discovery scenes | Six scenes cover number families, factor arrays (24-cone `FactorsStage`), two factor-tree choices (dual-route 60 factor tree), HCF and LCM, proportional reasoning, and a discount and configurable-VAT receipt. Preserves `?discovery=factors\|prime-factorisation\|common` deep links, SVG `√2`/`π` proofs, and `studentLearningPresentation.ts` learner-friendly titles/worked examples (`−7`, `√81`, `√20`). |
+| Guided pathway (`WholeNumbersPathway.tsx` + `wholeNumbersPathwayContent.ts`) | Draft (`WHOLE_NUMBERS_PATHWAY_REVIEW_STATUS = 'draft'`) 19-section pathway | Nineteen sections (`T1-WN-01`..`T1-WN-19`) cover the five Whole Numbers skills plus budgets, simple and compound interest, loans/hire purchase, exchange rates, commission/rentals, and mixed financial problems with worked examples and practice. |
+
+#### Whole Numbers section-by-section equivalence (`T1-WN-01`..`T1-WN-19`)
+
+| Section | Mapped DB skill (`learning_skill_content`) | `WholeNumbersPathway` (`wholeNumbersPathwayContent.ts`) | `WholeNumbersStudio` & `studentLearningPresentation` | Unique interactive visuals / examples / deep links |
+| --- | --- | --- | --- | --- |
+| `T1-WN-01` | `G9-NUM-REAL-IRRATIONAL` | Number families (`families` nested set visual, 4 worked examples) | `NumberFamiliesStage` (`count`, `zero`, `negative`, `fraction`, `root`, `pi`) + `NumberFamiliesExplorer`; `studentLearningPresentation` hook, 5 concept steps, hierarchy, and visual worked examples (`−7`, `√81`, `√20`) | SVG `√2` unit-square diagonal proof and SVG `π` circle ratio (`C ÷ d = π`) in `WholeNumbersStudio`; `number-line`, `perfect-square`, and `between-squares` worked-example visuals in `studentLearningPresentation` |
+| `T1-WN-02` | `G9-NUM-REAL-IRRATIONAL` | Rational and irrational numbers (`decimals` explorer, 4 worked examples) | Shared `NumberFamiliesStage` + `NumberFamiliesExplorer` | `WholeNumbersPathway` adds terminating vs repeating vs non-repeating decimal toggle (`1/4`, `1/3`, `√2`, `π`) |
+| `T1-WN-03` | `G9-NUM-WHOLE-HCF-LCM` | Prime factorisation (`factorTree` slider 2–60, 4 worked examples) | `FactorsStage` (`?discovery=factors`) and `PrimeFactorisationStage` (`?discovery=prime-factorisation`) | Deep links `?discovery=factors` and `?discovery=prime-factorisation`; 24-cone interactive `FactorsStage` array (`1×24`, `2×12`, `3×8`, `4×6`); dual-route 60 factor tree (`6 × 10` vs `4 × 15`) |
+| `T1-WN-04` | `G9-NUM-WHOLE-HCF-LCM` | Highest common factor (`hcf` two-slider visual + `HcfSnackPacks` discover/tree/practice/apply, 4 worked examples) | `CommonFactorsStage` (`?discovery=common`, HCF 24 cm & 36 cm ribbon scene) | Deep link `?discovery=common`; `HcfSnackPacks` dedicated four-stage flow in pathway vs ribbon visual in studio |
+| `T1-WN-05` | `G9-NUM-WHOLE-HCF-LCM` | Lowest common multiple (`lcm` two-slider timeline, 4 worked examples) | `CommonFactorsStage` (`?discovery=common`, LCM 6 min & 8 min timeline) | Deep link `?discovery=common` shared with HCF |
+| `T1-WN-06` | `G9-NUM-RATIO-RATE` | Ratios and equivalent ratios (`ratio` batch bars, 3 worked examples) | `ProportionStage` (2:3 juice mixer slider) | Combined ratio/rate/proportion card in `WholeNumbersStudio` vs split per-section visuals in `WholeNumbersPathway` |
+| `T1-WN-07` | `G9-NUM-RATIO-RATE` | Unit rates (`rate` R24 snack pack receipt, 3 worked examples) | `ProportionStage` (3 notebooks for R45 → R15/notebook rate card) | Pathway isolates unit-rate receipt slider (`2`–`12` snacks) |
+| `T1-WN-08` | `G9-NUM-DIRECT-INVERSE-PROPORTION` | Direct proportion (`direct` SVG line through origin, 3 worked examples) | `ProportionStage` (direct notebook-pack scaling card) | Pathway adds interactive SVG origin-line graph (`y = 2x`) |
+| `T1-WN-09` | `G9-NUM-DIRECT-INVERSE-PROPORTION` | Inverse proportion (`inverse` 24 worker-hour bars, 3 worked examples) | `ProportionStage` (24 worker-hour card) | Pathway isolates `1`–`12` worker slider and comparison bar |
+| `T1-WN-10` | `G9-NUM-FINANCIAL-APPLICATIONS` | Percentages and decimal fractions (`percent` 100-square grid, 3 worked examples) | Not separated in `WholeNumbersStudio` (covered by DB skill copy) | 100-square percentage grid in pathway |
+| `T1-WN-11` | `G9-NUM-FINANCIAL-APPLICATIONS` | Discounts and VAT (`discount` R250 receipt, 3 worked examples) | `FinancialStage` (R250 receipt with discount slider + configurable VAT rate input, 0–25%, default 15%) | Configurable VAT rate control (`#receipt-vat`) in `WholeNumbersStudio` (pathway uses fixed 15% examples without a VAT slider) |
+| `T1-WN-12` | `G9-NUM-FINANCIAL-APPLICATIONS` | Profit and loss (`profit` R80 cost vs selling price bars, 3 worked examples) | `FinancialStage` caption (R80 cost / R100 sale → 25% profit example) | Interactive profit/loss bar comparison in pathway |
+| `T1-WN-13` | `G9-NUM-FINANCIAL-APPLICATIONS` | Budgets and accounts (`budget` R300 balance receipt, 3 worked examples) | No dedicated studio scene (DB skill copy only) | Pathway-only interactive budget balance receipt |
+| `T1-WN-14` | `G9-NUM-FINANCIAL-APPLICATIONS` | Simple interest (`simple` 0–6 year bar series, 3 worked examples) | No dedicated studio scene (DB skill copy only) | Pathway-only simple-interest year slider |
+| `T1-WN-15` | `G9-NUM-FINANCIAL-APPLICATIONS` | Compound interest (`compound` simple vs compound bars, 3 worked examples) | No dedicated studio scene (DB skill copy only) | Pathway-only simple vs compound comparison visual |
+| `T1-WN-16` | `G9-NUM-FINANCIAL-APPLICATIONS` | Loans and hire purchase (`hire` deposit + monthly instalments receipt, 3 worked examples) | No dedicated studio scene (DB skill copy only) | Pathway-only hire-purchase instalment slider |
+| `T1-WN-17` | `G9-NUM-FINANCIAL-APPLICATIONS` | Exchange rates (`exchange` R18/US\$1 converter receipt, 3 worked examples) | No dedicated studio scene (DB skill copy only) | Pathway-only currency conversion slider |
+| `T1-WN-18` | `G9-NUM-FINANCIAL-APPLICATIONS` | Commission and rentals (`rental` R50 + R30/day receipt, 3 worked examples) | No dedicated studio scene (DB skill copy only) | Pathway-only rental day slider |
+| `T1-WN-19` | `G9-NUM-FINANCIAL-APPLICATIONS` | Mixed financial problems (`mixed` Shop A vs Shop B receipt, 3 worked examples) | No dedicated studio scene (DB skill copy only) | Pathway-only comparative shopping decision visual |
+
+#### Term 1–4 pathway ownership and authoritative boundary
+
+| Term / Pathway module | Sections | Authoritative DB / RPC layer | Checked-in TypeScript pathway layer |
+| --- | --- | --- | --- |
+| Term 1 · Whole numbers (`WholeNumbersPathway.tsx`, `WholeNumbersStudio.tsx`) | `T1-WN-01`..`T1-WN-19` (19) | Supabase `learning_skill_content`, topic/skill availability, recorded practice (`evaluate-learning-attempt`), baseline/endline assessments, and mastery state | Interactive visuals, guided worked examples, unscored concept checks, and discovery scenes (`WHOLE_NUMBERS_PATHWAY_REVIEW_STATUS = 'draft'`) |
+| Term 1 · Integers, Exponents, Patterns (`IntegersPathway.tsx`, `ExponentsPathway.tsx`, `PatternsPathway.tsx`) | `T1-INT-01`..`04`, `T1-EXP-01`..`04`, `T1-PAT-01`..`03` (11) | Same Supabase DB / RPC authority | Interactive number-line, exponent/reciprocal, and pattern visuals + guided examples |
+| Term 2 · Functions, Algebra, Equations, Graphs, Straight Lines (`Term2AlgebraPathway.tsx`, `Term2GraphsGeometryPathway.tsx`, `FormulaPathway.tsx`) | `T2-FN-01`..`03`, `T2-AE-01`..`11`, `T2-EQ-01`..`06`, `T2-GR-01`..`04`, `T2-GL-01`..`03` (27) | Same Supabase DB / RPC authority | Interactive algebra grids, balance models, Cartesian plotters, and angle-transversal diagrams |
+| Term 3 · 2D Shapes, Area & Perimeter, Data Handling, Probability (`Term3GeometryPathway.tsx`, `Term3DataProbPathway.tsx`) | `T3-2D-01`..`07`, `T3-AP-01`..`04`, `T3-DH-01`..`04`, `T3-PR-01`..`03` (18) | Same Supabase DB / RPC authority | Interactive triangle/polygon/Pythagoras, histogram/chart, and probability simulators |
+| Term 4 · 3D Objects, Surface Area & Volume, Transformations (`Term4SolidsPathway.tsx`, `Term4TransformPathway.tsx`) | `T4-3D-01`..`03`, `T4-SV-01`..`04`, `T4-TR-01`..`06` (13) | Same Supabase DB / RPC authority | Interactive solid/net, volume-scaling, and coordinate-transformation visuals |
+
+#### Consolidation decision (H-09)
+
+**Decision: Keep `WholeNumbersStudio.tsx` and `studentLearningPresentation.ts` intact until `WholeNumbersPathway.tsx` is curriculum-approved and enabled in production.** Do not retire or delete `WholeNumbersStudio.tsx` or `studentLearningPresentation.ts` while `WHOLE_NUMBERS_PATHWAY_REVIEW_STATUS` remains `'draft'` and production learners rely on the studio route.
+
+Consolidation prerequisites before retiring `WholeNumbersStudio.tsx` and `studentLearningPresentation.ts`:
+1. **Curriculum sign-off & production enablement**: Complete human curriculum review of all 19 sections (`T1-WN-01`..`T1-WN-19`), promote `WHOLE_NUMBERS_PATHWAY_REVIEW_STATUS` past `'draft'`, and enable `WholeNumbersPathway` in production.
+2. **Deep-link compatibility**: Preserve or cleanly redirect `?discovery=factors`, `?discovery=prime-factorisation`, and `?discovery=common` into the corresponding pathway sections (`T1-WN-03`, `T1-WN-04`, `T1-WN-05`) so existing bookmarks and tutor links do not break.
+3. **Interactive visual parity**: Carry forward (or explicitly sign off on replacing) the unique studio visuals not currently replicated in `WholeNumbersPathway`: the 24-cone `FactorsStage` array, the dual-route 60 factor tree (`6 × 10` vs `4 × 15`), the SVG `√2` and `π` proofs, and the configurable VAT rate control (`#receipt-vat`).
+4. **Presentation & DB alignment**: Reconcile `studentLearningPresentation.ts` learner-facing titles/summaries and `NumberFamiliesVisuals` worked-example visuals (`−7`, `√81`, `√20`) with approved `learning_skill_content` records so Supabase remains the single authoritative source for skill availability, practice, assessments, and approved copy.
 
 ## Term 1 · Integers
 

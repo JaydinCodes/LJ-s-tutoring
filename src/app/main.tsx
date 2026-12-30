@@ -1,6 +1,6 @@
 import React, { lazy, Suspense } from 'react';
 import ReactDOM from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
+import { BrowserRouter, useLocation } from 'react-router-dom';
 import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 import { initErrorReporting } from '../lib/monitoring/errorReporting';
 import '../styles/tailwind.css';
@@ -11,6 +11,11 @@ const PublicApp = lazy(() => import('./PublicApp').then((module) => ({ default: 
 
 function isPortalRoute(pathname: string) {
   return /^(?:\/dashboard|\/student|\/login|\/onboarding)(?:\/|$)/.test(pathname);
+}
+
+function AppShell() {
+  const { pathname } = useLocation();
+  return isPortalRoute(pathname) ? <PortalApp /> : <PublicApp />;
 }
 
 function AppBootFallback() {
@@ -34,7 +39,7 @@ ReactDOM.createRoot(rootNode).render(
     <BrowserRouter>
       <ErrorBoundary>
         <Suspense fallback={<AppBootFallback />}>
-          {isPortalRoute(window.location.pathname) ? <PortalApp /> : <PublicApp />}
+          <AppShell />
         </Suspense>
       </ErrorBoundary>
     </BrowserRouter>

@@ -67,3 +67,8 @@ web/.next/
 node_modules/
 .env
 .env.local
+
+# Local academic ingestion evidence and Python tooling
+.odysseus-ingestion/
+.venv-ingestion/
+__pycache__/

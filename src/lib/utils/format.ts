@@ -1,5 +1,23 @@
+export const SOUTH_AFRICAN_TIME_ZONE = 'Africa/Johannesburg';
+const southAfricanDate = new Intl.DateTimeFormat('sv-SE', { timeZone: SOUTH_AFRICAN_TIME_ZONE });
+
+export function southAfricanDateKey(date = new Date()) {
+  return southAfricanDate.format(date);
+}
+
+export function southAfricanSessionInstant(date: string, time: string) {
+  return Date.parse(`${date}T${time}+02:00`);
+}
+
+export function startOfCalendarWeek(date: string) {
+  const monday = new Date(`${date}T12:00:00Z`);
+  monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
+  return monday.toISOString().slice(0, 10);
+}
+
 export function formatDate(value?: string | null) {
-  if (!value) {
+  const date = new Date(value ?? '');
+  if (!Number.isFinite(date.getTime())) {
     return 'Date pending';
   }
 
@@ -7,7 +25,8 @@ export function formatDate(value?: string | null) {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-  }).format(new Date(value));
+    timeZone: SOUTH_AFRICAN_TIME_ZONE,
+  }).format(date);
 }
 
 export function formatCurrency(value: number) {

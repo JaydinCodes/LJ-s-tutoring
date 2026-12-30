@@ -19,7 +19,7 @@ import { selectDailyInsight } from './studentDailyInsight';
 import { useStudentAssignedTutorsQuery, useStudentDashboardQuery } from './studentQueries';
 import { useDueRetentionStep, useLearnerMasterySummary, useNextLearningStep } from '../learning/studentLearningQueries';
 import { daysUntil, getAssignmentStatusLabel } from '../assignments/assignmentStatus';
-import { formatDate } from '../../lib/utils/format';
+import { formatDate, southAfricanSessionInstant } from '../../lib/utils/format';
 import type { AssignmentSubmission, StudentAssignedTutor, StudentDashboardView, StudentProgress } from '../../types/lms';
 import type { LearnerMasterySummary } from '../learning/studentLearningRepository';
 
@@ -138,7 +138,7 @@ function NextSessionCard({ data, tutors }: { data: StudentDashboardView; tutors:
     .filter((session) => session.date && session.scheduling_status !== 'cancelled')
     .sort((left, right) => `${left.date}T${left.start_time || '00:00'}`.localeCompare(`${right.date}T${right.start_time || '00:00'}`));
   const now = Date.now();
-  const nextSession = sessions.find((session) => new Date(`${session.date}T${session.start_time || '00:00'}`).getTime() >= now);
+  const nextSession = sessions.find((session) => southAfricanSessionInstant(session.date, session.start_time || '00:00') >= now);
 
   return (
     <article className="student-session-card studio-session xl:col-span-5">

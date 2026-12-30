@@ -1,6 +1,5 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { Toaster } from 'sonner';
 import { ProtectedRoute } from '../features/auth/ProtectedRoute';
 import { routeRedirects } from './routeManifest';
 
@@ -13,7 +12,6 @@ const AdminAuditRoute = lazy(() => import('../features/admin/AdminOperationsRout
 const AdminAiGradingRoute = lazy(() => import('../features/assignments/AssignmentMarkingWorkspace').then((module) => ({ default: module.AdminMarkingWorkspace })));
 const AdminOpsRunbookRoute = lazy(() => import('../features/admin/AdminOperationsRoutes').then((module) => ({ default: module.AdminOpsRunbookRoute })));
 const AdminPrivacyRequestsRoute = lazy(() => import('../features/admin/AdminOperationsRoutes').then((module) => ({ default: module.AdminPrivacyRequestsRoute })));
-const AdminReconciliationRoute = lazy(() => import('../features/admin/AdminOperationsRoutes').then((module) => ({ default: module.AdminReconciliationRoute })));
 const AdminRetentionRoute = lazy(() => import('../features/admin/AdminOperationsRoutes').then((module) => ({ default: module.AdminRetentionRoute })));
 const AdminInvoicesRoute = lazy(() => import('../features/admin/AdminInvoicesRoute').then((module) => ({ default: module.AdminInvoicesRoute })));
 const AdminCommunicationsRoute = lazy(() => import('../features/admin/AdminCommunicationsRoute').then((module) => ({ default: module.AdminCommunicationsRoute })));
@@ -123,9 +121,7 @@ function RouteLoadingFallback() {
 
 export function App() {
   return (
-    <>
-      <Toaster position="top-right" richColors />
-      <Suspense fallback={<RouteLoadingFallback />}>
+    <Suspense fallback={<RouteLoadingFallback />}>
         <Routes>
           <Route path="/" element={<PublicHomeRoute />} />
           {routeRedirects.map((redirect) => <Route key={redirect.from} path={redirect.from} element={<Navigate to={redirect.to} replace />} />)}
@@ -168,7 +164,7 @@ export function App() {
         <Route path="/dashboard/admin/invoices" element={<ProtectedRoute roles={['admin']}><AdminInvoicesRoute /></ProtectedRoute>} />
         <Route path="/dashboard/admin/payments" element={<ProtectedRoute roles={['admin']}><AdminPaymentsRoute /></ProtectedRoute>} />
         <Route path="/dashboard/admin/payroll" element={<ProtectedRoute roles={['admin']}><AdminPayrollRoute /></ProtectedRoute>} />
-        <Route path="/dashboard/admin/reconciliation" element={<ProtectedRoute roles={['admin']}><AdminReconciliationRoute /></ProtectedRoute>} />
+        <Route path="/dashboard/admin/reconciliation" element={<ProtectedRoute roles={['admin']}><Navigate to="/dashboard/admin/payments?view=receipts" replace /></ProtectedRoute>} />
         <Route path="/dashboard/admin/audit" element={<ProtectedRoute roles={['admin']}><AdminAuditRoute /></ProtectedRoute>} />
         <Route path="/dashboard/admin/ai-grading" element={<ProtectedRoute roles={['admin']}><AdminAiGradingRoute /></ProtectedRoute>} />
         <Route path="/dashboard/admin/privacy-requests" element={<ProtectedRoute roles={['admin']}><AdminPrivacyRequestsRoute /></ProtectedRoute>} />
@@ -202,6 +198,5 @@ export function App() {
           <Route path="*" element={<NotFoundRoute />} />
         </Routes>
       </Suspense>
-    </>
   );
 }

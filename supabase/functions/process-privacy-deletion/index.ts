@@ -7,12 +7,8 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { z } from 'npm:zod@3';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+import { deletionCorsHeaders, matchesWorkerCredential } from '../_shared/deletion-worker-request.ts';
+import { revokeMoodleLearner } from '../_shared/moodle-revocation.ts';
 
 const RequestSchema = z.object({
   requestId: z.string().uuid().optional(),
@@ -20,6 +16,7 @@ const RequestSchema = z.object({
 }).refine((value) => Boolean(value.requestId || value.resume), {
   message: 'requestId_or_resume_required',
 });
+const MoodlePrivacyLinksSchema = z.array(z.object({ organization_id: z.string().uuid() }));
 
 type ProcessingState =
   | 'queued'
@@ -48,8 +45,10 @@ interface StorageManifestRow {
 }
 
 function messageOf(error: unknown): string {
-  if (error instanceof Error) return error.message;
   if (typeof error === 'string') return error;
+  if (error && typeof error === 'object' && 'message' in error && typeof error.message === 'string') {
+    return error.message;
+  }
   return 'unknown_error';
 }
 
@@ -86,7 +85,8 @@ function statusForError(message: string): number {
   if (message === 'rate_limited') return 429;
   if (message === 'privacy_request_not_found') return 404;
   if (message === 'privacy_request_is_not_deletion') return 409;
-  if (message === 'privacy_deletion_busy') return 409;
+  if (message === 'privacy_deletion_busy' || message === 'privacy_deletion_lease_lost') return 409;
+  if (message.startsWith('moodle_')) return 503;
   return 500;
 }
 
@@ -99,30 +99,29 @@ function chunks<T>(items: T[], size: number): T[][] {
 }
 
 Deno.serve(async (req) => {
+  const url = Deno.env.get('SUPABASE_URL') ?? '';
+  const corsHeaders = deletionCorsHeaders(req, url);
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
       status,
-      headers: { ...corsHeaders, 'content-type': 'application/json' },
+      headers: new Headers([...corsHeaders, ['content-type', 'application/json']]),
     });
 
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+    return new Response(null, { status: 204, headers: corsHeaders });
   }
 
   if (req.method !== 'POST') {
     return json({ error: 'method_not_allowed' }, 405);
   }
 
-  const url = Deno.env.get('SUPABASE_URL');
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 
   if (!url || !serviceRoleKey) {
     return json({ error: 'supabase_admin_not_configured' }, 501);
   }
 
-  const token = (req.headers.get('Authorization') || '')
-    .replace(/^Bearer\s+/i, '')
-    .trim();
+  const token = /^Bearer (\S+)$/i.exec(req.headers.get('Authorization') ?? '')?.[1];
 
   if (!token) {
     return json({ error: 'supabase_bearer_required' }, 401);
@@ -137,10 +136,12 @@ Deno.serve(async (req) => {
   });
 
   let requestId: string | null = null;
+  let ownsLease = false;
   let stage = 'authorize';
+  const claimToken = crypto.randomUUID();
 
   try {
-    const isTrustedWorker = token === serviceRoleKey;
+    const isTrustedWorker = matchesWorkerCredential(token, serviceRoleKey);
     let authenticatedUserId: string | null = null;
 
     if (!isTrustedWorker) {
@@ -153,12 +154,12 @@ Deno.serve(async (req) => {
 
       const { data: callerProfile, error: callerProfileError } = await admin
         .from('profiles')
-        .select('role')
+        .select('role, account_status')
         .eq('auth_user_id', authenticatedUserId)
         .maybeSingle();
 
       if (callerProfileError) throw callerProfileError;
-      if ((callerProfile as { role?: string } | null)?.role !== 'admin') {
+      if (callerProfile?.role !== 'admin' || callerProfile.account_status !== 'active') {
         throw new Error('admin_required');
       }
       const { data: rateLimitAllowed, error: rateLimitError } = await admin.rpc(
@@ -179,12 +180,10 @@ Deno.serve(async (req) => {
       }
     }
 
-    const parsed = RequestSchema.safeParse(await req.json());
+    const parsed = RequestSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
       return json({ error: 'invalid_request', details: parsed.error.flatten() }, 400);
     }
-
-    const claimToken = crypto.randomUUID();
 
     if (isTrustedWorker && parsed.data.resume && !parsed.data.requestId) {
       const { data: nextRequestId, error: nextRequestError } = await admin.rpc(
@@ -198,7 +197,7 @@ Deno.serve(async (req) => {
       requestId = parsed.data.requestId ?? null;
     }
 
-    if (!requestId) throw new Error('requestId_or_resume_required');
+    if (!requestId) return json({ error: 'requestId_or_resume_required' }, 400);
 
     // Stage 1: DB privacy lock. This immediately removes the Auth -> profile
     // authorization mapping and makes the student operationally inactive.
@@ -213,15 +212,14 @@ Deno.serve(async (req) => {
     if (context.already_completed || context.processing_state === 'completed') {
       return json({ completed: true, alreadyCompleted: true });
     }
+    ownsLease = true;
+    const claim = { p_request_id: requestId, p_claim_token: claimToken };
 
     const authUserId = context.auth_user_id ?? null;
     let processingState = context.processing_state;
 
     const renewLease = async () => {
-      const { error } = await admin.rpc('renew_student_privacy_deletion_lease', {
-        p_request_id: requestId,
-        p_claim_token: claimToken,
-      });
+      const { error } = await admin.rpc('renew_student_privacy_deletion_lease', claim);
       if (error) throw error;
     };
 
@@ -244,7 +242,7 @@ Deno.serve(async (req) => {
 
       const { error: markBanError } = await admin.rpc(
         'mark_student_privacy_auth_banned',
-        { p_request_id: requestId },
+        claim,
       );
       if (markBanError) throw markBanError;
 
@@ -265,7 +263,7 @@ Deno.serve(async (req) => {
       const manifest = (manifestData ?? []) as StorageManifestRow[];
       const { error: manifestReceiptError } = await admin.rpc(
         'record_student_privacy_storage_manifest',
-        { p_request_id: requestId, p_files_expected: manifest.length },
+        { ...claim, p_files_expected: manifest.length },
       );
       if (manifestReceiptError) throw manifestReceiptError;
       const byBucket = new Map<string, string[]>();
@@ -280,6 +278,7 @@ Deno.serve(async (req) => {
 
       for (const [bucket, paths] of byBucket) {
         for (const batch of chunks(paths, 1000)) {
+          await renewLease();
           const { error: removeError } = await admin.storage.from(bucket).remove(batch);
           if (removeError) throw removeError;
           removed += batch.length;
@@ -289,7 +288,7 @@ Deno.serve(async (req) => {
       const { error: markStorageError } = await admin.rpc(
         'mark_student_privacy_storage_deleted',
         {
-          p_request_id: requestId,
+          ...claim,
           p_files_removed: removed,
         },
       );
@@ -298,14 +297,38 @@ Deno.serve(async (req) => {
       processingState = 'storage_deleted';
     }
 
-    // Stage 4: erase/anonymize the explicit application-data manifest.
+    // Stage 4: disable access at Moodle before erasing its local identity links.
     if (processingState === 'storage_deleted') {
+      stage = 'moodle_revocation';
+      await renewLease();
+      const studentId = context.student_id;
+      if (!studentId) throw new Error('privacy_request_subject_required');
+      const { data: links, error: linkError } = await admin.rpc('get_student_moodle_privacy_links', {
+        p_student_id: studentId,
+      });
+      if (linkError) throw new Error('moodle_privacy_links_unavailable');
+      const parsedLinks = MoodlePrivacyLinksSchema.safeParse(links);
+      if (!parsedLinks.success) throw new Error('moodle_privacy_links_invalid');
+
+      for (const link of parsedLinks.data) {
+        await renewLease();
+        const outcome = await revokeMoodleLearner({
+          supabaseUrl: url,
+          serviceRoleKey,
+          moodleBaseUrl: Deno.env.get('MOODLE_BASE_URL'),
+          moodleAdminToken: Deno.env.get('MOODLE_ADMIN_TOKEN'),
+          studentId,
+          organizationId: link.organization_id,
+          mode: 'privacy_erasure',
+        });
+        if (outcome.status === 'failed') throw new Error(outcome.error);
+        if (outcome.status === 'not_linked') throw new Error('moodle_privacy_link_changed');
+      }
+
       stage = 'db_erased';
       await renewLease();
 
-      const { error: eraseError } = await admin.rpc('erase_student_privacy_data', {
-        p_request_id: requestId,
-      });
+      const { error: eraseError } = await admin.rpc('erase_student_privacy_data', claim);
       if (eraseError) throw eraseError;
 
       processingState = 'db_erased';
@@ -326,7 +349,7 @@ Deno.serve(async (req) => {
 
       const { error: markAuthDeletedError } = await admin.rpc(
         'mark_student_privacy_auth_deleted',
-        { p_request_id: requestId },
+        claim,
       );
       if (markAuthDeletedError) throw markAuthDeletedError;
 
@@ -340,7 +363,7 @@ Deno.serve(async (req) => {
 
       const { data: finalData, error: finalError } = await admin.rpc(
         'finalize_student_privacy_deletion',
-        { p_request_id: requestId },
+        claim,
       );
       if (finalError) throw finalError;
 
@@ -354,10 +377,11 @@ Deno.serve(async (req) => {
 
     // Best-effort failure marker. Persist/log only a normalized code, never a
     // vendor error string that could contain the erased subject's PII.
-    if (requestId) {
+    if (requestId && ownsLease) {
       try {
         await admin.rpc('record_student_privacy_deletion_error', {
           p_request_id: requestId,
+          p_claim_token: claimToken,
           p_stage: stage,
           p_error: errorCode,
         });

@@ -30,7 +30,7 @@ test('React client source never embeds Moodle credentials, tokens, internal host
   }
 });
 
-test('all client Moodle hooks enforce explicit opt-in flags, strict origins, and zero cache retention', () => {
+test('all client Moodle hooks enforce explicit opt-in flags, strict origins, and bounded scoped caching', () => {
   for (const relativePath of [
     ['src', 'features', 'learning', 'useGrade9StudyNotes.ts'],
     ['src', 'features', 'students', 'moodleGradebook.ts'],
@@ -41,8 +41,11 @@ test('all client Moodle hooks enforce explicit opt-in flags, strict origins, and
     assert.match(source, /import\.meta\.env\.DEV && import\.meta\.env\.VITE_MOODLE_ATP_SANDBOX === 'true'/);
     assert.match(source, /127\\\.0\\\.0\\\.1\|localhost/);
     assert.match(source, /retry:\s*false/);
-    assert.match(source, /gcTime:\s*0/);
-    assert.match(source, /staleTime:\s*0/);
+    assert.match(source, /const MOODLE_GC_TIME_MS = 10 \* 60 \* 1000/);
+    assert.match(source, /const MOODLE_STALE_TIME_MS = 5 \* 60 \* 1000/);
+    assert.match(source, /gcTime:\s*MOODLE_GC_TIME_MS/);
+    assert.match(source, /staleTime:\s*MOODLE_STALE_TIME_MS/);
+    assert.match(source, /refetchOnWindowFocus:\s*false/);
     assert.match(source, /\[<>\\p\{Cc\}\]/u, 'must reject HTML angle brackets and control characters');
   }
 });
@@ -52,22 +55,23 @@ test('production and sandbox Moodle Edge Functions enforce fail-closed JWT, HTTP
   const configToml = read('supabase', 'config.toml');
   assert.match(configToml, /\[functions\.moodle-courses\][\s\S]*?verify_jwt\s*=\s*true/);
 
-  const edgePolicy = read('scripts', 'verify-edge-function-policy.cjs');
-  assert.match(edgePolicy, /'moodle-courses'/);
+  assert.equal(require('../../scripts/verify-edge-function-policy.cjs').readLocalPolicy().get('moodle-courses'), true);
 
   const deployProd = read('.github', 'workflows', 'deploy-production.yml');
   assert.match(deployProd, /\bmoodle-courses\b/);
 
   const prodHandler = read('supabase', 'functions', 'moodle-courses', 'handler.ts');
+  const core = read('supabase', 'functions', '_shared', 'moodle-core.ts');
   assert.match(prodHandler, /'cache-control': 'no-store'/);
-  assert.match(prodHandler, /redirect: 'error'/);
-  assert.match(prodHandler, /AbortSignal\.timeout\(8000\)/);
+  assert.match(core, /redirect: 'error'/);
+  assert.match(prodHandler, /timeoutMs: 8000/);
+  assert.match(core, /AbortSignal\.timeout\(adapter\.timeoutMs \?\? 8000\)/);
   assert.match(prodHandler, /normalizeHttpsMoodleBaseUrl/);
-  assert.match(prodHandler, /const before = await verifyCaller\(/);
-  assert.match(prodHandler, /const after = await verifyCaller\(/);
-  assert.match(prodHandler, /site\.downloadfiles === 0[\s\S]{0,60}site\.uploadfiles === 0/);
-  assert.match(prodHandler, /userRow\.userid === expectedUserId/);
-  assert.match(prodHandler, /if \(!mapping\.marksReleased && !mapping\.feedbackReleased\) continue/);
+  assert.match(core, /const before = await [^\r\n]*verifyCaller\(/);
+  assert.match(core, /const after = await [^\r\n]*verifyCaller\(/);
+  assert.match(core, /site\.downloadfiles === 0[\s\S]{0,60}site\.uploadfiles === 0/);
+  assert.match(core, /userRow\.userid === expectedUserId/);
+  assert.match(core, /if \(!mapping\.marksReleased && !mapping\.feedbackReleased\) continue/);
 
   // Local Docker sandbox adapter remains intact and strictly caller-JWT-only
   const sandboxAdapter = read('tests', 'integration', 'moodle', 'supabase', 'functions', 'moodle-courses', 'courses.mts');

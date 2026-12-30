@@ -146,7 +146,7 @@ function MarkEditPanel({ row, onSaved }: { row: AdminMarkbookRow; onSaved: () =>
         </p>
       ) : null}
       <form className="mt-3 grid gap-3" onSubmit={(event) => void submit(event)}>
-        <FormField label="Marks awarded" hint="Must be between 0 and 100.">
+        <FormField label="Overall percentage (%)" hint="Must be between 0 and 100.">
           <TextInput type="number" min="0" max="100" step="0.01" value={marksAwarded} onChange={(event) => setMarksAwarded(event.target.value)} />
         </FormField>
         <FormField label="Status">

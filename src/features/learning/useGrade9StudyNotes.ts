@@ -12,6 +12,9 @@ const sandbox = import.meta.env.DEV && import.meta.env.VITE_MOODLE_ATP_SANDBOX =
   && /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\/?$/.test(supabaseUrl ?? '');
 const moodleEnabled = liveMoodle || sandbox;
 
+const MOODLE_STALE_TIME_MS = 5 * 60 * 1000;
+const MOODLE_GC_TIME_MS = 10 * 60 * 1000;
+
 export type MoodleLevelGuide = Readonly<{
   topicCode: string;
   subtopic: string;
@@ -19,9 +22,24 @@ export type MoodleLevelGuide = Readonly<{
   prompt: string;
 }>;
 
-function parseNotes(value: unknown) {
-  if (!value || typeof value !== 'object' || !('status' in value) || value.status !== 'ready'
-    || !('notes' in value) || !Array.isArray(value.notes)) throw new Error('Invalid study notes');
+type NotesPayload =
+  | { linked: false; notes: ReadonlyMap<string, string> }
+  | { linked: true; notes: ReadonlyMap<string, string> };
+
+type LevelGuidesPayload =
+  | { linked: false; guides: readonly MoodleLevelGuide[] }
+  | { linked: true; guides: readonly MoodleLevelGuide[] };
+
+function parseNotes(value: unknown): NotesPayload {
+  if (!value || typeof value !== 'object' || !('status' in value)) {
+    throw new Error('Invalid study notes');
+  }
+  if (value.status === 'not_linked') {
+    return { linked: false, notes: new Map<string, string>() };
+  }
+  if (value.status !== 'ready' || !('notes' in value) || !Array.isArray(value.notes)) {
+    throw new Error('Invalid study notes');
+  }
 
   const ids = new Set(grade9YearPlan.flatMap(topic => topic.subtopics.map(item => item.id)));
   const notes = new Map<string, string>();
@@ -32,12 +50,19 @@ function parseNotes(value: unknown) {
       || /[<>\p{Cc}]/u.test(item.text)) throw new Error('Invalid study note');
     notes.set(item.subtopic, item.text);
   }
-  return notes;
+  return { linked: true, notes };
 }
 
-function parseLevelGuides(value: unknown): readonly MoodleLevelGuide[] {
-  if (!value || typeof value !== 'object' || !('status' in value) || value.status !== 'ready'
-    || !('levelGuides' in value) || !Array.isArray(value.levelGuides)) throw new Error('Invalid Moodle level guides');
+function parseLevelGuides(value: unknown): LevelGuidesPayload {
+  if (!value || typeof value !== 'object' || !('status' in value)) {
+    throw new Error('Invalid Moodle level guides');
+  }
+  if (value.status === 'not_linked') {
+    return { linked: false, guides: [] };
+  }
+  if (value.status !== 'ready' || !('levelGuides' in value) || !Array.isArray(value.levelGuides)) {
+    throw new Error('Invalid Moodle level guides');
+  }
 
   const topicCodes = new Set(grade9YearPlan.map(topic => topic.topicCode));
   const subtopicIds = new Set(grade9YearPlan.flatMap(topic => topic.subtopics.map(item => item.id)));
@@ -64,7 +89,7 @@ function parseLevelGuides(value: unknown): readonly MoodleLevelGuide[] {
       prompt: candidate.prompt,
     });
   }
-  return guides;
+  return { linked: true, guides };
 }
 
 async function loadNotes({ signal }: { signal: AbortSignal }) {
@@ -95,32 +120,32 @@ export function useGrade9StudyNotes() {
     queryFn: loadNotes,
     enabled,
     retry: false,
-    gcTime: 0,
-    staleTime: 0,
-    refetchOnWindowFocus: true,
+    gcTime: MOODLE_GC_TIME_MS,
+    staleTime: MOODLE_STALE_TIME_MS,
+    refetchOnWindowFocus: false,
   });
   if (!enabled) return null;
-  // Do not show an earlier response while access is being rechecked or after a failed refresh.
   if (query.fetchStatus === 'paused' || query.isError) return { state: 'error' as const, retry: query.refetch };
-  if (query.isFetching || query.isPending) return { state: 'loading' as const };
-  return { state: 'ready' as const, notes: query.data };
+  if (query.isPending) return { state: 'loading' as const };
+  if (!query.data.linked) return { state: 'unlinked' as const };
+  return { state: 'ready' as const, notes: query.data.notes };
 }
 
-export function useGrade9MoodleLevelGuides() {
+export function useGrade9MoodleLevelGuides(active = true) {
   const scope = useStudentScope();
-  const enabled = moodleEnabled && scope !== 'anonymous';
+  const enabled = moodleEnabled && scope !== 'anonymous' && active;
   const query = useQuery({
     queryKey: [...studentLearningQueryKeys.all, scope, 'grade9-maths-2026', 'level-guides'],
     queryFn: loadLevelGuides,
     enabled,
     retry: false,
-    gcTime: 0,
-    staleTime: 0,
-    refetchOnWindowFocus: true,
+    gcTime: MOODLE_GC_TIME_MS,
+    staleTime: MOODLE_STALE_TIME_MS,
+    refetchOnWindowFocus: false,
   });
   if (!enabled) return null;
   if (query.fetchStatus === 'paused' || query.isError) return { state: 'error' as const, retry: query.refetch };
-  if (query.isFetching || query.isPending) return { state: 'loading' as const };
-  return { state: 'ready' as const, guides: query.data };
+  if (query.isPending) return { state: 'loading' as const };
+  if (!query.data.linked) return { state: 'unlinked' as const };
+  return { state: 'ready' as const, guides: query.data.guides };
 }
-

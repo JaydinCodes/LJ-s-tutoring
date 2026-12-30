@@ -126,11 +126,7 @@ export function ProtectedRoute({ roles, children }: { roles: SupportedDashboardR
       </GuardShell>
     );
   }
-  if (currentRole === 'student') {
-    return <TemporaryPasswordGate key={auth.session.user.id}>{children}</TemporaryPasswordGate>;
-  }
-
-  return <>{children}</>;
+  return <TemporaryPasswordGate key={auth.session.user.id}>{children}</TemporaryPasswordGate>;
 }
 
 function GuardMonitoringEvent({

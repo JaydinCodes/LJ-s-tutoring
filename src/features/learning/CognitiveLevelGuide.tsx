@@ -15,6 +15,7 @@ import guideStyles from './cognitive-level-guide.css?inline';
 type MoodleGuideState =
   | null
   | { state: 'loading' }
+  | { state: 'unlinked' }
   | { state: 'error'; retry: () => void }
   | { state: 'ready'; guides: readonly MoodleLevelGuide[] };
 

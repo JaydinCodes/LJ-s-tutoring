@@ -135,3 +135,8 @@ Important completion work remains:
 - Removal of duplicate inline guardian fields.
 - Explicit enable/disable enforcement and safety review for Community before any
   real-user access.
+
+The pending remediation adds Independent Practice, progress-report PDFs,
+communications and Moodle links to the explicit lifecycle. The retention and
+deletion register records disposition and the remaining decisions for provider
+records and tutor payslips. [Data retention and deletion](DATA_RETENTION_AND_DELETION.md)
