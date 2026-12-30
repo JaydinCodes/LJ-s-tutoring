@@ -52,6 +52,8 @@ jobs:
 
       - name: Install dependencies
         if: steps.preview_configuration.outputs.configured == 'true'
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
         run: HUSKY=0 npm ci
 
       - name: Build
