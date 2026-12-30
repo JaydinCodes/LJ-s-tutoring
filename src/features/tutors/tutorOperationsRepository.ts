@@ -1,3 +1,4 @@
+import { isE2EAuthMockEnabled } from '../../lib/e2e/mockAuth';
 import { requireSupabase } from '../../lib/supabase/client';
 import { callRpc } from '../../lib/supabase/rpc';
 import { weeklyReportPayload } from '../../lib/schema/json';
@@ -127,13 +128,22 @@ function mapSessionRow(row: SessionRecord, studentName?: string): TutorSession {
   };
 }
 
-export async function loadTutorSessions(tutorId: string, signal: AbortSignal): Promise<{ sessions: TutorSession[] }> {
+export async function loadTutorSessions(
+  tutorId?: string,
+  signal = new AbortController().signal,
+): Promise<{ sessions: TutorSession[] }> {
+  if (isE2EAuthMockEnabled()) {
+    return { sessions: [] };
+  }
+
   const client = requireSupabase();
+  const currentTutorId = tutorId ?? await getCurrentTutorId();
+  signal.throwIfAborted();
 
   const sessionsResult = await client
     .from('sessions')
     .select('*')
-    .eq('tutor_id', tutorId)
+    .eq('tutor_id', currentTutorId)
     .order('date', { ascending: false })
     .order('start_time', { ascending: false })
     .abortSignal(signal);

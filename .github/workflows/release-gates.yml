@@ -166,6 +166,9 @@ jobs:
       - name: Run local Edge Function authorization matrix
         run: npm run test:edge:auth:runtime
 
+      - name: Verify retention failure and retry on disposable Supabase
+        run: node scripts/verify-local-retention-e2e.cjs
+
       - name: Stop disposable Supabase
         if: ${{ !cancelled() && (steps.runtime.outcome == 'success' || steps.runtime.outcome == 'failure') }}
         run: npx supabase stop --no-backup

@@ -40,7 +40,7 @@ async function getCurrentTutor(signal: AbortSignal) {
   return { profile, tutor };
 }
 
-export async function loadTutorDashboard(signal: AbortSignal): Promise<TutorDashboardView> {
+export async function loadTutorDashboard(signal = new AbortController().signal): Promise<TutorDashboardView> {
   if (isE2EAuthMockEnabled()) {
     return getE2ETutorDashboard();
   }

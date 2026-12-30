@@ -1,36 +1,36 @@
 {
-  "schemaVersion": "1.0",
-  "generatedAt": "2026-10-06T10:27:59.691Z",
-  "releaseId": "release-2026-10-06",
+  "schemaVersion": "2.0",
+  "generatedAt": "2026-12-30T08:18:57.056Z",
+  "releaseId": "release-2026-12-30",
   "ci": {
-    "runId": "local",
-    "ref": "local",
-    "sha": "local",
-    "workflow": "release-gates"
+    "runId": "52709170137",
+    "ref": "main",
+    "sha": "510be6a535bcb9601ef633f43d54072d46c75564",
+    "workflow": "Release Gates"
   },
   "gates": [
     {
-      "name": "rollback_plan",
+      "name": "quality",
       "status": "passed"
     },
     {
-      "name": "security_lint",
+      "name": "database_runtime",
+      "status": "failed"
+    },
+    {
+      "name": "static_qa",
       "status": "passed"
     },
     {
-      "name": "dependency_audit_prod",
+      "name": "lighthouse",
       "status": "passed"
     },
     {
-      "name": "integration_tests",
+      "name": "mock_browser",
       "status": "passed"
     },
     {
-      "name": "build",
-      "status": "passed"
-    },
-    {
-      "name": "performance_budgets",
+      "name": "rollback_plan_check",
       "status": "passed"
     }
   ],

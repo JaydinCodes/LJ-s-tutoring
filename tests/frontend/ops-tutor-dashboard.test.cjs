@@ -15,7 +15,7 @@ test('OPS-04 tutor dashboard is an allocation-scoped operations cockpit', () => 
   const types = read('src/types/lms.ts');
 
   assert.match(repository, /from\('tutor_student_allocations'\)\.select\('\*'\)\.eq\('tutor_id', tutor\.id\)\.eq\('status', 'active'\)/);
-  assert.match(repository, /loadTutorSessions\(\),/);
+  assert.match(repository, /loadTutorSessions\(tutor\.id, signal\)/);
   assert.match(repository, /markingQueue = enrichedSubmissions\.filter/);
   assert.match(repository, /learnerProgress: allocations\.map/);
   assert.match(repository, /pending_submissions:/);

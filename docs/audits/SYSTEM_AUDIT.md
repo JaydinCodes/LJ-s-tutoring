@@ -1,5 +1,7 @@
 # Project Odysseus — Full System Audit (Packet 10)
 
+The findings below preserve the Packet 10 observations. See the [Packet 20R evidence and current release decision](../../releases/evidence/PACKET_20R_RELEASE_CLOSURE.md) for live catalog changes, exact-SHA CI results and outstanding release blockers.
+
 **Audit Date:** 2026-12-28
 
 **Audit Mode:** Strictly read-only technical and functional audit (zero application, schema, or config modifications)

@@ -66,14 +66,18 @@ Recovery uses the current `main` schema. The original `feature/whole-numbers-pat
 | **Academic Packet 04 — Independent Practice (Early Draft)** | `20261227120000_independent_learning_practice.sql` | **SUPERSEDED BY PR #164** | Preserved the released SQL and the original workspace copy. The differences include catalogue availability and the practice-start RPC contract. |
 | **Academic Packet 06 — Content Analytics** | `src/features/learning/AcademicContentAnalytics.tsx`, `20261227130000_academic_content_analytics.sql` | **SUPERSEDED BY PACKET 09** | Reconciled in `docs/content/EDUCATIONAL_QUALITY.md`. Retired reserved timestamp `20261229131000`; tutor/class cohort analytics and short incorrect response text deferred as separate privacy decisions; per-attempt `observations` dropped. |
 
-### Open GitHub PRs (Observed `2026-12-28`)
+### Previously open GitHub PRs (Observed `2026-12-28`)
 - **PR `#167`** (`fix/student-hover-sidebar`): Hover-reveal desktop sidebar rail — review against `main`.
 - **PR `#166`** (`fix/grade9-practice-availability`): Explain Grade 9 practice access errors — review against `main`.
 - **13 open Dependabot PRs** (`#70`–`#126`, Sept–Nov 2026): Refresh after Packet 15 tooling upgrades.
 
 ---
 
-## 3. Current Packet
+## 3. Current packet
+
+**Packet 20R Release Closure: NO-GO, open.** PR #169 merged as 510be6a. The exact-main Release Gates failed, production deployment was skipped, and d6e7560 remains the last confirmed production revision. Draft PR #170 carries the follow-up candidate. Independent review, clean hosted gates on the final revision, security/operations approvals, finance disposition and production verification remain open. See the [Packet 20R evidence and release decision](../../releases/evidence/PACKET_20R_RELEASE_CLOSURE.md).
+
+### Remediation implementation history
 
 | Packet | Title | Status | Outputs |
 | --- | --- | :---: | --- |
@@ -83,7 +87,7 @@ Recovery uses the current `main` schema. The original `feature/whole-numbers-pat
 | **Packet 12** | Moodle stabilisation | **LOCAL VERIFIED (CUTOVER APPROVAL PENDING)** | 22/22 Moodle unit/contract tests and 3/3 Playwright Moodle E2E tests passed; read-only HTTPS probes confirmed `https://moodle.projectodysseus.live` login (200) and REST token rejection (200 `invalidtoken`). Azure Managed Identity ACR pull, PostgreSQL outbound-IP/VNet firewall replacement, dual-location `VITE_MOODLE_LIVE_ENABLED` kill switch, and `< 2026122900` fail-closed rollback documented in `ops/moodle/README.md`. Blocked on owner approval for Azure cutover + approved synthetic learner/token for deployed plugin verification. |
 | **Packet 13** | Portal reliability and role UX | **VERIFIED (`9d5d409`)** | Fixed `SchedulingCalendar` modal Escape/focus trap and deallocated learner label, added 250ms debounce to `AdminGlobalSearchDialog`, fixed tutor Teach Calendar RLS join in `schedulingRepository.ts`, fixed GoTrue revoked refresh-token handling in `TemporaryPasswordGate.tsx`, added mobile `More`/Sign-out access for parent/NGO shells in `DashboardShell.tsx`, and cancelled in-flight queries on `signOut` (`authService.ts` + `studentDashboardRepository.ts`). Verified `playwright.accounts.config.ts` (**10/10 passed**) and full real-Supabase `npm run test:e2e:supabase` (**42 passed + 1 Golden Demo reset passed = 43/43**, including all 8/8 `packet13-portal-journeys.spec.ts` desktop & mobile flows). |
 | **Packet 14** | Learning, curriculum and assessment | **COMPLETED (BULK INGESTION FAIL-CLOSED)** | Recorded full `T1-WN-01`..`T1-WN-19` & Term 1–4 pathway equivalence matrix in `docs/content/GRADE9_INSTRUCTIONAL_COVERAGE.md` (preserving `WholeNumbersStudio` & `studentLearningPresentation` until curriculum sign-off). Added `<MathText>` across `AssignmentMarkingWorkspace`, `TutorSubmissionReviewCard`, `StudentAssignmentDetailRoute`, `StudentResultsRoute`; clarified `Overall percentage (%)` labels; gated `learningAction` on `feedback_released`; removed unused `RubricBuilder.tsx`; 8/8 marking tests passed. Small ingestion pilot on Grade 9 source docs ran cleanly (20/20 unit tests; 4-doc exploratory + 8-doc benchmark pilots recorded in `docs/content/ACADEMIC_DOCUMENT_INGESTION.md`; bulk mode remains fail-closed on notation 14/19, memo links 0/3, diagrams 0/5). |
-| **Packet 15** | Build, CI/CD and hygiene | **LOCAL GATES VERIFIED (`9d5d409`; HOSTED CI PENDING AUTH)** | Removed unused `@gsap/react`, `sonner`, `overrides.vitest`, `Reveal.tsx`, `AdminUsersRoute.tsx`, unreachable create-student form, and 3.39 MB of unreferenced/oversized assets. All 6 `.github/workflows/release-gates.yml` lanes (`quality`, `database_runtime`, `static_qa`, `lighthouse`, `mock_browser`, `rollback_plan_check`) verified locally on candidate commit `9d5d40984389dbf0f590421f46dadd2f19d5b4c9` and accepted by `node scripts/validate-release-evidence.js` (`releases/evidence/latest-release-gates.json`, `releases/rollback/latest.md`). Hosted GitHub Actions CI run, branch push, merge, and production deploy require separate owner authorization. |
+| **Packet 15** | Build, CI/CD and hygiene | **LOCAL GATES VERIFIED (`9d5d409`; HOSTED CI PENDING AUTH)** | Removed unused `@gsap/react`, `sonner`, `overrides.vitest`, `Reveal.tsx`, `AdminUsersRoute.tsx`, unreachable create-student form, and 3.39 MB of unreferenced/oversized assets. All 6 `.github/workflows/release-gates.yml` lanes (`quality`, `database_runtime`, `static_qa`, `lighthouse`, `mock_browser`, `rollback_plan_check`) verified locally on candidate commit `9d5d40984389dbf0f590421f46dadd2f19d5b4c9` and accepted by `node scripts/validate-release-evidence.js` (`releases/evidence/latest-release-gates.json`, `releases/rollback/latest.md`). The subsequent PR and exact-main hosted outcomes are recorded above. |
 
 ### Gateway-Level Auth & Release-Gate Verification (Candidate `9d5d409`)
 
@@ -101,11 +105,13 @@ Recovery uses the current `main` schema. The original `feature/whole-numbers-pat
   - `mock_browser`: **PASSED** (`npm run test:e2e`: 148 passed, 0 failed, 68 skipped).
   - `rollback_plan_check`: **PASSED** (`node scripts/generate-rollback-plan.js` && `node scripts/check-rollback-plan.js` -> `releases/rollback/latest.md`).
   - Evidence validation: **PASSED** (`node scripts/collect-release-evidence.js` -> `releases/evidence/release-gates-local-9d5d409.json` & `releases/evidence/latest-release-gates.json` identifying `9d5d40984389dbf0f590421f46dadd2f19d5b4c9`; `node scripts/validate-release-evidence.js` returned `release_evidence_validation_passed`).
-  - **Hosted CI boundary:** `remediation/master-programme` is not pushed to `origin`. Running hosted GitHub Actions `.github/workflows/release-gates.yml` requires separate authorization to push the branch and open a PR or dispatch `workflow_dispatch` (kept distinct from passing local checks above).
+  - **Evidence boundary:** These are historical local outcomes. Use the Packet 20R decision for hosted status and deployment eligibility.
 
 ---
 
-## 4. Recommended Next Packets (Prioritised Execution Order)
+## 4. Original remediation scope (historical)
+
+Use the [Packet 20R decision](../../releases/evidence/PACKET_20R_RELEASE_CLOSURE.md) to resolve remaining gates before planning new work.
 
 | Packet | Priority | Objective & Concrete Scope | Primary Audit IDs |
 | --- | :---: | --- | --- |

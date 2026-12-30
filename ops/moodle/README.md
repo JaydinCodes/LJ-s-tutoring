@@ -45,20 +45,20 @@ sudo MOODLE_DOMAIN=moodle.projectodysseus.live \
 
 ## Link Classes, Learners, and Tokens
 
-### Existing Azure deployment verification & approved cutover sequence
+### Azure deployment verification and cutover sequence
 
 The public login route (`https://moodle.projectodysseus.live/login/index.php`) returns HTTP 200 with HTTPS-only enabled, and `/webservice/rest/server.php` rejects unauthenticated calls with `invalidtoken`. Read-only Azure inspection previously found the ACR admin account enabled, managed-identity image pulls disabled, and PostgreSQL using the Azure-wide `0.0.0.0` firewall rule.
 
-Execute the following **owner-approved cutover order** so replacement access paths are verified before any legacy path is removed:
+Obtain a recorded infrastructure change approval before this cutover. Use this sequence to prove replacement access before removing legacy paths. The bootstrap script can disable ACR admin access on an existing registry and reuse the old 5.3.2 image tag. Use the staged steps below for an existing production deployment.
 
 1. **ACR Managed Identity cutover (replace ACR admin credentials)**:
-   - Retain the current production image tag in ACR for rollback before building/pushing the new `odysseus-moodle:5.3.2` image containing `local_odysseus_sync` `2026122900`.
+   - Record and retain the current image digest in ACR for rollback. Build and publish a separately tagged immutable image containing `local_odysseus_sync` `2026122900`.
    - Assign System-Assigned Managed Identity to the Web App (`az webapp identity assign`), grant `AcrPull` on the ACR scope (`az role assignment create --role AcrPull`), and enable `acrUseManagedIdentityCreds=true` (`az webapp config set --generic-configurations '{"acrUseManagedIdentityCreds": true}'`).
-   - Remove legacy `DOCKER_REGISTRY_SERVER_USERNAME` / `DOCKER_REGISTRY_SERVER_PASSWORD` app settings, restart the Web App, and confirm the container pulls and boots cleanly via Managed Identity.
-   - **Only after** Managed Identity image pull is verified healthy, disable the ACR admin user (`az acr update --admin-enabled false`).
+   - Prove a fresh image pull and successful boot via Managed Identity in a slot or isolated validation app under the replacement configuration. Record the pull identity and artifact digest. Then switch production to the verified configuration and confirm a healthy pull before removing legacy registry settings.
+   - **Only after** the replacement path is verified in production, disable the ACR admin user (`az acr update --admin-enabled false`).
 2. **PostgreSQL Flexible Server cutover (replace `0.0.0.0` Azure-wide firewall rule)**:
    - Either add explicit per-IP firewall rules for every address in `az webapp show --query possibleOutboundIpAddresses -o tsv` (`odysseus-webapp-ip-<n>`, matching `deploy-azure-appservice.sh`), **or** attach VNet integration (`USE_PRIVATE_VNET=true`, `APP_SUBNET_ID`, `PG_SUBNET_ID`, `PG_PRIVATE_DNS_ZONE_ID`).
-   - Restart/probe Moodle with `PGSSLMODE=require` and confirm database connectivity succeeds.
+   - Prove a TLS database connection from the replacement network path in a slot or isolated target without the Azure-wide rule. Reconcile outbound IP inventory or VNet and private DNS before production cutover. Confirm Moodle database connectivity after the production switch.
    - **Only after** scoped connectivity is verified, delete the legacy `0.0.0.0` (`AllowAllAzureServicesAndResourcesWithinAzureIps`) firewall rule.
 3. **Plugin version `2026122900` & synthetic learner verification**:
    - Confirm `/var/www/html/public/local/odysseus_sync/version.php` on the running container reports `$plugin->version = 2026122900` (or later).
