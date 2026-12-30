@@ -80,12 +80,14 @@ npm run supabase:reset
 Seed the local dashboard accounts used by the login page:
 
 ```bash
+export ODYSSEUS_LOCAL_TEST_PASSWORD="$(openssl rand -hex 24)Aa1!"
 npm run supabase:seed:auth
 ```
 
-The local demo password is `ProjectOdysseus!23` for `admin@example.com`,
+Use the generated password for `admin@example.com`,
 `student@example.com`, and `tutor@example.com`. These accounts are created only
-in the local Supabase stack.
+in the local Supabase stack. Keep the variable for the Edge Function auth
+matrix and retention verification in the same shell.
 
 This destroys only the local database, replays every committed migration in
 timestamp order, and loads configured local seed data. It must never be used

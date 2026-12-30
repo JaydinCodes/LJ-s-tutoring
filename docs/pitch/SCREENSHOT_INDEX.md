@@ -4,7 +4,7 @@
 
 ## Capture status
 
-Run `npm run demo:reset:local`, then `npm run demo:capture:pitch`. The capture runner refuses a non-local Supabase URL, uses only the synthetic Lethabo fixture, verifies no horizontal overflow, records unexpected runtime errors as a failure, and writes seven browser-chrome-free 1440×900 PNGs to `docs/pitch/screenshots/`.
+Set ODYSSEUS_LOCAL_TEST_PASSWORD using the [local rehearsal procedure](../demo/GOLDEN_DEMO.md), then run `npm run demo:reset:local` followed by `npm run demo:capture:pitch` in the same shell. The capture runner refuses a non-local Supabase URL, uses only the synthetic Lethabo fixture, verifies no horizontal overflow, records unexpected runtime errors as a failure, and writes seven browser-chrome-free 1440×900 PNGs to `docs/pitch/screenshots/`.
 
 | Filename | Screen | Audience should notice | One-line talking point | Recommended slide | Backup/demo relevance | Status |
 | --- | --- | --- | --- | --- | --- | --- |

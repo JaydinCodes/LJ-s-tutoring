@@ -1,9 +1,8 @@
 const crypto = require('node:crypto');
 
-const password = 'ProjectOdysseus!23';
 const adminEmail = 'admin@example.com';
 
-const { localTestStatus } = require('./local-supabase-test-status.cjs');
+const { localTestPassword, localTestStatus } = require('./local-supabase-test-status.cjs');
 
 function assert(condition, message) {
   if (!condition) {
@@ -35,7 +34,7 @@ async function api(baseUrl, key, pathname, options = {}) {
   return { status: response.status, ok: response.ok, text, json };
 }
 
-async function passwordToken(baseUrl, anonKey, email) {
+async function passwordToken(baseUrl, anonKey, email, password) {
   const response = await fetch(`${baseUrl}/auth/v1/token?grant_type=password`, {
     method: 'POST',
     headers: { apikey: anonKey, 'content-type': 'application/json' },
@@ -43,7 +42,7 @@ async function passwordToken(baseUrl, anonKey, email) {
   });
   const data = await response.json();
   if (!response.ok || !data.access_token) {
-    throw new Error(`Could not sign in as ${email}: ${JSON.stringify(data)}`);
+    throw new Error(`Could not sign in as ${email} (HTTP ${response.status})`);
   }
   return data.access_token;
 }
@@ -79,7 +78,7 @@ async function removeStorageObject(baseUrl, serviceKey, bucket, objectPath) {
   }
 }
 
-async function seedTenantFixture(baseUrl, serviceKey, label, suffix, adminProfileId) {
+async function seedTenantFixture(baseUrl, serviceKey, label, suffix, adminProfileId, password) {
   const orgRes = await api(baseUrl, serviceKey, '/rest/v1/organizations', {
     method: 'POST',
     headers: { Prefer: 'return=representation' },
@@ -143,6 +142,7 @@ async function seedTenantFixture(baseUrl, serviceKey, label, suffix, adminProfil
 }
 
 async function main() {
+  const password = localTestPassword();
   const local = localTestStatus();
 
   const suffix = crypto.randomUUID().slice(0, 8);
@@ -156,7 +156,7 @@ async function main() {
   );
   const adminProfileId = adminProfiles.json?.[0]?.id;
   assert(adminProfileId, 'Local admin@example.com profile is required. Run npm run supabase:seed:auth first.');
-  const adminToken = await passwordToken(local.API_URL, local.ANON_KEY, adminEmail);
+  const adminToken = await passwordToken(local.API_URL, local.ANON_KEY, adminEmail, password);
 
   const createdTenants = [];
   const uploadedObjects = [];
@@ -165,9 +165,9 @@ async function main() {
 
   try {
     // a. Seed Tenant A (expired + non-expired) and Tenant B (non-expired) plus private Storage objects.
-    const tenantA = await seedTenantFixture(local.API_URL, local.SERVICE_ROLE_KEY, 'TenantA', suffix, adminProfileId);
+    const tenantA = await seedTenantFixture(local.API_URL, local.SERVICE_ROLE_KEY, 'TenantA', suffix, adminProfileId, password);
     createdTenants.push(tenantA);
-    const tenantB = await seedTenantFixture(local.API_URL, local.SERVICE_ROLE_KEY, 'TenantB', suffix, adminProfileId);
+    const tenantB = await seedTenantFixture(local.API_URL, local.SERVICE_ROLE_KEY, 'TenantB', suffix, adminProfileId, password);
     createdTenants.push(tenantB);
 
     const expiredSubAId = crypto.randomUUID();

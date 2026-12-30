@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const password = 'ProjectOdysseus!23';
+const password = process.env.VITE_E2E_AUTH_PASSWORD ?? '';
 
 test.skip(process.env.E2E_SUPABASE_RUNTIME !== 'true', 'requires the disposable local Supabase stack');
 

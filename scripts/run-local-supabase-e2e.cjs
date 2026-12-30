@@ -1,4 +1,5 @@
 const { execFileSync } = require('node:child_process');
+const { randomBytes } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { buildPracticeQuestions } = require('./grade9-term1-learning-content.cjs');
@@ -7,7 +8,7 @@ const supabaseCli = require.resolve('supabase/dist/supabase.js');
 const playwrightCli = require.resolve('@playwright/test/cli');
 const fixtureTitle = 'Local Supabase Algebra Check';
 const fixtureClassName = 'Local Supabase Calculus Class';
-const password = 'ProjectOdysseus!23';
+const password = process.env.ODYSSEUS_LOCAL_TEST_PASSWORD || randomBytes(24).toString('hex') + 'Aa1!';
 const users = {
   admin: { email: 'admin.supabase-e2e@projectodysseus.test', fullName: 'Local Supabase Admin' },
   student: { email: 'student.supabase-e2e@projectodysseus.test', fullName: 'Local Supabase Learner' },
@@ -764,6 +765,7 @@ async function main() {
   // service-role-only reset RPC; no learner-facing reset path is introduced.
   execFileSync(process.execPath, [path.join(__dirname, 'reset-golden-demo.cjs')], {
     cwd: process.cwd(),
+    env: { ...process.env, ODYSSEUS_LOCAL_TEST_PASSWORD: password },
     stdio: 'inherit',
   });
   fixtureEvidence = grade9Fixture;
@@ -821,6 +823,7 @@ async function main() {
   if (!process.env.E2E_SUPABASE_GREP) {
     execFileSync(process.execPath, [path.join(__dirname, 'reset-golden-demo.cjs')], {
       cwd: process.cwd(),
+      env: { ...process.env, ODYSSEUS_LOCAL_TEST_PASSWORD: password },
       stdio: 'inherit',
     });
     // Preserve the main Grade 9 screenshot files and HTML report: the second

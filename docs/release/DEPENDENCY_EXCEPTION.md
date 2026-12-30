@@ -2,6 +2,8 @@
 
 **Original verification:** 2026-08-03
 
+**Packet 20R update, 2026-12-30.** The draft follow-up pins Vite 6.4.6 to fix GHSA-p4f5-76q4-ffq7 and GHSA-587h-7wmj-h5pm. Local full npm audit found zero critical, 23 high, 16 moderate and four low package findings. The production audit passes at the high threshold and lists two low findings in KaTeX and Mafs. The app build excludes the KaTeX implementation via its existing stub. High development and QA advisories still require scoped owner disposition. [Packet 20R evidence](../../releases/evidence/PACKET_20R_RELEASE_CLOSURE.md)
+
 **2026-12-16 update:** The production audit now found a high-severity React Router 6 issue. React Router DOM and its router dependency have been upgraded to 7.18.8 in the proposed CI optimisation branch; a lockfile-only production audit reported zero vulnerabilities. Full type-check, route/browser tests, and static-build budgets must pass before release. Remaining dev-toolchain findings are not resolved by this router update.
 
 `npm audit fix --package-lock-only` resolved the non-breaking PostCSS, Rollup,

@@ -6,7 +6,7 @@ import { resolveSignedUrls, signedStorageHref } from '../../lib/supabase/storage
 import type { Assignment, AssignmentSubmission, ClassRecord, Profile, Tutor, TutorDashboardView, TutorStudentAllocation } from '../../types/lms';
 import { loadTutorAllocatedStudents, loadTutorSessions, type TutorSession } from './tutorOperationsRepository';
 
-async function getCurrentTutor() {
+async function getCurrentTutor(signal: AbortSignal) {
   const client = requireSupabase();
   const { data: auth, error: authError } = await client.auth.getUser();
   if (authError) {
@@ -17,7 +17,8 @@ async function getCurrentTutor() {
     throw new Error('Sign in with a tutor account before opening the tutor dashboard.');
   }
 
-  const profileResult = await client.from('profiles').select('*').eq('auth_user_id', authUserId).single();
+  signal.throwIfAborted();
+  const profileResult = await client.from('profiles').select('*').eq('auth_user_id', authUserId).abortSignal(signal).single();
   if (profileResult.error) {
     throw profileResult.error;
   }
@@ -26,7 +27,8 @@ async function getCurrentTutor() {
     throw new Error('This dashboard is only available to tutor profiles.');
   }
 
-  const tutorResult = await client.from('tutors').select('*').eq('profile_id', profile.id).single();
+  signal.throwIfAborted();
+  const tutorResult = await client.from('tutors').select('*').eq('profile_id', profile.id).abortSignal(signal).single();
   if (tutorResult.error) {
     throw tutorResult.error;
   }
@@ -38,22 +40,24 @@ async function getCurrentTutor() {
   return { profile, tutor };
 }
 
-export async function loadTutorDashboard(): Promise<TutorDashboardView> {
+export async function loadTutorDashboard(signal = new AbortController().signal): Promise<TutorDashboardView> {
   if (isE2EAuthMockEnabled()) {
     return getE2ETutorDashboard();
   }
 
   const client = requireSupabase();
-  const { profile, tutor } = await getCurrentTutor();
+  const { profile, tutor } = await getCurrentTutor(signal);
+  signal.throwIfAborted();
 
   const [classesResult, assignmentsResult, allocationsResult, allocatedStudents, sessionsResult] = await Promise.all([
-    client.from('classes').select('*').eq('tutor_id', tutor.id).neq('status', 'inactive').order('day_of_week', { ascending: true }),
-    client.from('assignments').select('*').eq('created_by', profile.id).order('created_at', { ascending: false }),
-    client.from('tutor_student_allocations').select('*').eq('tutor_id', tutor.id).eq('status', 'active').order('created_at', { ascending: false }),
-    loadTutorAllocatedStudents(client),
-    loadTutorSessions(),
+    client.from('classes').select('*').eq('tutor_id', tutor.id).neq('status', 'inactive').order('day_of_week', { ascending: true }).abortSignal(signal),
+    client.from('assignments').select('*').eq('created_by', profile.id).order('created_at', { ascending: false }).abortSignal(signal),
+    client.from('tutor_student_allocations').select('*').eq('tutor_id', tutor.id).eq('status', 'active').order('created_at', { ascending: false }).abortSignal(signal),
+    loadTutorAllocatedStudents(client, signal),
+    loadTutorSessions(tutor.id, signal),
   ]);
 
+  signal.throwIfAborted();
   if (classesResult.error) {
     throw classesResult.error;
   }
@@ -76,7 +80,8 @@ export async function loadTutorDashboard(): Promise<TutorDashboardView> {
       .select('*, assignment_marking_reviews(submission_id)')
       .limit(1, { referencedTable: 'assignment_marking_reviews' })
       .in('assignment_id', assignmentIds)
-      .order('submitted_at', { ascending: false });
+      .order('submitted_at', { ascending: false })
+      .abortSignal(signal);
     if (submissionsResult.error) {
       throw submissionsResult.error;
     }
@@ -93,6 +98,7 @@ export async function loadTutorDashboard(): Promise<TutorDashboardView> {
   // assignment-submissions is a private bucket -- resolve the stored path to a
   // short-lived signed URL so the tutor can actually open the file (see
   // src/lib/supabase/storage.ts).
+  signal.throwIfAborted();
   const submissionUrlByPath = await resolveSignedUrls(client, 'assignment-submissions', submissions.flatMap((submission) => [
     submission.file_url, ...(submission.additional_files ?? []).map((file) => file.storage_key),
   ]), { onFailure: 'omit', expiresIn: 300 });

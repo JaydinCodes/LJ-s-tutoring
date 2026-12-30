@@ -92,8 +92,10 @@ async function getCurrentTutorId(): Promise<string> {
 
 export async function loadTutorAllocatedStudents(
   client = requireSupabase(),
+  signal?: AbortSignal,
 ): Promise<TutorAllocatedStudentSummary[]> {
-  const result = await client.rpc('get_tutor_allocated_students');
+  const request = client.rpc('get_tutor_allocated_students');
+  const result = await (signal ? request.abortSignal(signal) : request);
   if (result.error) {
     throw result.error;
   }
@@ -126,26 +128,32 @@ function mapSessionRow(row: SessionRecord, studentName?: string): TutorSession {
   };
 }
 
-export async function loadTutorSessions(): Promise<{ sessions: TutorSession[] }> {
+export async function loadTutorSessions(
+  tutorId?: string,
+  signal = new AbortController().signal,
+): Promise<{ sessions: TutorSession[] }> {
   if (isE2EAuthMockEnabled()) {
     return { sessions: [] };
   }
 
   const client = requireSupabase();
-  const tutorId = await getCurrentTutorId();
+  const currentTutorId = tutorId ?? await getCurrentTutorId();
+  signal.throwIfAborted();
 
   const sessionsResult = await client
     .from('sessions')
     .select('*')
-    .eq('tutor_id', tutorId)
+    .eq('tutor_id', currentTutorId)
     .order('date', { ascending: false })
-    .order('start_time', { ascending: false });
+    .order('start_time', { ascending: false })
+    .abortSignal(signal);
+  signal.throwIfAborted();
   if (sessionsResult.error) {
     throw sessionsResult.error;
   }
   const rows = (sessionsResult.data || []) as SessionRecord[];
 
-  const allocatedStudents = await loadTutorAllocatedStudents(client);
+  const allocatedStudents = await loadTutorAllocatedStudents(client, signal);
   const studentNameById = new Map(allocatedStudents.map((student) => [student.student_id, student.full_name]));
 
   return {

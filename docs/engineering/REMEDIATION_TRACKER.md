@@ -1,15 +1,31 @@
 # Project Odysseus — Master Remediation Tracker (Packets 11A–15)
 
-**Programme Baseline:** `origin/main` @ `d6e7560c63ac04fe762866a1db6e6b85182b7af1` (Grade 9 Learning Studio Packets 06A–09, 170 tracked migrations, 19 configured Edge Functions)
+**Programme Baseline:** `origin/main` @ `d6e7560c63ac04fe762866a1db6e6b85182b7af1` (Grade 9 Learning Studio Packets 06A–09, 169 top-level tracked migrations and 19 configured Edge Functions)
 **Integration Worktree:** `C:\Users\jmorrison\projects\LJ-s-tutoring-remediation` (branch `remediation/master-programme`)
 **Dirty Workspace Preserved:** `C:\Users\jmorrison\projects\LJ-s-tutoring` (`feature/whole-numbers-pathway` @ `1385ada`, untouched)
-**Last Updated:** 2026-12-29
+**Last Updated:** 2026-12-30
 
-The [production deployment workflow](https://github.com/JaydinCodes/LJ-s-tutoring/actions/runs/52200277216) succeeded at that SHA, including the migration and Edge Function deployment steps. A read-only Supabase listing confirmed applied versions through `20261228140000`. The listing identifies versions and does not establish byte-for-byte production SQL equality.
+The [production deployment workflow](https://github.com/JaydinCodes/LJ-s-tutoring/actions/runs/52200277216) succeeded at that SHA, including the migration and Edge Function deployment steps. A read-only Supabase lookup confirmed 169 applied versions through 20261228140000. A version match does not establish byte-for-byte production SQL equality.
 
 The starting workspace was 31 commits behind and two ahead, with 47 tracked changes and 52 untracked paths. Its divergent `20261227120000` and colliding `20261226120000` SQL remain preserved there. The integration branch uses the released versions. `20261227130000` was absent from the production listing. Review any recovery against Packet 09 before creating a forward analytics migration.
 
-## Integration evidence
+## Packet 20R disposition
+
+The current [release decision and evidence](../../releases/evidence/PACKET_20R_RELEASE_CLOSURE.md) supersede the original implementation status labels below. PR #169 merged but its exact-main build failed real-auth browser verification. The deployed baseline remains d6e7560. Draft PR #170 carries the cancellation, fixture and Vite fixes.
+
+| Audit finding | Current disposition |
+| --- | --- |
+| C-01, C-06, H-05, H-06, M-04 | **Release blocker.** Local and hosted pgTAP verify candidate authorization. Live RLS is enabled on the two curriculum tables. Effective anonymous access still needs validation, and the legacy permissive assignment policy remains deployed until the remediation is released. |
+| C-02, C-03, H-01 to H-04, M-02, M-03 | **Implemented but unverified in production.** Candidate database, Edge and Moodle changes exist. Deployed plugin, cross-org linking/revocation and interrupted-worker retry must be verified before worker enablement. Azure infrastructure, privacy data policy and finance decisions remain open. |
+| C-04 | **Resolved and verified for the release tree.** Production history is a 169-version prefix of the 177 tracked top-level migrations. Eight remediation versions are pending. The primary workspace still contains its independent changes. |
+| C-05, H-10 to H-12 | **Implemented but unverified on the follow-up.** PR #169 passed hosted checks. The exact main browser run caught a cancellation race and the follow-up fixes that path without suppressing the failing assertion. Legacy routing is still a live smoke-test obligation. |
+| H-08 | **Release blocker.** Nineteen configured/deployed Functions and their gateway policy match; historical local auth matrix passed. The exact-main run skipped the live disposable gateway check after browser failure. Revalidate worker dependencies and keep production evidence separate. |
+| H-07, H-13, H-14 | **Resolved and verified within delivered scope.** Evaluator, marking render and controlled intake are implemented. Broader extraction and curriculum coverage stay deferred under the existing quality gates. |
+| H-15, M-11, L-04, L-05 | **Release blocker / owner decision required.** GitGuardian findings were traced to fixtures and the Boolean flag. Independent security review, scanner incident reconciliation, exact-SHA CI, high dev/QA dependency disposition, provider prerequisites and rollback evidence remain open. Header drift and retired secrets have named operations follow-up. |
+
+The original observations below document the remediation scope. No residual risk was accepted in Packet 20R.
+
+## Integration evidence (historical)
 
 | Finding | Evidence on the remediation branch | Outstanding verification or coverage |
 | --- | --- | --- |

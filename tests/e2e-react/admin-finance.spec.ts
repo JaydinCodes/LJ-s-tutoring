@@ -10,7 +10,7 @@ const expect = baseExpect.configure({ timeout: 25_000 });
 async function signIn(page: Page) {
   await page.goto('/dashboard/login');
   await page.getByLabel('Email').fill('admin.supabase-e2e@projectodysseus.test');
-  await page.getByLabel('Password').fill('ProjectOdysseus!23');
+  await page.getByLabel('Password').fill(process.env.VITE_E2E_AUTH_PASSWORD ?? '');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard\/admin\/?$/);
 }
@@ -134,7 +134,7 @@ test('finance queues and settles a tutor payout', async ({ page }) => {
 test('finance serializes competing receipts and rejects non-admin Edge calls', async () => {
   const url = process.env.VITE_SUPABASE_URL!;
   const key = process.env.VITE_SUPABASE_ANON_KEY!;
-  const password = 'ProjectOdysseus!23';
+  const password = process.env.VITE_E2E_AUTH_PASSWORD ?? '';
   const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const student = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const [adminSignIn, studentSignIn] = await Promise.all([

@@ -23,13 +23,14 @@ Run this against the local Supabase stack only:
 ```powershell
 npm run supabase:start
 npm run supabase:reset
+$env:ODYSSEUS_LOCAL_TEST_PASSWORD = [guid]::NewGuid().ToString('N') + 'Aa1!'
 npm run demo:reset:local
 npm run dev
 ```
 
 Then:
 
-1. Sign in as `lethabo.mokoena@example.com` with the local fixture password `ProjectOdysseus!23`.
+1. Sign in as `lethabo.mokoena@example.com` with the password stored in ODYSSEUS_LOCAL_TEST_PASSWORD for this rehearsal.
 2. Execute the documented answers below.
 3. Open Progress and confirm the persisted state.
 4. Run `npm run demo:reset:local` again before the next rehearsal.

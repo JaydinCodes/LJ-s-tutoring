@@ -26,7 +26,7 @@ test('core Supabase dashboards throw query errors instead of rendering plausible
   assert.doesNotMatch(student, /from\('learning_recommendations'\)/);
   assert.doesNotMatch(student, /from\('learner_skill_state'\)/);
 
-  assert.match(tutor, /loadTutorAllocatedStudents\(client\)/);
+  assert.match(tutor, /loadTutorAllocatedStudents\(client, signal\)/);
   assert.match(tutorOperations, /rpc\('get_tutor_allocated_students'\)[\s\S]*if \(result\.error\) \{[\s\S]*?throw result\.error/);
   assert.doesNotMatch(tutor, /from\('students'\)/);
   assert.doesNotMatch(tutorOperations, /from\('students'\)/);

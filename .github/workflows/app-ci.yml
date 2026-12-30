@@ -141,6 +141,12 @@ jobs:
       - name: Install Playwright Chromium
         run: npm run test:e2e:install
 
+      - name: Generate the disposable Supabase fixture password
+        run: |
+          fixture_password="$(openssl rand -hex 24)Aa1!"
+          echo "::add-mask::$fixture_password"
+          echo "ODYSSEUS_LOCAL_TEST_PASSWORD=$fixture_password" >> "$GITHUB_ENV"
+
       - name: Run seeded local-Supabase role journeys and Sprint 4 Grade 9 A–H
         run: npm run test:e2e:supabase
 

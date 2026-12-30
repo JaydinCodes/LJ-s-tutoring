@@ -111,10 +111,9 @@ decision covering:
 Legal review is required before these technical controls are treated as a full
 POPIA retention and data-subject-rights programme.
 
-## Pending remediation release
+## Remediation release status
 
-The forward migrations and matching workers add these controls on the
-remediation branch. Production status is tracked in the remediation tracker.
+PR #169 merged these forward migrations and workers. The Packet 20R candidate is held pending review and live verification. The finance disposition was confirmed pending on 2026-12-30. Preserve approved and paid payslip PDFs and financial history, and keep automated PDF disposal disabled. See the [Packet 20R release decision](../../releases/evidence/PACKET_20R_RELEASE_CLOSURE.md).
 
 | Records | Disposition | Verification or policy still required |
 | --- | --- | --- |

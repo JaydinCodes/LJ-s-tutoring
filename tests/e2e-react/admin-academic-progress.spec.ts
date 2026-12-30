@@ -7,7 +7,7 @@ test.skip(process.env.E2E_SUPABASE_RUNTIME !== 'true', 'requires local Supabase 
 test.describe.configure({ timeout: 150_000 });
 const expect = baseExpect.configure({ timeout: 25_000 });
 
-const password = 'ProjectOdysseus!23';
+const password = process.env.VITE_E2E_AUTH_PASSWORD ?? '';
 
 async function signIn(page: Page, email: string, expectedUrl: RegExp) {
   await page.goto('/dashboard/login');

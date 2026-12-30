@@ -51,6 +51,12 @@ single-concurrency release workflow ensures that source is the commit that passe
 Release Gates. If the platform is later changed to support immutable uploaded
 artifacts, retain this workflow and replace only its final deployment step.
 
+## Packet 20R production hold
+
+The [Packet 20R release decision](../../releases/evidence/PACKET_20R_RELEASE_CLOSURE.md) is NO-GO. The exact-main Release Gates failed and the deployment job skipped. Current branch rules require only gates and zero approving reviews. Record an independent review, required security check dispositions and final main evidence before granting the environment approval.
+
+The workflow deploys the DigitalOcean static site before Supabase changes and then deploys Edge Functions together. Before approving it for this packet, verify an immutable compatible Moodle plugin and replacement Azure access paths, rehearse the eight migration versions against populated staging, secure the recovery point, and pause and drain deletion processing and affected retention apply triggers. Keep workers paused until their matching RPCs, Edge Functions, Moodle contract and safe retry have passed. The scheduled privacy resumer is active on the production baseline.
+
 ## Remediation release order
 
 1. Verify the isolated database replay and approve the standalone curriculum RLS

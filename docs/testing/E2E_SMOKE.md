@@ -30,7 +30,7 @@ It signs in real learner, tutor, and admin accounts, completes real TOTP AAL2
 for the admin, proves cross-role denial, and fails on page, console, or Supabase
 HTTP errors. The mock suite is supplemental; it is not RLS evidence.
 
-Shared password:
+Shared password for the mock-only harness (the real-auth suite generates its fixture password):
 
 ```text
 ProjectOdysseus!23
