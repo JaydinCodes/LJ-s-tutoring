@@ -48,6 +48,7 @@ Run:
 
 ```bash
 npm run supabase:reset
+export ODYSSEUS_LOCAL_TEST_PASSWORD="$(openssl rand -hex 24)Aa1!"
 npm run supabase:seed:auth
 npm run test:rls:runtime
 npm test

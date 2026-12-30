@@ -57,7 +57,7 @@ function observeRuntimeFailures(page: Page) {
     }
   });
   page.on('response', (response) => {
-    if (response.url().includes(':54321/') && response.status() >= 400) {
+    if (new URL(response.url()).origin === new URL(supabaseUrl).origin && response.status() >= 400) {
       failures.push(`supabase ${response.status()}: ${new URL(response.url()).pathname}`);
     }
   });

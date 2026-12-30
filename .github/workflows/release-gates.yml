@@ -138,6 +138,12 @@ jobs:
       - name: Verify generated Supabase type fingerprint
         run: npm run supabase:types:check
 
+      - name: Generate the disposable Supabase fixture password
+        run: |
+          fixture_password="$(openssl rand -hex 24)Aa1!"
+          echo "::add-mask::$fixture_password"
+          echo "ODYSSEUS_LOCAL_TEST_PASSWORD=$fixture_password" >> "$GITHUB_ENV"
+
       - name: Seed local Supabase and run real-auth role journeys
         run: npm run test:e2e:supabase
 

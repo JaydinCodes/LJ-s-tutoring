@@ -1,4 +1,3 @@
-import { isE2EAuthMockEnabled } from '../../lib/e2e/mockAuth';
 import { requireSupabase } from '../../lib/supabase/client';
 import { callRpc } from '../../lib/supabase/rpc';
 import { weeklyReportPayload } from '../../lib/schema/json';
@@ -92,8 +91,10 @@ async function getCurrentTutorId(): Promise<string> {
 
 export async function loadTutorAllocatedStudents(
   client = requireSupabase(),
+  signal?: AbortSignal,
 ): Promise<TutorAllocatedStudentSummary[]> {
-  const result = await client.rpc('get_tutor_allocated_students');
+  const request = client.rpc('get_tutor_allocated_students');
+  const result = await (signal ? request.abortSignal(signal) : request);
   if (result.error) {
     throw result.error;
   }
@@ -126,26 +127,23 @@ function mapSessionRow(row: SessionRecord, studentName?: string): TutorSession {
   };
 }
 
-export async function loadTutorSessions(): Promise<{ sessions: TutorSession[] }> {
-  if (isE2EAuthMockEnabled()) {
-    return { sessions: [] };
-  }
-
+export async function loadTutorSessions(tutorId: string, signal: AbortSignal): Promise<{ sessions: TutorSession[] }> {
   const client = requireSupabase();
-  const tutorId = await getCurrentTutorId();
 
   const sessionsResult = await client
     .from('sessions')
     .select('*')
     .eq('tutor_id', tutorId)
     .order('date', { ascending: false })
-    .order('start_time', { ascending: false });
+    .order('start_time', { ascending: false })
+    .abortSignal(signal);
+  signal.throwIfAborted();
   if (sessionsResult.error) {
     throw sessionsResult.error;
   }
   const rows = (sessionsResult.data || []) as SessionRecord[];
 
-  const allocatedStudents = await loadTutorAllocatedStudents(client);
+  const allocatedStudents = await loadTutorAllocatedStudents(client, signal);
   const studentNameById = new Map(allocatedStudents.map((student) => [student.student_id, student.full_name]));
 
   return {

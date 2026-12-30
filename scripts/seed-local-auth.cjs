@@ -1,6 +1,6 @@
 const { execFileSync } = require('node:child_process');
 
-const password = 'ProjectOdysseus!23';
+const { localTestPassword } = require('./local-supabase-test-status.cjs');
 const users = [
   { email: 'admin@example.com', fullName: 'Local Admin', role: 'admin' },
   { email: 'student@example.com', fullName: 'Local Student', role: 'student' },
@@ -59,6 +59,7 @@ function makeRequester(status) {
 }
 
 async function main() {
+  const password = localTestPassword();
   const status = getLocalStatus();
   const request = makeRequester(status);
   const authUsers = await request('/auth/v1/admin/users?per_page=100');
@@ -134,7 +135,7 @@ async function main() {
   });
 
   console.log('Seeded local dashboard users:');
-  for (const fixture of users) console.log(`  ${fixture.email} / ${password}`);
+  for (const fixture of users) console.log(`  ${fixture.email}`);
   console.log('Golden demo reset: Lethabo Mokoena is ready for rehearsal.');
 }
 

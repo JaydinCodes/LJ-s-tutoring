@@ -69,6 +69,7 @@ Use Node 24 and npm 11. From the repository root:
 ```powershell
 npm ci
 npm run supabase:start
+export ODYSSEUS_LOCAL_TEST_PASSWORD="$(openssl rand -hex 24)Aa1!"
 npm run supabase:seed:auth
 if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 ```

@@ -28,7 +28,7 @@ export function TutorDashboardRoute() {
   const { profile } = useAuth();
   const dashboard = useQuery({
     queryKey: ['tutor-dashboard', profile?.id],
-    queryFn: loadTutorDashboard,
+    queryFn: ({ signal }) => loadTutorDashboard(signal),
     refetchInterval: 30_000,
     refetchOnMount: 'always',
     refetchOnWindowFocus: 'always',

@@ -38,4 +38,11 @@ function localTestStatus(env = process.env, readStatus = readCliStatus) {
   return local;
 }
 
-module.exports = { localTestStatus };
+function localTestPassword(env = process.env) {
+  if (!env.ODYSSEUS_LOCAL_TEST_PASSWORD) {
+    throw new Error('Set ODYSSEUS_LOCAL_TEST_PASSWORD to the generated password used to seed this disposable stack.');
+  }
+  return env.ODYSSEUS_LOCAL_TEST_PASSWORD;
+}
+
+module.exports = { localTestPassword, localTestStatus };

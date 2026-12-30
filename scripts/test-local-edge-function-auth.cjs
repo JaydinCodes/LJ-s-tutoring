@@ -6,12 +6,11 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const supabaseCli = require.resolve('supabase/dist/supabase.js');
-const password = 'ProjectOdysseus!23';
 const adminEmail = 'admin@example.com';
 const studentEmails = ['student.supabase-e2e@projectodysseus.test', 'student@example.com'];
 const tutorEmails = ['tutor.supabase-e2e@projectodysseus.test', 'tutor@example.com'];
 
-const { localTestStatus } = require('./local-supabase-test-status.cjs');
+const { localTestPassword, localTestStatus } = require('./local-supabase-test-status.cjs');
 
 async function api(baseUrl, serviceKey, pathname, options = {}) {
   const headers = {
@@ -54,7 +53,7 @@ async function apiAs(baseUrl, anonKey, token, pathname, options = {}) {
   return { status: response.status, text, json };
 }
 
-async function passwordToken(baseUrl, anonKey, email, userPassword = password) {
+async function passwordToken(baseUrl, anonKey, email, userPassword) {
   const response = await fetch(`${baseUrl}/auth/v1/token?grant_type=password`, {
     method: 'POST',
     headers: { apikey: anonKey, 'content-type': 'application/json' },
@@ -176,6 +175,7 @@ async function waitForEdge(baseUrl, anonKey, processRef) {
 }
 
 async function main() {
+  const password = localTestPassword();
   const local = localTestStatus();
 
   const studentProfile = await resolveProfileEmail(local.API_URL, local.SERVICE_ROLE_KEY, studentEmails);
@@ -201,9 +201,9 @@ async function main() {
     throw new Error('The local student fixture is missing.');
   }
 
-  const studentToken = await passwordToken(local.API_URL, local.ANON_KEY, studentProfile.email);
-  const tutorToken = await passwordToken(local.API_URL, local.ANON_KEY, tutorProfile.email);
-  const adminToken = await passwordToken(local.API_URL, local.ANON_KEY, adminProfile.email);
+  const studentToken = await passwordToken(local.API_URL, local.ANON_KEY, studentProfile.email, password);
+  const tutorToken = await passwordToken(local.API_URL, local.ANON_KEY, tutorProfile.email, password);
+  const adminToken = await passwordToken(local.API_URL, local.ANON_KEY, adminProfile.email, password);
 
   const temporaryDir = fs.mkdtempSync(path.join(os.tmpdir(), 'odysseus-edge-auth-'));
   const envFile = path.join(temporaryDir, '.env');
@@ -677,7 +677,7 @@ async function main() {
       },
     });
 
-    const orgBToken = await passwordToken(local.API_URL, local.ANON_KEY, orgBEmail);
+    const orgBToken = await passwordToken(local.API_URL, local.ANON_KEY, orgBEmail, password);
     const crossOrgReport = await apiAs(
       local.API_URL,
       local.ANON_KEY,
