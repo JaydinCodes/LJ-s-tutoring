@@ -10,6 +10,9 @@ const video = process.env.PLAYWRIGHT_NO_VIDEO === 'true' ? 'off' : 'retain-on-fa
 if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error('Local Supabase URL and anon key are required for runtime browser journeys.');
 }
+if (!process.env.VITE_E2E_AUTH_PASSWORD) {
+  throw new Error('The disposable Supabase fixture password is required for runtime browser journeys. Use npm run test:e2e:supabase.');
+}
 if (!['127.0.0.1', 'localhost', '::1'].includes(new URL(supabaseUrl).hostname)) {
   throw new Error('Runtime browser journeys refuse to target a non-local Supabase project.');
 }

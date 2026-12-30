@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-const seededPassword = process.env.VITE_E2E_AUTH_PASSWORD || 'ProjectOdysseus!23';
+const seededPassword = process.env.VITE_E2E_AUTH_PASSWORD ?? '';
 const supabaseUrl = process.env.VITE_SUPABASE_URL || 'http://127.0.0.1:54321';
 const serviceRoleKey = process.env.E2E_ASSIGNMENT_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
