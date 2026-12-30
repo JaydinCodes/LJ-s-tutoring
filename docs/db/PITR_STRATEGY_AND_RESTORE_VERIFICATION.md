@@ -13,7 +13,8 @@ below has been recorded from an isolated exercise.
 - **Recovery lead:** the production release lead. A separate verifier performs
   the post-restore access checks.
 - **Authoritative sources:** Supabase dashboard backup/PITR controls and the
-  six private Storage buckets (`assignment-files`, `assignment-submissions`,
+  seven private Storage buckets (`assignment-files`, `assignment-memos`,
+  `assignment-submissions`,
   `tutor-documents`, `student-invoice-documents`, `tutor-payslip-documents`,
   and `student-progress-reports`). Database PITR does not replace
   Storage-object recovery.
@@ -38,9 +39,12 @@ path in the drill evidence. Do not infer those details from this repository.
 
 ## Database recovery
 
-1. In Supabase, create an isolated restore target using the managed backup or
-   point-in-time-recovery flow for the selected UTC point. Use Supabase Support
-   if the plan/dashboard does not expose self-service recovery.
+1. In Supabase, use the managed backup or point-in-time-recovery flow for the
+   selected UTC point. Use Supabase Support if the plan/dashboard lacks
+   self-service recovery or if the restore target would start copied cron or
+   network jobs before isolation. Confirm the provider can isolate those jobs
+   and inherited secrets before the target starts. Recovery schedules can call
+   production URLs even when the target project has a different hostname.
 2. Restrict target project access to the recovery team. Rotate or remove any
    inherited service keys before application access begins.
 3. Compare the restored target's migration history with the recorded source

@@ -75,7 +75,7 @@ Recovery uses the current `main` schema. The original `feature/whole-numbers-pat
 
 ## 3. Current packet
 
-**Packet 20R Release Closure: NO-GO, open.** PR #169 merged as 510be6a. The exact-main Release Gates failed, production deployment was skipped, and d6e7560 remains the last confirmed production revision. Draft PR #170 carries the follow-up candidate. Independent review, clean hosted gates on the final revision, security/operations approvals, finance disposition and production verification remain open. See the [Packet 20R evidence and release decision](../../releases/evidence/PACKET_20R_RELEASE_CLOSURE.md).
+**Packet 20R Release Closure: NO-GO, open.** PR #169 merged as 510be6a. The exact-main Release Gates failed, production deployment was skipped, and d6e7560 remains the last confirmed production revision. PR #170 merged the browser and dependency fixes. The operational-readiness follow-up records interim owner decisions, install hardening, and the Moodle rollback safeguard. Independent review, clean hosted gates on the final revision, security and operations gates plus production verification remain open. The finance and privacy owners approved interim preservation and synthetic-only verification. See the [Packet 20R evidence and release decision](../../releases/evidence/PACKET_20R_RELEASE_CLOSURE.md).
 
 ### Remediation implementation history
 

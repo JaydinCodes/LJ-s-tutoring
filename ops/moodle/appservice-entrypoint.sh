@@ -28,6 +28,25 @@ DONE_MARKER="${PERSIST_ROOT}/.install_v532_done"
 PLUGIN_VERSION_FILE="/var/www/html/public/local/odysseus_sync/version.php"
 UPGRADE_MARKER="${PERSIST_ROOT}/.odysseus_sync_version"
 
+CURRENT_PLUGIN_VER="$(grep -Eo '[0-9]{10}' "${PLUGIN_VERSION_FILE}" | head -n 1 || true)"
+if [[ ! "${CURRENT_PLUGIN_VER}" =~ ^[0-9]{10}$ ]]; then
+  echo "Cannot determine the local_odysseus_sync plugin version." >&2
+  exit 1
+fi
+
+APPLIED_PLUGIN_VER=0
+if [[ -f "${UPGRADE_MARKER}" ]]; then
+  APPLIED_PLUGIN_VER="$(<"${UPGRADE_MARKER}")"
+  if [[ ! "${APPLIED_PLUGIN_VER}" =~ ^[0-9]{10}$ ]]; then
+    echo "Invalid local_odysseus_sync upgrade marker. Verify the database before starting Moodle." >&2
+    exit 1
+  fi
+fi
+if (( 10#${CURRENT_PLUGIN_VER} < 10#${APPLIED_PLUGIN_VER} )); then
+  echo "This Moodle image has an older local_odysseus_sync plugin than the applied version. Restore a compatible image." >&2
+  exit 1
+fi
+
 mkdir -p "${DATAROOT}" /tmp/moodle-localcache /tmp/moodle-temp
 rm -rf /tmp/moodle-localcache/* /tmp/moodle-temp/*
 chown -R www-data:www-data "${PERSIST_ROOT}" /tmp/moodle-localcache /tmp/moodle-temp 2>/dev/null || true
@@ -93,16 +112,12 @@ chmod 640 /var/www/html/config.php 2>/dev/null || true
     echo "==> Background: install_database.php completed."
   fi
 
-  CURRENT_PLUGIN_VER="$(grep -Eo '[0-9]{10}' "${PLUGIN_VERSION_FILE}" | head -n 1 || true)"
-  APPLIED_PLUGIN_VER="$(cat "${UPGRADE_MARKER}" 2>/dev/null || true)"
-  if [[ "${MOODLE_RUN_UPGRADE}" == "true" || ( -n "${CURRENT_PLUGIN_VER}" && "${CURRENT_PLUGIN_VER}" != "${APPLIED_PLUGIN_VER}" ) ]]; then
+  if [[ "${MOODLE_RUN_UPGRADE}" == "true" ]] || (( 10#${CURRENT_PLUGIN_VER} > 10#${APPLIED_PLUGIN_VER} )); then
     echo "==> Background: running gated plugin upgrade (local_odysseus_sync ${CURRENT_PLUGIN_VER:-manual})..."
     su -s /bin/bash www-data -c 'PGSSLMODE=require exec php /var/www/html/admin/cli/upgrade.php --non-interactive'
-    if [[ -n "${CURRENT_PLUGIN_VER}" ]]; then
-      printf '%s\n' "${CURRENT_PLUGIN_VER}" > "${UPGRADE_MARKER}"
-      chown www-data:www-data "${UPGRADE_MARKER}" 2>/dev/null || true
-      chmod 640 "${UPGRADE_MARKER}" 2>/dev/null || true
-    fi
+    printf '%s\n' "${CURRENT_PLUGIN_VER}" > "${UPGRADE_MARKER}"
+    chown www-data:www-data "${UPGRADE_MARKER}" 2>/dev/null || true
+    chmod 640 "${UPGRADE_MARKER}" 2>/dev/null || true
   else
     echo "==> Background: skipping upgrade.php (plugin version ${CURRENT_PLUGIN_VER:-unknown} already applied; set MOODLE_RUN_UPGRADE=true to force)."
   fi
