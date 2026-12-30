@@ -15,6 +15,10 @@ concurrency:
 permissions:
   contents: read
 
+# Browser checks install Playwright Chromium explicitly below.
+env:
+  PUPPETEER_SKIP_DOWNLOAD: "true"
+
 jobs:
   quality:
     runs-on: ubuntu-24.04
@@ -29,8 +33,6 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        env:
-          PUPPETEER_SKIP_DOWNLOAD: "true"
         run: HUSKY=0 npm ci --no-audit --no-fund
 
       - name: Rollback plan check

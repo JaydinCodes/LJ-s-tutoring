@@ -75,7 +75,7 @@ foreign-key cascade.
 The Storage receipt counts paths the worker cleared. A path already absent
 when the worker resumes counts as cleared.
 
-### Finance-owner decision required: `tutor-payslip-documents`
+### Finance-owner release disposition for `tutor-payslip-documents`
 
 Cached draft payslips are removed during tutor deletion and new drafts are
 rendered on demand without persisting to Storage. Approved and paid payslip
@@ -84,6 +84,8 @@ financial retention controls and are **not** deleted during tutor erasure or by
 `run_retention_cleanup` today. Before enabling automated end-of-life cleanup
 for approved and paid payslip PDFs, the finance owner must record a signed
 decision covering:
+
+The finance owner approved the interim Packet 20R release disposition on 2026-12-30. Retain all approved and paid payslip PDFs and historical financial records. Keep automated archive and purge disabled until the owner signs the policy below.
 
 1. **Statutory retention period:** confirm the required retention window for
    approved and paid tutor payslip PDFs (e.g. aligning with South African
@@ -113,7 +115,7 @@ POPIA retention and data-subject-rights programme.
 
 ## Remediation release status
 
-PR #169 merged these forward migrations and workers. The Packet 20R candidate is held pending review and live verification. The finance disposition was confirmed pending on 2026-12-30. Preserve approved and paid payslip PDFs and financial history, and keep automated PDF disposal disabled. See the [Packet 20R release decision](../../releases/evidence/PACKET_20R_RELEASE_CLOSURE.md).
+PR #169 merged these forward migrations and workers. The Packet 20R candidate is held pending review and live verification. The finance owner approved release with all approved and paid payslip PDFs and financial history preserved and automated disposal disabled. The privacy owner approved synthetic Moodle verification and continuation of the existing treatment of Moodle profiles, grades, submissions and logs pending the final retention policy. The candidate still requires confirmed Moodle suspension before erasure can complete. See the [Packet 20R release decision](../../releases/evidence/PACKET_20R_RELEASE_CLOSURE.md).
 
 | Records | Disposition | Verification or policy still required |
 | --- | --- | --- |
@@ -121,7 +123,7 @@ PR #169 merged these forward migrations and workers. The Packet 20R candidate is
 | Progress-report records and PDFs, submission staging attempts, notification outbox | Remove subject Storage objects through the Storage API before database erasure. Remove subject records and pending notification payloads. | Exercise partial Storage failures and retry. |
 | Communication preferences and messages | Delete preferences and non-financial messages. Redact financial message snapshots, cancel pending sends, and retain transaction references. Export allowlisted communications fields and delivery events. | Confirm the financial retention basis and provider-side disposition. |
 | Moodle learner links and tokens | Keep each local link until remote suspension is confirmed. Export link metadata without credentials. Delete local links and tokens after suspension. | Verify Moodle plugin and worker compatibility. Decide how Moodle profiles, grades, submissions, logs and non-manual enrolments are retained or erased. |
-| Tutor data, payslips and financial history | The worker erases tutor identity and operational records covered by its manifest. The candidate also removes previously cached draft payslips under the subject's invoice paths and renders new drafts without storing them. Approved and paid PDFs in `tutor-payslip-documents` and payroll records stay under the existing financial retention controls. | Finance-owner approval is still required for `tutor-payslip-documents` approved and paid PDFs: statutory retention period, end-of-retention disposition, and Storage API purge procedure. |
+| Tutor data, payslips and financial history | The worker erases tutor identity and operational records covered by its manifest. The candidate also removes previously cached draft payslips under the subject's invoice paths and renders new drafts without storing them. Approved and paid PDFs in `tutor-payslip-documents` and payroll records stay under the existing financial retention controls. | The interim preservation disposition is approved. The full policy for statutory duration, archive or purge, and the Storage API procedure remains pending. |
 | Expired private objects in scheduled retention | The draft apply path rejects cleanup while a qualifying Storage object remains. A dry run preserves the object references for Storage API cleanup. | Supply and verify the approved Storage cleanup procedure before enabling scheduled apply. |
 
 Claim-bound worker stage writes prevent an expired worker from advancing a

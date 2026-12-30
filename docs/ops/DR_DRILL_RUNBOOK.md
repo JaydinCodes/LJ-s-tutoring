@@ -25,8 +25,8 @@ must not be exercised against the production project.
 3. Run the protected role checks: platform administrator, tutor, student,
    guardian/parent, and an unrelated organisation user. Check database rows
    (including financial ledgers, invoices, payroll, and progress reports),
-   released-result masking, and private Storage access across all six private
-   buckets (`assignment-files`, `assignment-submissions`, `tutor-documents`,
+   released-result masking, and private Storage access across all seven private
+   buckets (`assignment-files`, `assignment-memos`, `assignment-submissions`, `tutor-documents`,
    `student-invoice-documents`, `tutor-payslip-documents`, and
    `student-progress-reports`).
 4. Verify the tutor safeguarding boundary by attempting an active allocation
