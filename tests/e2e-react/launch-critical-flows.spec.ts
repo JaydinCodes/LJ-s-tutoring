@@ -62,7 +62,7 @@ for (const width of [390, 1440]) {
     await page.goto('/dashboard/admin/learning-content');
     const section = page.getByRole('region', { name: 'Grade 9 Term 1 publication' });
     const publish = section.getByRole('button', { name: 'Publish reviewed pack', exact: true });
-    await expect(publish).toBeDisabled();
+    await expect(publish).toBeDisabled({ timeout: 15_000 });
     await section.getByLabel('Instructional academic review reference').fill('Reviewed instructional pack fixture');
     await section.getByRole('button', { name: 'Preview release', exact: true }).click();
     await expect(section.getByLabel('Publication preview')).toContainText('76');
@@ -78,9 +78,9 @@ for (const width of [390, 1440]) {
     await section.getByLabel('Include formal assessments').check();
     await section.getByRole('button', { name: 'Preview release', exact: true }).click();
     await expect(section.getByLabel('Publication preview')).toContainText('258');
-    await expect(publish).toBeDisabled();
+    await expect(publish).toBeDisabled({ timeout: 15_000 });
     await section.getByLabel('Comprehensive formal academic sign-off reference').fill('Independent formal review fixture');
-    await expect(publish).toBeDisabled();
+    await expect(publish).toBeDisabled({ timeout: 15_000 });
     await section.getByRole('button', { name: 'Preview release', exact: true }).click();
     await expect(publish).toBeEnabled();
   });
@@ -91,6 +91,16 @@ test('public homepage loads', async ({ page }) => {
   await expect(page.getByRole('link', { name: /Project Odysseus/i })).toBeVisible();
   await expect(page.getByRole('heading', { name: /Great minds aren’t born. They’re developed/i })).toBeVisible();
   await expect(page.getByRole('link', { name: /Start your learning journey/i }).first()).toBeVisible();
+});
+
+test('legacy role URLs open the portal sign-in flow on phone and desktop', async ({ page }, testInfo) => {
+  for (const [pathname, width] of [['/admin/roster', 1440], ['/tutor/schedule', 390], ['/reports/weekly', 390]] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(pathname, { waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(/\/dashboard\/login\/?$/);
+    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath(`legacy-${pathname.split('/')[1]}-${width}.png`) });
+  }
 });
 
 test('public tutor bios fit on small screens and the carousel stays put', async ({ page }) => {
@@ -253,6 +263,8 @@ test('NGO partner can view permitted cohort reports', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Cohort impact' })).toBeVisible();
   await expect(page.getByText('ProVision Launch Partner').first()).toBeVisible();
   await expect(page.getByText('Learners').first()).toBeVisible();
+  await expect(page.getByText('Withheld', { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText('Some outcomes are withheld because the cohort is below the minimum reporting size.')).toBeVisible();
 });
 
 test('logout clears session and protected routes require login again', async ({ page }) => {

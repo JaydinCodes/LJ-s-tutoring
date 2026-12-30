@@ -68,11 +68,18 @@ export async function loadStudentAssignedTutors(): Promise<StudentAssignedTutor[
   return result.data ?? [];
 }
 
-async function loadFromSupabase(): Promise<StudentDashboardView | null> {
+function throwIfAborted(signal?: AbortSignal) {
+  if (signal?.aborted) {
+    throw new DOMException('Aborted', 'AbortError');
+  }
+}
+
+async function loadFromSupabase(signal?: AbortSignal): Promise<StudentDashboardView | null> {
   if (!isSupabaseConfigured || !supabase) {
     return null;
   }
 
+  throwIfAborted(signal);
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError) {
     throw authError;
@@ -82,6 +89,7 @@ async function loadFromSupabase(): Promise<StudentDashboardView | null> {
     return null;
   }
 
+  throwIfAborted(signal);
   const profileResult = await supabase.from('profiles').select('*').eq('auth_user_id', authUserId).maybeSingle();
   if (profileResult.error) {
     throw profileResult.error;
@@ -91,6 +99,7 @@ async function loadFromSupabase(): Promise<StudentDashboardView | null> {
     return null;
   }
 
+  throwIfAborted(signal);
   const studentResult = await supabase.from('students').select('*').eq('profile_id', profile.id).maybeSingle();
   if (studentResult.error) {
     throw studentResult.error;
@@ -99,6 +108,8 @@ async function loadFromSupabase(): Promise<StudentDashboardView | null> {
   if (!student) {
     return null;
   }
+
+  throwIfAborted(signal);
 
   const [assignmentsResult, progressResult, competencyEvidenceResult, enrollmentsResult, submissionsResult, assignedTutors, sessionsResult, learningRecommendationsResult] = await Promise.all([
     // Students never query the raw assignments table. This database-owned,
@@ -130,6 +141,7 @@ async function loadFromSupabase(): Promise<StudentDashboardView | null> {
   const progress = (progressResult.data || []) as StudentProgress[];
   const competencyEvidence = competencyEvidenceResult.data || [];
   const enrolledClassIds = ((enrollmentsResult.data || []) as Array<{ class_id: string }>).map((item) => item.class_id);
+  throwIfAborted(signal);
   const classesResult = enrolledClassIds.length
     ? await supabase.from('classes').select('id, name, tutor_id, subject_id, grade, location, day_of_week, start_time, end_time, ngo_partner_id, status, created_at, updated_at').in('id', enrolledClassIds).neq('status', 'inactive').limit(DASHBOARD_DETAIL_LIMIT)
     : { data: [], error: null };
@@ -142,6 +154,7 @@ async function loadFromSupabase(): Promise<StudentDashboardView | null> {
   const approvedRecommendation = learningRecommendationsResult.data?.[0] || null;
   // Exact totals live in the database. The arrays above are bounded
   // presentation data and must never be used to derive a dashboard metric.
+  throwIfAborted(signal);
   const dashboardMetrics = await callRpc(supabase, 'get_student_dashboard_metrics', {});
   if (!dashboardMetrics) {
     throw new Error('Student dashboard metrics were not returned.');
@@ -153,6 +166,7 @@ async function loadFromSupabase(): Promise<StudentDashboardView | null> {
     ...progress.map((item) => item.subject_id),
     ...competencyEvidence.map((item) => item.subject_id),
   ].filter((subjectId): subjectId is string => typeof subjectId === 'string')));
+  throwIfAborted(signal);
   const subjectsResult = subjectIds.length
     ? await supabase.from('subjects').select('*').in('id', subjectIds)
     : { data: [], error: null };
@@ -165,6 +179,7 @@ async function loadFromSupabase(): Promise<StudentDashboardView | null> {
   // raw paths stored in attachment_url/file_url can't be opened directly.
   // A missing or stale optional file must not block a learner from opening
   // their dashboard; omit only that file link and retain all dashboard data.
+  throwIfAborted(signal);
   const [attachmentUrlByPath, submissionUrlByPath] = await Promise.all([
     resolveSignedUrls(supabase, 'assignment-files', assignments.map((assignment) => assignment.attachment_url), { onFailure: 'omit', expiresIn: 300 }),
     resolveSignedUrls(supabase, 'assignment-submissions', submissions.flatMap((submission) => [
@@ -264,7 +279,7 @@ async function loadFromSupabase(): Promise<StudentDashboardView | null> {
   };
 }
 
-export async function loadStudentDashboard(): Promise<StudentDashboardView> {
+export async function loadStudentDashboard(signal?: AbortSignal): Promise<StudentDashboardView> {
   if (isE2EAuthMockEnabled()) {
     if (getE2EStudentTaskQueueState() === 'loading') {
       await new Promise((resolve) => window.setTimeout(resolve, 700));
@@ -272,6 +287,6 @@ export async function loadStudentDashboard(): Promise<StudentDashboardView> {
     return getE2EStudentDashboard();
   }
 
-  const supabaseView = await loadFromSupabase();
+  const supabaseView = await loadFromSupabase(signal);
   return supabaseView ?? emptyStudentDashboard();
 }

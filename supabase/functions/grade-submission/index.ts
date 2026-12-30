@@ -495,6 +495,7 @@ export default {
         .from('profiles')
         .select('id, role')
         .eq('auth_user_id', userData.user.id)
+        .eq('account_status', 'active')
         .maybeSingle();
       if (profileErr || !profileRow || (profileRow as { role?: string }).role !== 'student') {
         return jsonResponse({ error: 'forbidden' }, 403, origin);

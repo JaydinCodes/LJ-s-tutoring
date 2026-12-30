@@ -13,8 +13,11 @@ insert into public.profiles (id, auth_user_id, role, email, full_name) values
   ('f1010000-0000-4000-8000-000000000011', 'f1010000-0000-4000-8000-000000000001', 'admin', 'finance-admin@example.test', 'Finance Admin'),
   ('f1010000-0000-4000-8000-000000000012', 'f1010000-0000-4000-8000-000000000002', 'student', 'finance-learner@example.test', 'Finance Learner'),
   ('f1010000-0000-4000-8000-000000000013', 'f1010000-0000-4000-8000-000000000003', 'tutor', 'finance-tutor@example.test', 'Finance Tutor');
-insert into public.students (id, profile_id, grade, status)
-values ('f1010000-0000-4000-8000-000000000022', 'f1010000-0000-4000-8000-000000000012', 'Grade 9', 'active');
+insert into public.organizations (id, name, type)
+values ('f1010000-0000-4000-8000-000000000090', 'Finance test organisation', 'direct');
+insert into public.students (id, profile_id, grade, status, organization_id)
+values ('f1010000-0000-4000-8000-000000000022', 'f1010000-0000-4000-8000-000000000012',
+  'Grade 9', 'active', 'f1010000-0000-4000-8000-000000000090');
 insert into public.tutors (id, profile_id, status, approval_status)
 values ('f1010000-0000-4000-8000-000000000023', 'f1010000-0000-4000-8000-000000000013', 'active', 'approved');
 insert into public.pay_periods (period_start_date, period_end_date, status) values ('2001-02-05', '2001-02-11', 'locked');

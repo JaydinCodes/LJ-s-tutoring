@@ -436,7 +436,7 @@ Deno.serve(async (request) => {
         app_metadata: {
           ...(authResult.data.user?.app_metadata ?? {}),
           onboarding_role: input.role,
-          ...(input.mode === 'create' && input.role === 'student' ? { require_password_change: true } : {}),
+          ...(input.mode === 'create' ? { require_password_change: true } : {}),
         },
       });
       if (metadataError.error) throw new Error('onboarding_role_stamp_failed');

@@ -2,31 +2,15 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
-const ts = require('typescript');
+const { loadMoodleModule } = require('./load-moodle-module.cjs');
 
 const root = path.resolve(__dirname, '..', '..');
 const read = (...segments) => fs.readFileSync(path.join(root, ...segments), 'utf8');
 
-function loadProductionHandlerModule() {
-  const sourcePath = path.join(root, 'supabase', 'functions', 'moodle-courses', 'handler.ts');
-  const source = fs.readFileSync(sourcePath, 'utf8');
-  const transpiled = ts.transpileModule(source, {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
-    },
-    fileName: sourcePath,
-  });
-  const mod = { exports: {} };
-  const fn = new Function('exports', 'require', 'module', transpiled.outputText);
-  fn(mod.exports, require, mod);
-  return mod.exports;
-}
-
 const {
   createProductionMoodleHandler,
   normalizeHttpsMoodleBaseUrl,
-} = loadProductionHandlerModule();
+} = loadMoodleModule('moodle-courses/handler.ts');
 
 const ORG_ID = '11111111-1111-4111-8111-111111111111';
 const STUDENT_ID = '22222222-2222-4222-8222-222222222222';

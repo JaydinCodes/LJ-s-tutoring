@@ -459,29 +459,33 @@ test('Sprint 5 authorised admin inspects content, approves a disposable question
   await expect(activity.getByText('Approval check', { exact: true })).toBeVisible();
   await capture(page, testInfo, 'admin-linked-activity-readiness', 1440, 1000, activity);
   await page.getByLabel('Search questions').fill(bundle.itemCode);
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
   await page.getByLabel('Review status', { exact: true }).selectOption('draft');
-  await page.getByRole('row').filter({ hasText: `${bundle.itemCode} v2` }).getByRole('button', { name: 'Review', exact: true }).click();
-  const reviewHeading = page.getByRole('heading', { name: `Review ${bundle.itemCode}`, exact: true });
-  await expect(reviewHeading).toBeVisible();
-  const reviewPanel = reviewHeading.locator('xpath=ancestor::section[1]');
+  await page.getByRole('row').filter({ hasText: `${bundle.itemCode} · v2` }).getByRole('button', { name: `Review ${bundle.itemCode} version 2`, exact: true }).click();
+  const reviewPanel = page.getByRole('region', { name: 'Question review', exact: true });
+  await expect(reviewPanel.getByRole('heading', { name: bundle.itemCode, exact: true })).toBeVisible();
   await reviewPanel.getByRole('button', { name: 'Submit for review', exact: true }).click();
-  await expect(reviewPanel.getByRole('button', { name: 'Approve', exact: true })).toBeVisible();
-  await reviewPanel.getByRole('button', { name: 'Approve', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('MISSING_OR_RETIRED_PRIMARY_SKILL');
+  await expect(reviewPanel.getByRole('button', { name: 'Approve question', exact: true })).toBeDisabled();
+  await expect(reviewPanel.getByRole('region', { name: 'Approval blockers' })).toContainText(/missing or retired primary skill/i);
+  const { error: approveBlockedError } = await admin.rpc('review_question_version_action', {
+    p_question_version_id: fixture.draftQuestionVersionId,
+    p_action: 'approve',
+  });
+  expect(approveBlockedError?.message ?? '').toContain('MISSING_OR_RETIRED_PRIMARY_SKILL');
   const { data: rejectedVersion, error: rejectedVersionError } = await admin.rpc('get_question_version_review_bundle', { p_question_version_id: fixture.draftQuestionVersionId });
   expect(rejectedVersionError).toBeNull();
   expect(rejectedVersion.reviewStatus).toBe('in_review');
-  await reviewPanel.getByRole('button', { name: 'Close', exact: true }).click();
+  await reviewPanel.getByRole('button', { name: 'Close review', exact: true }).click();
   await page.getByLabel('Review status', { exact: true }).selectOption('approved');
-  await page.getByRole('row').filter({ hasText: `${bundle.itemCode} v3` }).getByRole('button', { name: 'Review', exact: true }).click();
+  await page.getByRole('row').filter({ hasText: `${bundle.itemCode} · v3` }).getByRole('button', { name: `Review ${bundle.itemCode} version 3`, exact: true }).click();
   await expect(reviewPanel.getByRole('button', { name: 'Create revision draft', exact: true })).toBeVisible();
   const revisionResponse = page.waitForResponse((response) => response.url().includes('/rest/v1/rpc/create_learning_question_revision') && response.ok());
   await reviewPanel.getByRole('button', { name: 'Create revision draft', exact: true }).click();
   const revisionId = await (await revisionResponse).json() as string;
   await expect(reviewPanel.getByRole('button', { name: 'Submit for review', exact: true })).toBeVisible();
   await reviewPanel.getByRole('button', { name: 'Submit for review', exact: true }).click();
-  await expect(reviewPanel.getByRole('button', { name: 'Approve', exact: true })).toBeVisible();
-  await reviewPanel.getByRole('button', { name: 'Approve', exact: true }).click();
+  await expect(reviewPanel.getByRole('button', { name: 'Approve question', exact: true })).toBeEnabled();
+  await reviewPanel.getByRole('button', { name: 'Approve question', exact: true }).click();
   await expect(reviewPanel.getByRole('button', { name: 'Create revision draft', exact: true })).toBeVisible();
   const { data: reviewed, error: reviewError } = await admin.rpc('get_question_version_review_bundle', { p_question_version_id: revisionId });
   expect(reviewError).toBeNull();

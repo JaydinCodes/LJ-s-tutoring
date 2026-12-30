@@ -4589,6 +4589,134 @@ export type Database = {
         }
         Relationships: []
       }
+      learning_question_clearances: {
+        Row: {
+          publication_reference: string
+          question_version_id: string
+          recorded_at: string
+          recorded_by: string
+          resolution_note: string
+        }
+        Insert: {
+          publication_reference: string
+          question_version_id: string
+          recorded_at?: string
+          recorded_by: string
+          resolution_note: string
+        }
+        Update: {
+          publication_reference?: string
+          question_version_id?: string
+          recorded_at?: string
+          recorded_by?: string
+          resolution_note?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "learning_question_clearances_question_version_id_fkey"
+            columns: ["question_version_id"]
+            isOneToOne: true
+            referencedRelation: "question_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "learning_question_clearances_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      learning_question_import_batches: {
+        Row: {
+          created_at: string
+          fingerprint: string
+          id: string
+          label: string
+          request_key: string
+          requested_by: string
+          version_ids: string[]
+        }
+        Insert: {
+          created_at?: string
+          fingerprint: string
+          id?: string
+          label: string
+          request_key: string
+          requested_by: string
+          version_ids: string[]
+        }
+        Update: {
+          created_at?: string
+          fingerprint?: string
+          id?: string
+          label?: string
+          request_key?: string
+          requested_by?: string
+          version_ids?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "learning_question_import_batches_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      learning_question_sources: {
+        Row: {
+          batch_id: string
+          confidence: string
+          evidence_note: string | null
+          locator: Json
+          question_item_id: string
+          source_answer: string | null
+          source_path: string
+          source_sha256: string
+          warnings: Json
+        }
+        Insert: {
+          batch_id: string
+          confidence: string
+          evidence_note?: string | null
+          locator?: Json
+          question_item_id: string
+          source_answer?: string | null
+          source_path: string
+          source_sha256: string
+          warnings?: Json
+        }
+        Update: {
+          batch_id?: string
+          confidence?: string
+          evidence_note?: string | null
+          locator?: Json
+          question_item_id?: string
+          source_answer?: string | null
+          source_path?: string
+          source_sha256?: string
+          warnings?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "learning_question_sources_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "learning_question_import_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "learning_question_sources_question_item_id_fkey"
+            columns: ["question_item_id"]
+            isOneToOne: true
+            referencedRelation: "question_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       learning_recommendation_reasons: {
         Row: {
           reason_code: string
@@ -9617,11 +9745,54 @@ export type Database = {
       }
     }
     Functions: {
+      academic_question_requires_clearance: {
+        Args: { p_item: string }
+        Returns: boolean
+      }
+      academic_question_unmanaged: {
+        Args: { p_item: string }
+        Returns: boolean
+      }
+      academic_question_visible: { Args: { p_item: string }; Returns: boolean }
+      academic_version_unmanaged: {
+        Args: { p_version: string }
+        Returns: boolean
+      }
+      academic_version_visible: {
+        Args: { p_version: string }
+        Returns: boolean
+      }
       admin_global_search: {
         Args: { p_limit?: number; p_query: string }
         Returns: Json
       }
-      admin_moodle_get_sync_state: { Args: never; Returns: Json }
+      admin_moodle_begin_revoke_learner_link: {
+        Args: {
+          p_organization_id: string
+          p_privacy_erasure?: boolean
+          p_student_id: string
+        }
+        Returns: Json
+      }
+      admin_moodle_begin_revoke_student_by_id: {
+        Args: { p_student_id: string }
+        Returns: Json
+      }
+      admin_moodle_complete_revoke_learner_link: {
+        Args: {
+          p_error?: string
+          p_moodle_user_id: number
+          p_organization_id: string
+          p_privacy_erasure?: boolean
+          p_remote_ok: boolean
+          p_student_id: string
+        }
+        Returns: Json
+      }
+      admin_moodle_get_sync_state: {
+        Args: { p_organization_ids?: string[] }
+        Returns: Json
+      }
       admin_moodle_revoke_learner_link: {
         Args: { p_organization_id: string; p_student_id: string }
         Returns: Json
@@ -10164,6 +10335,10 @@ export type Database = {
         Returns: Json
       }
       cleanup_orphaned_assignment_assets: { Args: never; Returns: number }
+      clear_academic_question_for_approval: {
+        Args: { p_reference: string; p_resolution: string; p_version: string }
+        Returns: undefined
+      }
       complete_ai_grading_job: {
         Args: {
           p_ai_confidence: number
@@ -10766,11 +10941,14 @@ export type Database = {
       enqueue_overdue_payment_reminders: { Args: never; Returns: number }
       enqueue_upcoming_session_reminders: { Args: never; Returns: number }
       erase_student_privacy_data: {
-        Args: { p_request_id: string }
+        Args: { p_claim_token?: string; p_request_id: string }
         Returns: Json
       }
       erase_tutor_data:
-        | { Args: { p_request_id: string }; Returns: Json }
+        | {
+            Args: { p_claim_token?: string; p_request_id: string }
+            Returns: Json
+          }
         | {
             Args: { p_request_id: string; p_storage_files_removed: number }
             Returns: undefined
@@ -10875,10 +11053,13 @@ export type Database = {
         Returns: string
       }
       finalize_student_privacy_deletion: {
-        Args: { p_request_id: string }
+        Args: { p_claim_token?: string; p_request_id: string }
         Returns: Json
       }
-      finalize_tutor_deletion: { Args: { p_request_id: string }; Returns: Json }
+      finalize_tutor_deletion: {
+        Args: { p_claim_token?: string; p_request_id: string }
+        Returns: Json
+      }
       finance_monthly_report: {
         Args: { p_from: string; p_to: string }
         Returns: {
@@ -10984,6 +11165,15 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      get_academic_question_catalog: {
+        Args: { p_filters?: Json; p_page?: number }
+        Returns: Json
+      }
+      get_academic_question_filters: { Args: never; Returns: Json }
+      get_academic_question_review: {
+        Args: { p_version: string }
+        Returns: Json
       }
       get_admin_ai_grading_queue: {
         Args: { p_limit?: number }
@@ -11168,6 +11358,7 @@ export type Database = {
           representation: Database["public"]["Enums"]["math_representation"]
         }[]
       }
+      get_learning_question_import_batches: { Args: never; Returns: Json }
       get_learning_skill_content_catalog: { Args: never; Returns: Json }
       get_learning_video_resource_catalog: { Args: never; Returns: Json }
       get_moodle_learner_context: {
@@ -11458,6 +11649,12 @@ export type Database = {
         Args: { p_id: string; p_kind: string }
         Returns: Json
       }
+      get_student_moodle_privacy_links: {
+        Args: { p_student_id: string }
+        Returns: {
+          organization_id: string
+        }[]
+      }
       get_student_privacy_storage_manifest: {
         Args: { p_request_id: string }
         Returns: {
@@ -11499,6 +11696,10 @@ export type Database = {
           student_id: string
         }[]
       }
+      get_tutor_deletion_draft_payslip_paths: {
+        Args: { p_claim_token: string; p_request_id: string }
+        Returns: string[]
+      }
       get_tutor_deletion_storage_manifest: {
         Args: { p_request_id: string }
         Returns: Json
@@ -11523,6 +11724,15 @@ export type Database = {
       }
       get_tutor_payslip_document: {
         Args: { p_invoice_id: string }
+        Returns: Json
+      }
+      import_academic_question_drafts: {
+        Args: {
+          p_dry_run: boolean
+          p_label: string
+          p_records: Json
+          p_request_key: string
+        }
         Returns: Json
       }
       import_learning_question_drafts: {
@@ -11688,27 +11898,35 @@ export type Database = {
         }
       }
       mark_student_privacy_auth_banned: {
-        Args: { p_request_id: string }
+        Args: { p_claim_token?: string; p_request_id: string }
         Returns: undefined
       }
       mark_student_privacy_auth_deleted: {
-        Args: { p_request_id: string }
+        Args: { p_claim_token?: string; p_request_id: string }
         Returns: undefined
       }
       mark_student_privacy_storage_deleted: {
-        Args: { p_files_removed: number; p_request_id: string }
+        Args: {
+          p_claim_token?: string
+          p_files_removed: number
+          p_request_id: string
+        }
         Returns: undefined
       }
       mark_tutor_deletion_auth_banned: {
-        Args: { p_request_id: string }
+        Args: { p_claim_token?: string; p_request_id: string }
         Returns: undefined
       }
       mark_tutor_deletion_auth_deleted: {
-        Args: { p_request_id: string }
+        Args: { p_claim_token?: string; p_request_id: string }
         Returns: undefined
       }
       mark_tutor_deletion_storage_deleted: {
-        Args: { p_files_removed: number; p_request_id: string }
+        Args: {
+          p_claim_token?: string
+          p_files_removed: number
+          p_request_id: string
+        }
         Returns: undefined
       }
       materialize_learning_retention_checks: {
@@ -12047,19 +12265,37 @@ export type Database = {
         Returns: string
       }
       record_student_privacy_deletion_error: {
-        Args: { p_error: string; p_request_id: string; p_stage: string }
+        Args: {
+          p_claim_token: string
+          p_error: string
+          p_request_id: string
+          p_stage: string
+        }
         Returns: undefined
       }
       record_student_privacy_storage_manifest: {
-        Args: { p_files_expected: number; p_request_id: string }
+        Args: {
+          p_claim_token?: string
+          p_files_expected: number
+          p_request_id: string
+        }
         Returns: undefined
       }
       record_tutor_deletion_error: {
-        Args: { p_error: string; p_request_id: string; p_stage: string }
+        Args: {
+          p_claim_token: string
+          p_error: string
+          p_request_id: string
+          p_stage: string
+        }
         Returns: undefined
       }
       record_tutor_deletion_storage_manifest: {
-        Args: { p_files_expected: number; p_request_id: string }
+        Args: {
+          p_claim_token?: string
+          p_files_expected: number
+          p_request_id: string
+        }
         Returns: undefined
       }
       record_tutor_document: {
@@ -12276,6 +12512,7 @@ export type Database = {
         Args: { p_reason?: string; p_submission_id: string }
         Returns: boolean
       }
+      require_admin_step_up: { Args: never; Returns: boolean }
       reschedule_tutoring_session: {
         Args: {
           p_date: string
@@ -12391,6 +12628,10 @@ export type Database = {
       }
       run_retention_cleanup: { Args: { p_apply?: boolean }; Returns: Json }
       run_retention_cleanup_scheduled: { Args: never; Returns: Json }
+      save_academic_question_edits: {
+        Args: { p_memo: string; p_payload: Json; p_version: string }
+        Returns: string
+      }
       save_assignment_distribution: {
         Args: {
           p_allow_late_submissions?: boolean
@@ -13069,6 +13310,8 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      validate_academic_answer: { Args: { p_answer: Json }; Returns: string[] }
+      validate_academic_import_row: { Args: { p_row: Json }; Returns: string[] }
       validate_learning_answer_config: {
         Args: { p_config: Json }
         Returns: string[]

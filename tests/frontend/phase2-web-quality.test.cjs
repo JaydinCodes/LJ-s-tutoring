@@ -154,7 +154,8 @@ test('major route modules load through real production code-split boundaries', (
   assert.match(app, /<Suspense fallback=\{<RouteLoadingFallback \/>\}>/);
   assert.match(main, /const PortalApp = lazy/);
   assert.match(main, /const PublicApp = lazy/);
-  assert.match(main, /isPortalRoute\(window\.location\.pathname\)/);
+  assert.match(main, /const \{ pathname \} = useLocation\(\)/);
+  assert.match(main, /isPortalRoute\(pathname\)/);
   assert.match(viteConfig, /formats: \['es'\]/);
   assert.match(viteConfig, /preserveEntrySignatures: false/);
   assert.match(viteConfig, /entryFileNames: 'react-app-\[hash\]\.js'/);

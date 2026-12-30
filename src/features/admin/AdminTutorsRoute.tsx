@@ -8,6 +8,7 @@ import { ErrorState, LoadingState } from '../../components/ui/State';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useAsyncResource } from '../../hooks/useAsyncResource';
 import { recordAuditEvent } from '../../lib/audit/auditLog';
+import { isE2EAuthMockEnabled } from '../../lib/e2e/mockAuth';
 import { requireSupabase } from '../../lib/supabase/client';
 import type { RecordStatus, Tutor } from '../../types/lms';
 import { loadAdminDashboard } from './adminDashboardRepository';
@@ -19,7 +20,7 @@ import {
   type TutorWorkSummary,
 } from './adminPayrollRepository';
 import { assignTutorToStudent, deactivateTutorStudentAllocation, updateTutorStudentAllocation, type AllocationInput } from './allocationManagementMutations';
-import { loadAdminAllocationManagement } from './allocationManagementRepository';
+import { loadAdminAllocationManagement, loadAdminTutorRoster } from './allocationManagementRepository';
 import { financePrimary, financeSecondary } from './FinanceActionDialog';
 import { financePanel } from './FinanceOverview';
 import {
@@ -83,20 +84,17 @@ type TutorSessionSummary = {
 type TutorTab = 'profile' | 'availability' | 'allocations' | 'payroll';
 
 async function loadTutorRosterData() {
-  const client = requireSupabase();
-  const [dashboard, workSummary] = await Promise.all([
-    loadAdminDashboard(),
-    client.from('tutor_work_summary').select('*'),
-  ]);
-  if (workSummary.error) throw workSummary.error;
+  if (isE2EAuthMockEnabled()) {
+    const dashboard = await loadAdminDashboard();
+    return { tutors: dashboard.tutors as TutorRow[], summaryByTutor: new Map<string, TutorWorkSummary>() };
+  }
+
+  const { tutors, workSummary } = await loadAdminTutorRoster();
   const summaryByTutor = new Map<string, TutorWorkSummary>();
-  for (const row of workSummary.data ?? []) {
+  for (const row of workSummary) {
     if (row.tutor_id) summaryByTutor.set(row.tutor_id, row);
   }
-  return {
-    tutors: dashboard.tutors as TutorRow[],
-    summaryByTutor,
-  };
+  return { tutors, summaryByTutor };
 }
 
 async function loadTutorVetting(tutorId: string): Promise<TutorVettingSummary | null> {

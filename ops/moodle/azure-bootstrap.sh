@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Project Odysseus — Single-VM Production Moodle 5.3.2 LTS Bootstrap (Azure Ubuntu 24.04)
+# Project Odysseus — Single-VM Production Moodle 5.3.2 LTS Bootstrap (Ubuntu 24.04)
 #
-# Designed to run comfortably inside a $50/month Azure budget on a single
-# Standard_B2ls_v2 or Standard_B2s VM (2 vCPU, 4 GB RAM, South Africa North)
-# running Caddy (automatic HTTPS) + Moodle 5.3.2 LTS + PostgreSQL 17 + cron.
+# Secondary / self-hosted Docker Compose option (Azure App Service via
+# deploy-azure-appservice.sh is the primary production deployment target).
+# Updated for Moodle 5.3.2 `/var/www/html/public` webroot, `local_odysseus_sync`
+# plugin provisioning, and positional argument secret passing (no double-quoted su -c).
 #
 # Usage (on the Ubuntu 24.04 VM after copying ops/moodle/ to /srv/odysseus-moodle):
 #   sudo MOODLE_DOMAIN=moodle.projectodysseus.live \
@@ -12,6 +13,7 @@
 #        bash /srv/odysseus-moodle/azure-bootstrap.sh
 
 set -euo pipefail
+umask 077
 
 APP_DIR="${APP_DIR:-/srv/odysseus-moodle}"
 MOODLE_DOMAIN="${MOODLE_DOMAIN:?Set MOODLE_DOMAIN (e.g. moodle.projectodysseus.live)}"
@@ -83,7 +85,7 @@ for _ in $(seq 1 30); do
   sleep 2
 done
 
-echo "==> 5/7 Installing Moodle 5.3.2 LTS into Docker volumes (idempotent)"
+echo "==> 5/7 Installing Moodle 5.3.2 LTS into Docker volumes (idempotent, /var/www/html/public webroot)"
 docker compose -f docker-compose.production.yml run --rm --no-deps \
   -v "${TMP_TGZ}:/tmp/moodle-5.3.2.tgz:ro" \
   -e MOODLE_DOMAIN="${MOODLE_DOMAIN}" \
@@ -93,38 +95,44 @@ docker compose -f docker-compose.production.yml run --rm --no-deps \
   -e MOODLE_ADMIN_EMAIL="${MOODLE_ADMIN_EMAIL}" \
   -v "${APP_DIR}/secrets/admin_secret.txt:/run/secrets/moodle_admin_secret:ro" \
   moodle bash -euo pipefail -c '
-    if [[ ! -f /var/www/html/version.php ]]; then
+    if [[ ! -f /var/www/html/public/version.php ]]; then
       tar -xzf /tmp/moodle-5.3.2.tgz --strip-components=1 -C /var/www/html
       chown -R www-data:www-data /var/www/html /var/www/moodledata
     fi
     if [[ ! -f /var/www/html/config.php ]]; then
       DB_PASS="$(cat /run/secrets/moodle_db_secret)"
       ADMIN_PASS="$(cat /run/secrets/moodle_admin_secret)"
-      su -s /bin/bash www-data -c "php /var/www/html/admin/cli/install.php \
-        --non-interactive \
-        --agree-license \
-        --lang=en \
-        --wwwroot=\"https://${MOODLE_DOMAIN}\" \
-        --dataroot=/var/www/moodledata \
-        --dbtype=pgsql \
-        --dbhost=moodledb \
-        --dbname=\"${MOODLE_DB_NAME}\" \
-        --dbuser=\"${MOODLE_DB_USER}\" \
-        --dbpass=\"${DB_PASS}\" \
-        --fullname=\"Project Odysseus Learning Studio\" \
-        --shortname=\"Odysseus\" \
-        --adminuser=\"${MOODLE_ADMIN_USER}\" \
-        --adminpass=\"${ADMIN_PASS}\" \
-        --adminemail=\"${MOODLE_ADMIN_EMAIL}\""
+      su -s /bin/bash www-data -c '\''
+        exec php /var/www/html/admin/cli/install.php \
+          --non-interactive \
+          --agree-license \
+          --lang=en \
+          --wwwroot="https://$1" \
+          --dataroot=/var/www/moodledata \
+          --dbtype=pgsql \
+          --dbhost=moodledb \
+          --dbname="$2" \
+          --dbuser="$3" \
+          --dbpass="$4" \
+          --fullname="Project Odysseus Learning Studio" \
+          --shortname="Odysseus" \
+          --adminuser="$5" \
+          --adminpass="$6" \
+          --adminemail="$7"
+      '\'' -- _ "${MOODLE_DOMAIN}" "${MOODLE_DB_NAME}" "${MOODLE_DB_USER}" "${DB_PASS}" "${MOODLE_ADMIN_USER}" "${ADMIN_PASS}" "${MOODLE_ADMIN_EMAIL}"
       sed -i "/require_once/i \$CFG->sslproxy = true;\n\$CFG->reverseproxy = false;" /var/www/html/config.php
     fi
   '
 
-echo "==> 6/7 Starting full stack (Caddy HTTPS + Moodle + Cron + Postgres)"
+echo "==> 6/7 Starting full stack (Caddy HTTPS + Moodle + Cron + Postgres) and provisioning REST services"
 docker compose -f docker-compose.production.yml up -d
 sleep 5
-docker compose -f docker-compose.production.yml exec -T moodle \
+docker compose -f docker-compose.production.yml exec -T -u www-data moodle \
+  php /var/www/html/admin/cli/upgrade.php --non-interactive
+docker compose -f docker-compose.production.yml exec -T -u www-data moodle \
   php /opt/odysseus/provision-service.php setup
+docker compose -f docker-compose.production.yml exec -T -u www-data moodle \
+  php /opt/odysseus/provision-service.php setup-admin-sync
 
 echo "==> 7/7 Installing daily 02:00 UTC encrypted-disk PostgreSQL backup cron"
 cat > /etc/cron.d/odysseus-moodle-backup <<EOF
@@ -139,5 +147,5 @@ echo "================================================================="
 echo "Moodle 5.3.2 LTS is configured at: https://${MOODLE_DOMAIN}"
 echo "Admin username: ${MOODLE_ADMIN_USER}"
 echo "Admin secret stored (mode 600): ${APP_DIR}/secrets/admin_secret.txt"
-echo "Next: set MOODLE_BASE_URL=https://${MOODLE_DOMAIN} in Supabase secrets."
+echo "Next: set MOODLE_BASE_URL and MOODLE_ADMIN_TOKEN in Supabase secrets."
 echo "================================================================="

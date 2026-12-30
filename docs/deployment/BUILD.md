@@ -12,7 +12,6 @@ Generated/copied output includes:
 - `assets/analytics-module.js`
 - `assets/portal-config.js`
 - `assets/sw-register.js`
-- `assets/tailwind-input.css`
 - `assets/lib/sanitize.js`
 - `sw.js`
 - `images/`
@@ -23,6 +22,8 @@ Generated/copied output includes:
 The source-side ownership and the one explicitly excluded, non-production
 historical file are documented in
 [STATIC_ASSET_OWNERSHIP.md](../architecture/STATIC_ASSET_OWNERSHIP.md).
+Vite builds the application stylesheet from `src/styles/tailwind.css` as part
+of the React application bundle.
 
 ## DigitalOcean App Platform
 

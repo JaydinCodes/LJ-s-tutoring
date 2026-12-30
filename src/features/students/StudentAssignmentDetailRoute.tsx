@@ -7,7 +7,15 @@ import {
   daysUntil,
   getAssignmentStatusLabel,
 } from '../assignments/assignmentStatus';
-import { parseLearningAction } from '../assignments/learningEvidence';
+import { parseLearningAction, type LearningActionType } from '../assignments/learningEvidence';
+
+const learningActionLabels: Record<LearningActionType, string> = {
+  practice: 'Complete focused practice',
+  retry: 'Retry selected questions',
+  revise: 'Revise the method',
+  discuss: 'Discuss next session',
+};
+import { MathText } from '../learning/LearnerMath';
 import { AssignmentUploadPanel } from './AssignmentUploadPanel';
 import { submissionFileLinks } from '../assignments/submissionFiles';
 import { normalizeStudentData } from './studentData';
@@ -63,7 +71,7 @@ function AssignmentDetailWorkspace({
     || (Boolean(submission) && assignment.allow_resubmissions === false);
   const canShowMark = Boolean(submission?.marks_released) && submission?.marks_awarded != null;
   const canShowFeedback = Boolean(submission?.feedback_released) && Boolean(submission?.feedback);
-  const learningAction = canShowFeedback ? parseLearningAction(submission?.rubric_scores_json) : null;
+  const learningAction = submission?.feedback_released ? parseLearningAction(submission?.rubric_scores_json) : null;
 
   return (
     <article className="student-work">
@@ -83,7 +91,7 @@ function AssignmentDetailWorkspace({
       <section aria-labelledby="instructions-heading" className="mt-7">
         <h3 id="instructions-heading" className="border-b border-[var(--studio-line)] pb-2 text-base font-semibold text-academy-navy dark:border-white/20 dark:text-white">Instructions</h3>
         <p className="mt-3 whitespace-pre-wrap leading-7">
-          {assignment.description || 'No additional instructions were provided.'}
+          <MathText value={assignment.description || 'No additional instructions were provided.'} />
         </p>
       </section>
 
@@ -92,14 +100,18 @@ function AssignmentDetailWorkspace({
       <section aria-labelledby="feedback-heading" className="mt-7">
         <h3 id="feedback-heading" className="border-b border-[var(--studio-line)] pb-2 text-base font-semibold text-academy-navy dark:border-white/20 dark:text-white">Tutor's comments about your submission</h3>
         {canShowMark && submission && <Link className="record-link" to={`/dashboard/student/results/${encodeURIComponent(submission.id)}`}>View released result</Link>}
-        {canShowFeedback ? <p className="mt-3 whitespace-pre-wrap leading-7">{submission?.feedback}</p> :
-          <p className="mt-3 text-academy-muted">No feedback released yet.</p>}
+        {canShowFeedback ? <p className="mt-3 whitespace-pre-wrap leading-7"><MathText value={submission?.feedback ?? ''} /></p> :
+          !learningAction ? <p className="mt-3 text-academy-muted">No feedback released yet.</p> : null}
         {learningAction ? (
           <div className="mt-4 border-l-2 border-academy-aegean pl-4">
             <h4 className="font-semibold">Recommended next learning action</h4>
-            {learningAction.strengths ? <p className="mt-2"><strong>What went well:</strong> {learningAction.strengths}</p> : null}
-            {learningAction.fixNext ? <p className="mt-2"><strong>Improve next:</strong> {learningAction.fixNext}</p> : null}
-            {learningAction.actionDetail ? <p className="mt-2">{learningAction.actionDetail}</p> : null}
+            <p className="mt-2 text-sm text-academy-muted">
+              <strong>Action:</strong> {learningActionLabels[learningAction.actionType]}
+              {learningAction.dueDate ? <> · <strong>Aim to complete by:</strong> {formatDate(learningAction.dueDate)}</> : null}
+            </p>
+            {learningAction.strengths ? <p className="mt-2"><strong>What went well:</strong> <MathText value={learningAction.strengths} /></p> : null}
+            {learningAction.fixNext ? <p className="mt-2"><strong>Improve next:</strong> <MathText value={learningAction.fixNext} /></p> : null}
+            {learningAction.actionDetail ? <p className="mt-2"><MathText value={learningAction.actionDetail} /></p> : null}
           </div>
         ) : null}
       </section>
@@ -119,7 +131,7 @@ function AssignmentDetailWorkspace({
           <div className="mt-3 space-y-2">
             <p className="font-medium">Submission received {submission.submitted_at ? formatSubmissionTime(submission.submitted_at) : ''}</p>
             <SubmittedFiles submission={submission} />
-            {submission.text_answer ? <p className="whitespace-pre-wrap leading-6">{submission.text_answer}</p> : null}
+            {submission.text_answer ? <p className="whitespace-pre-wrap leading-6"><MathText value={submission.text_answer} /></p> : null}
           </div>
         ) : <p className="mt-3 text-academy-muted">No submission uploaded yet.</p>}
       </section>

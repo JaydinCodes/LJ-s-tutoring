@@ -6,7 +6,7 @@ import { AccountShell } from './AccountShell';
 import { PasswordField } from './PasswordField';
 import { FormField, TextInput } from '../../components/ui/FormField';
 import { useAuth } from './AuthProvider';
-import { getDashboardPath, sendMagicLink, signInWithPassword, signOut, updateRecoveredPassword } from './authService';
+import { sendMagicLink, signInWithPassword, signOut, updateRecoveredPassword } from './authService';
 import { getPostLoginPath } from './roles';
 
 export function LoginRoute() {
@@ -22,7 +22,7 @@ export function LoginRoute() {
   const [recoveryPassword, setRecoveryPassword] = useState('');
   const [recoveryConfirmation, setRecoveryConfirmation] = useState('');
 
-  const [isRecoveryFlow] = useState(() =>
+  const [isRecoveryFlow, setIsRecoveryFlow] = useState(() =>
     new URLSearchParams(window.location.search).has('recovery') || window.location.hash.includes('type=recovery')
   );
 
@@ -89,8 +89,8 @@ export function LoginRoute() {
     try {
       await updateRecoveredPassword(recoveryPassword);
       await auth.refresh();
-      window.history.replaceState({}, '', '/dashboard/login/');
-      void navigate(getDashboardPath(auth.profile?.role), { replace: true });
+      setIsRecoveryFlow(false);
+      void navigate('/dashboard/login', { replace: true, state: location.state });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not update your password.');
     } finally {
@@ -106,7 +106,15 @@ export function LoginRoute() {
           <PasswordField label="New password" autoComplete="new-password" minLength={10} required value={recoveryPassword} onChange={event => setRecoveryPassword(event.target.value)} />
           <PasswordField label="Confirm new password" autoComplete="new-password" minLength={10} required value={recoveryConfirmation} onChange={event => setRecoveryConfirmation(event.target.value)} />
           <Button disabled={busy} type="submit">{busy ? 'Saving…' : 'Update password'}</Button>
-        </form> : <p className="studio-feedback" role="status">{auth.loading ? 'Checking your recovery link…' : 'Open the latest recovery link from your email, or contact the tutoring team for help.'}</p>
+        </form> : auth.loading
+          ? <p className="studio-feedback" role="status">Checking your recovery link…</p>
+          : <div className="studio-form">
+            <p className="studio-feedback" role="status">Open the latest recovery link from your email, or return to sign in.</p>
+            <Button type="button" onClick={() => {
+              setIsRecoveryFlow(false);
+              void navigate('/dashboard/login', { replace: true, state: location.state });
+            }}>Back to sign in</Button>
+          </div>
       ) : isOperationalBlocked ? (
         <div className="studio-form">
           <p>This account is currently restricted. Contact the tutoring team for help with access.</p>

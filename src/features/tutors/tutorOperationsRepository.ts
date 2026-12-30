@@ -180,16 +180,6 @@ export async function submitTutorSession(sessionId: string): Promise<{ session: 
   return { session: mapSessionRow(session) };
 }
 
-// Monday of the week containing `date`, matching generate_weekly_report()'s
-// own date_trunc('week', ...) math (ISO weeks start on Monday).
-function mondayOf(date: Date): string {
-  const day = date.getDay();
-  const diff = day === 0 ? -6 : 1 - day;
-  const monday = new Date(date);
-  monday.setDate(date.getDate() + diff);
-  return monday.toISOString().slice(0, 10);
-}
-
 type DbWeeklyReport = Database['public']['Tables']['weekly_reports']['Row'];
 type DbStudentScoreSnapshot = Database['public']['Tables']['student_score_snapshots']['Row'];
 
@@ -236,11 +226,11 @@ export async function loadTutorReport(reportId: string): Promise<{ report: Tutor
   return { report: mapReport(result.data) };
 }
 
-export async function regenerateTutorReport(studentId: string): Promise<{ report: TutorWeeklyReport }> {
+export async function regenerateTutorReport(studentId: string, weekStart: string): Promise<{ report: TutorWeeklyReport }> {
   const client = requireSupabase();
   const report = await callRpc(client, 'generate_weekly_report', {
     p_student_id: studentId,
-    p_week_start: mondayOf(new Date()),
+    p_week_start: weekStart,
   });
   return { report: mapReport(report) };
 }

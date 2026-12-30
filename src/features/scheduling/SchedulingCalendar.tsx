@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, Clock3, MapPin, Plus, RefreshCcw, UsersRound, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { ChevronLeft, ChevronRight, Clock3, MapPin, Plus, RefreshCcw, UsersRound, X } from 'lucide-react';
 import { DashboardShell } from '../../components/dashboard/DashboardShell';
 import { Card } from '../../components/ui/Card';
 import { FormField, TextArea, TextInput, inputClassName } from '../../components/ui/FormField';
 import { ErrorState, LoadingState } from '../../components/ui/State';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useAsyncResource } from '../../hooks/useAsyncResource';
+import { useModalDialog } from '../../hooks/useModalDialog';
 import {
   addCalendarDays,
   cancelTutoringSession,
@@ -37,24 +38,25 @@ function dateLabel(value: string) {
   return saDateLabel.format(parseSaDate(value));
 }
 
+function calendarMonthStart(anchor: string, offset = 0) {
+  const [year, month] = anchor.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1 + offset, 1)).toISOString().slice(0, 10);
+}
+
 function rangeFor(view: CalendarView, anchor: string) {
   if (view === 'day') return { from: anchor, to: anchor };
   if (view === 'week') {
     const from = startOfWeek(anchor);
     return { from, to: addCalendarDays(from, 6) };
   }
-  const date = parseSaDate(anchor);
-  const first = new Date(date.getFullYear(), date.getMonth(), 1, 12);
-  const last = new Date(date.getFullYear(), date.getMonth() + 1, 0, 12);
-  return { from: `${first.getFullYear()}-${String(first.getMonth() + 1).padStart(2, '0')}-01`, to: `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}-${String(last.getDate()).padStart(2, '0')}` };
+  const from = startOfWeek(calendarMonthStart(anchor));
+  return { from, to: addCalendarDays(from, 41) };
 }
 
 function shiftAnchor(view: CalendarView, anchor: string, direction: number) {
   if (view === 'day') return addCalendarDays(anchor, direction);
   if (view === 'week') return addCalendarDays(anchor, direction * 7);
-  const date = parseSaDate(anchor);
-  const shifted = new Date(date.getFullYear(), date.getMonth() + direction, 1, 12);
-  return `${shifted.getFullYear()}-${String(shifted.getMonth() + 1).padStart(2, '0')}-01`;
+  return calendarMonthStart(anchor, direction);
 }
 
 export function SchedulingCalendar({ role }: { role: 'admin' | 'tutor' }) {
@@ -112,17 +114,8 @@ export function SchedulingCalendar({ role }: { role: 'admin' | 'tutor' }) {
 function CalendarGrid({ context, anchor, view, onSelect }: { context: CalendarContext; anchor: string; view: CalendarView; onSelect: (id: string) => void }) {
   const dates = useMemo(() => {
     if (view === 'day') return [anchor];
-    if (view === 'week') {
-      const start = startOfWeek(anchor);
-      return Array.from({ length: 7 }, (_, index) => addCalendarDays(start, index));
-    }
-    const date = parseSaDate(anchor);
-    const first = new Date(date.getFullYear(), date.getMonth(), 1, 12);
-    const firstDay = first.getDay();
-    const mondayOffset = firstDay === 0 ? -6 : 1 - firstDay;
-    const start = `${first.getFullYear()}-${String(first.getMonth() + 1).padStart(2, '0')}-01`;
-    const gridStart = addCalendarDays(start, mondayOffset);
-    return Array.from({ length: 42 }, (_, index) => addCalendarDays(gridStart, index));
+    const { from } = rangeFor(view, anchor);
+    return Array.from({ length: view === 'week' ? 7 : 42 }, (_, index) => addCalendarDays(from, index));
   }, [anchor, view]);
 
   if (view === 'day') {
@@ -244,13 +237,15 @@ function SessionEditor({ session, role, allocations, participants, onClose, onSa
       {error ? <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
       {tab === 'details' ? <div className="mt-4 space-y-4"><div className="grid gap-3 sm:grid-cols-2"><Detail label="When">{dateLabel(String(session.date))} · {String(session.start_time).slice(0, 5)}–{String(session.end_time).slice(0, 5)} SAST</Detail><Detail label="Tutor">{session.tutor_name}</Detail><Detail label="Type">{session.session_type} · {session.mode}</Detail><Detail label="Approval">{session.status}</Detail></div>{session.location ? <p className="flex items-center gap-2 text-sm text-academy-muted"><MapPin size={15} />{session.location}</p> : null}<p className="whitespace-pre-line rounded-lg bg-slate-50 p-3 text-sm dark:bg-white/5">{session.notes || 'No planning notes.'}</p><div className="flex flex-wrap gap-2">{session.scheduling_status === 'scheduled' ? <button className="rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-700" disabled={busy || !reason.trim()} type="button" onClick={() => void run(() => cancelTutoringSession(String(session.id), reason, futureSeries))}>Cancel session</button> : null}{session.scheduling_status === 'completed' && session.status === 'draft' && role === 'tutor' ? <button className="rounded-lg bg-academy-navy px-3 py-2 text-sm font-semibold text-white" disabled={busy} type="button" onClick={() => void run(() => submitScheduledSession(String(session.id)))}>Submit for approval</button> : null}</div><div><FormField label="Cancellation reason"><TextInput maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} /></FormField>{session.series_id ? <label className="mt-2 flex items-center gap-2 text-sm"><input checked={futureSeries} type="checkbox" onChange={(event) => setFutureSeries(event.target.checked)} />Cancel this and future sessions in the series</label> : null}</div></div> : null}
       {tab === 'reschedule' ? <form className="mt-4 grid gap-4" onSubmit={(event) => { event.preventDefault(); void run(() => rescheduleTutoringSession(String(session.id), date, startTime, endTime, reason)); }}><div className="grid gap-3 sm:grid-cols-3"><FormField label="New date"><TextInput required type="date" value={date} onChange={(event) => setDate(event.target.value)} /></FormField><FormField label="Start (SAST)"><TextInput required type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} /></FormField><FormField label="End (SAST)"><TextInput required type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} /></FormField></div><FormField label="Reason"><TextInput maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} /></FormField><div className="flex justify-end"><button className="rounded-lg bg-academy-navy px-4 py-2 text-sm font-semibold text-white" disabled={busy} type="submit">Check and reschedule</button></div></form> : null}
-      {tab === 'complete' ? <form className="mt-4 grid gap-4" onSubmit={(event) => { event.preventDefault(); void run(() => completeTutoringSession({ sessionId: String(session.id), actualMinutes, attendance: Object.entries(attendance).map(([studentId, item]) => ({ studentId, ...item })), topicsCovered: topics, lessonNotes, homeworkAssigned: homework, tutorPrivateNotes: privateNotes, studentSummary: summary })); }}><FormField label="Actual duration (minutes)"><TextInput min={1} max={720} required type="number" value={actualMinutes} onChange={(event) => setActualMinutes(Number(event.target.value))} /></FormField><div className="space-y-3"><h3 className="text-sm font-semibold">Attendance</h3>{participants.map((participant) => <div className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-[1fr_10rem_8rem] dark:border-white/10" key={participant.student_id}><strong className="text-sm">{names.get(participant.student_id) || participant.student_id}</strong><select className={inputClassName} value={attendance[participant.student_id]?.attendanceStatus || 'present'} onChange={(event) => patchAttendance(participant.student_id, { attendanceStatus: event.target.value })}><option value="present">Present</option><option value="late">Late</option><option value="absent">Absent</option><option value="excused">Excused</option></select><TextInput aria-label={`Minutes attended by ${names.get(participant.student_id) || participant.student_id}`} min={0} max={actualMinutes} type="number" value={attendance[participant.student_id]?.attendedMinutes ?? actualMinutes} onChange={(event) => patchAttendance(participant.student_id, { attendedMinutes: Number(event.target.value) })} /></div>)}</div><FormField label="Topics and lesson objective"><TextArea maxLength={3000} value={topics} onChange={(event) => setTopics(event.target.value)} /></FormField><FormField label="Lesson notes"><TextArea maxLength={3000} value={lessonNotes} onChange={(event) => setLessonNotes(event.target.value)} /></FormField><div className="grid gap-3 sm:grid-cols-2"><FormField label="Homework / follow-up"><TextArea maxLength={3000} value={homework} onChange={(event) => setHomework(event.target.value)} /></FormField><FormField label="Parent-safe summary"><TextArea maxLength={3000} value={summary} onChange={(event) => setSummary(event.target.value)} /></FormField></div><FormField label="Private tutor notes"><TextArea maxLength={3000} value={privateNotes} onChange={(event) => setPrivateNotes(event.target.value)} /></FormField><div className="flex justify-end"><button className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-academy-navy px-4 text-sm font-semibold text-white disabled:opacity-50" disabled={busy || session.scheduling_status !== 'scheduled'} type="submit"><UsersRound size={15} />Complete session</button></div></form> : null}
+      {tab === 'complete' ? <form className="mt-4 grid gap-4" onSubmit={(event) => { event.preventDefault(); void run(() => completeTutoringSession({ sessionId: String(session.id), actualMinutes, attendance: Object.entries(attendance).map(([studentId, item]) => ({ studentId, ...item })), topicsCovered: topics, lessonNotes, homeworkAssigned: homework, tutorPrivateNotes: privateNotes, studentSummary: summary })); }}><FormField label="Actual duration (minutes)"><TextInput min={1} max={720} required type="number" value={actualMinutes} onChange={(event) => setActualMinutes(Number(event.target.value))} /></FormField><div className="space-y-3"><h3 className="text-sm font-semibold">Attendance</h3>{participants.map((participant) => { const learnerLabel = names.get(participant.student_id) || 'Former learner'; return <div className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-[1fr_10rem_8rem] dark:border-white/10" key={participant.student_id}><strong className="text-sm">{learnerLabel}</strong><select className={inputClassName} value={attendance[participant.student_id]?.attendanceStatus || 'present'} onChange={(event) => patchAttendance(participant.student_id, { attendanceStatus: event.target.value })}><option value="present">Present</option><option value="late">Late</option><option value="absent">Absent</option><option value="excused">Excused</option></select><TextInput aria-label={`Minutes attended by ${learnerLabel}`} min={0} max={actualMinutes} type="number" value={attendance[participant.student_id]?.attendedMinutes ?? actualMinutes} onChange={(event) => patchAttendance(participant.student_id, { attendedMinutes: Number(event.target.value) })} /></div>; })}</div><FormField label="Topics and lesson objective"><TextArea maxLength={3000} value={topics} onChange={(event) => setTopics(event.target.value)} /></FormField><FormField label="Lesson notes"><TextArea maxLength={3000} value={lessonNotes} onChange={(event) => setLessonNotes(event.target.value)} /></FormField><div className="grid gap-3 sm:grid-cols-2"><FormField label="Homework / follow-up"><TextArea maxLength={3000} value={homework} onChange={(event) => setHomework(event.target.value)} /></FormField><FormField label="Parent-safe summary"><TextArea maxLength={3000} value={summary} onChange={(event) => setSummary(event.target.value)} /></FormField></div><FormField label="Private tutor notes"><TextArea maxLength={3000} value={privateNotes} onChange={(event) => setPrivateNotes(event.target.value)} /></FormField><div className="flex justify-end"><button className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-academy-navy px-4 text-sm font-semibold text-white disabled:opacity-50" disabled={busy || session.scheduling_status !== 'scheduled'} type="submit"><UsersRound size={15} />Complete session</button></div></form> : null}
     </Overlay>
   );
 }
 
 function Overlay({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  return <div className="fixed inset-0 z-[80] grid place-items-center overflow-y-auto bg-slate-950/55 p-3" data-lenis-prevent><section aria-modal="true" className="max-h-[94dvh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-white/15 dark:bg-slate-900" role="dialog"><div className="mb-4 flex items-start justify-between gap-3 border-b border-slate-200 pb-3 dark:border-white/10"><h2 className="font-display text-2xl font-semibold text-academy-navy dark:text-white">{title}</h2><button aria-label="Close scheduling dialog" className="grid h-10 w-10 place-items-center rounded-lg border border-slate-300" type="button" onClick={onClose}><X size={18} /></button></div>{children}</section></div>;
+  const dialogRef = useRef<HTMLElement>(null);
+  useModalDialog({ dialogRef, onClose, open: true });
+  return <div className="fixed inset-0 z-[80] grid place-items-center overflow-y-auto bg-slate-950/55 p-3" data-lenis-prevent onMouseDown={(event) => { if (event.currentTarget === event.target) onClose(); }}><section ref={dialogRef} aria-modal="true" aria-label={title} tabIndex={-1} className="max-h-[94dvh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-white/15 dark:bg-slate-900" role="dialog"><div className="mb-4 flex items-start justify-between gap-3 border-b border-slate-200 pb-3 dark:border-white/10"><h2 className="font-display text-2xl font-semibold text-academy-navy dark:text-white">{title}</h2><button aria-label="Close scheduling dialog" className="grid h-10 w-10 place-items-center rounded-lg border border-slate-300" type="button" onClick={onClose}><X size={18} /></button></div>{children}</section></div>;
 }
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {

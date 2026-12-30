@@ -26,7 +26,7 @@ const DEFAULT_STUDENT_STALE_TIME_MS = 60_000;
 
 function useCachedStudentQuery<T>(
   queryKey: QueryKey,
-  queryFn: () => Promise<T>,
+  queryFn: (context: { signal: AbortSignal }) => Promise<T>,
   staleTime = DEFAULT_STUDENT_STALE_TIME_MS,
   refreshAssignments = false,
 ) {
@@ -54,7 +54,12 @@ function useCachedStudentQuery<T>(
 
 export function useStudentDashboardQuery(refreshAssignments = false) {
   const studentScope = useStudentScope();
-  return useCachedStudentQuery(studentQueryKeys.dashboard(studentScope), loadStudentDashboard, DEFAULT_STUDENT_STALE_TIME_MS, refreshAssignments);
+  return useCachedStudentQuery(
+    studentQueryKeys.dashboard(studentScope),
+    ({ signal }) => loadStudentDashboard(signal),
+    DEFAULT_STUDENT_STALE_TIME_MS,
+    refreshAssignments,
+  );
 }
 
 export function useStudentAssignedTutorsQuery() {

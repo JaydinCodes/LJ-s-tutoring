@@ -1,6 +1,7 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { requireSupabase } from '../../lib/supabase/client';
 import { callRpc } from '../../lib/supabase/rpc';
+import { southAfricanDateKey } from '../../lib/utils/format';
 import type { Database } from '../../types/database';
 
 type FinanceViews = Database['public']['Views'];
@@ -19,7 +20,7 @@ export interface FinanceFilters {
 }
 
 export function financeToday() {
-  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Africa/Johannesburg' }).format(new Date());
+  return southAfricanDateKey();
 }
 
 export function financeDate(value: string | null) {

@@ -104,7 +104,7 @@ test('Odie remains Careers-only, opens with a reviewable draft, and never auto-s
   const dialog = read('src', 'features', 'students', 'OdieCareerDialog.tsx');
   assert.ok(route.includes('setMessage(`Please explain my pathway'));
   assert.ok(dialog.includes('Nothing is sent automatically.'));
-  assert.equal((route.match(/await streamCareersAssistant\(/g) || []).length, 1);
+  assert.equal((route.match(/await streamSupabaseFunctionText\('odie-careers-chat-stream'/g) || []).length, 1);
   assert.match(route, /async function submit\(event: FormEvent/);
-  assert.ok(route.indexOf('await streamCareersAssistant(') > route.indexOf('async function submit('));
+  assert.ok(route.indexOf("await streamSupabaseFunctionText('odie-careers-chat-stream'") > route.indexOf('async function submit('));
 });

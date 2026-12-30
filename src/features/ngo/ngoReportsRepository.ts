@@ -7,38 +7,29 @@ export interface NgoAggregateReport {
   ngo_partner_id: string;
   ngo_partner_name: string;
   student_count: number;
-  released_results: number;
-  average_mark: number | null;
-  active_classes: number;
-  progress_topic_count: number;
-  active_learner_count?: number;
-  session_count?: number;
-  attended_session_count?: number;
-  attendance_rate?: number | null;
-  competency_evidence_count?: number;
-  average_competency_score?: number | null;
-  intervention_count?: number;
-  suppressed?: boolean;
-  suppression_reason?: string;
+  marked_submissions: number | null;
+  session_count: number | null;
+  attended_session_count: number | null;
+  attendance_rate: number | null;
+  competency_evidence_count: number | null;
+  average_competency_score: number | null;
+  intervention_count: number | null;
+  suppressed: boolean;
 }
 
 type CohortRpcReport = {
   organization_id: string;
   learner_count: number;
   suppressed: boolean;
-  suppression_reason?: string;
-  average_progress_score?: number;
-  marked_submission_count?: number;
-  active_learner_count?: number;
-  session_count?: number;
-  attended_session_count?: number;
+  marked_submission_count?: number | null;
+  session_count?: number | null;
+  attended_session_count?: number | null;
   attendance_rate?: number | null;
-  competency_evidence_count?: number;
+  competency_evidence_count?: number | null;
   average_competency_score?: number | null;
-  intervention_count?: number;
+  intervention_count?: number | null;
 };
 type NgoMembership = { organization_id: string; organizations: { name?: string } | null };
-type CohortRpcClient = { rpc: (name: 'get_org_cohort_report', args: { p_org_id: string }) => Promise<{ data: unknown; error: Error | null }> };
 
 const MEMBERSHIP_PAGE_SIZE = 100;
 
@@ -60,7 +51,7 @@ async function loadNgoMemberships(client: ReturnType<typeof requireSupabase>): P
 }
 
 export async function loadNgoReports(): Promise<{ reports: NgoAggregateReport[] }> {
-  if (isE2EAuthMockEnabled()) return getE2ENgoReports();
+  if (import.meta.env.DEV && isE2EAuthMockEnabled()) return getE2ENgoReports();
 
   const client = requireSupabase();
   // An NGO partner may see only its own membership rows. Every cohort metric
@@ -74,32 +65,29 @@ export async function loadNgoReports(): Promise<{ reports: NgoAggregateReport[] 
     throw error;
   }
   const reports = await Promise.all(memberRows.map(async (membership) => {
-    const result = await (client as unknown as CohortRpcClient).rpc('get_org_cohort_report', { p_org_id: membership.organization_id });
+    const result = await client.rpc('get_org_cohort_report', { p_org_id: membership.organization_id });
     if (result.error) {
       captureAppError(result.error, { featureArea: 'ngo', action: 'ngo_reports.aggregate_load_failed', role: 'ngo_partner' });
       throw result.error;
     }
-    const aggregate = result.data as unknown as CohortRpcReport;
+    const aggregate = result.data as Partial<CohortRpcReport> | null;
+    if (!aggregate || typeof aggregate.learner_count !== 'number' || typeof aggregate.suppressed !== 'boolean') {
+      throw new Error('The cohort report could not be read.');
+    }
+    const available = (value: number | null | undefined) => !aggregate.suppressed && Number.isFinite(value) ? value ?? null : null;
     const organization = membership.organizations;
     return {
       ngo_partner_id: membership.organization_id,
       ngo_partner_name: organization?.name || 'Partner cohort',
       student_count: aggregate.learner_count,
-      // The approved RPC exposes marked submission counts, not learner-level
-      // result rows. Keep this legacy UI field until its label is renamed.
-      released_results: aggregate.marked_submission_count || 0,
-      average_mark: aggregate.average_progress_score ?? null,
-      active_classes: 0,
-      progress_topic_count: 0,
+      marked_submissions: available(aggregate.marked_submission_count),
       suppressed: aggregate.suppressed,
-      suppression_reason: aggregate.suppression_reason,
-      active_learner_count: aggregate.active_learner_count,
-      session_count: aggregate.session_count,
-      attended_session_count: aggregate.attended_session_count,
-      attendance_rate: aggregate.attendance_rate ?? null,
-      competency_evidence_count: aggregate.competency_evidence_count,
-      average_competency_score: aggregate.average_competency_score ?? null,
-      intervention_count: aggregate.intervention_count,
+      session_count: available(aggregate.session_count),
+      attended_session_count: available(aggregate.attended_session_count),
+      attendance_rate: available(aggregate.attendance_rate),
+      competency_evidence_count: available(aggregate.competency_evidence_count),
+      average_competency_score: available(aggregate.average_competency_score),
+      intervention_count: available(aggregate.intervention_count),
     } satisfies NgoAggregateReport;
   }));
 

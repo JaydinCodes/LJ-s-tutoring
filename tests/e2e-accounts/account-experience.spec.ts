@@ -230,3 +230,27 @@ test('access assistance reaches the public enquiry form without creating a user'
   expect(calls.onboarding).toBe(0);
   expect(calls.links).toBe(0);
 });
+
+test('mobile 390px viewport completes temporary password gate and password recovery without overflow', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { calls } = await fixture(page, 'temporary');
+  await page.goto('/dashboard/student/settings?from=mobile');
+  await login(page);
+  await expect(page.getByRole('heading', { name: 'Choose your own password' })).toBeVisible();
+  await capture(page, info, 'temporary-password-mobile-390');
+  await page.getByLabel('New password', { exact: true }).fill('Mobile-New-Secret-01');
+  await page.getByLabel('Confirm new password', { exact: true }).fill('Mobile-New-Secret-01');
+  await page.getByRole('button', { name: 'Save password and continue' }).click();
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard\/student\/settings\/?\?from=mobile$/);
+  expect(calls.completion).toBe(1);
+
+  await page.goto('/dashboard/login?recovery=1');
+  await expect(page.getByRole('heading', { name: 'Set a new password' })).toBeVisible();
+  await capture(page, info, 'recovery-mobile-390');
+  await page.getByLabel('New password', { exact: true }).fill('Mobile-Recovery-01');
+  await page.getByLabel('Confirm new password', { exact: true }).fill('Mobile-Recovery-01');
+  await page.getByRole('button', { name: 'Update password' }).click();
+  await expect(page).toHaveURL(/\/dashboard\/student\/?$/);
+  expect(calls.recovery).toBe(1);
+});

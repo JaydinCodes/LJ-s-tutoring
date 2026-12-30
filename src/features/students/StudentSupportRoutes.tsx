@@ -6,7 +6,7 @@ import { ErrorState, PageShell } from '../../components/dashboard/DashboardDesig
 import { toUserFacingError } from '../../lib/utils/errors';
 import discoveryStyles from './student-discovery.css?inline';
 import { useAsyncResource } from '../../hooks/useAsyncResource';
-import { formatDate } from '../../lib/utils/format';
+import { formatDate, southAfricanSessionInstant } from '../../lib/utils/format';
 import { useAuth } from '../auth/AuthProvider';
 import { loadStudentDashboard } from './studentDashboardRepository';
 import { useStudentAssignedTutorsQuery, useStudentDashboardQuery } from './studentQueries';
@@ -47,8 +47,8 @@ export function StudentTutorSessionsRoute() {
   const now = Date.now();
   const sessions = [...(data?.sessions ?? [])].sort((left, right) =>
     `${left.date}${left.start_time}`.localeCompare(`${right.date}${right.start_time}`));
-  const previous = sessions.filter(session => new Date(`${session.date}T${session.end_time}`).getTime() < now).reverse();
-  const upcoming = sessions.slice(previous.length);
+  const previous = sessions.filter((session) => southAfricanSessionInstant(session.date, session.end_time) < now).reverse();
+  const upcoming = sessions.filter((session) => southAfricanSessionInstant(session.date, session.end_time) >= now);
 
   return <PageShell title="Sessions" subtitle="Your tutoring schedule and follow-up work." section="student">
     <section className="discovery">

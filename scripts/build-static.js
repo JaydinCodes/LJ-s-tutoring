@@ -44,7 +44,6 @@ const assetCopyTargets = [
   'analytics-module.js',
   'portal-config.js',
   'sw-register.js',
-  'tailwind-input.css',
   path.join('lib', 'sanitize.js'),
 ];
 

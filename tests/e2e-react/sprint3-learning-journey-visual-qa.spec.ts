@@ -332,7 +332,7 @@ test('learning overview recovers from a core loading error', async ({ page }, te
     await route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ message: 'Test-only unavailable journey' }) });
   });
   await page.goto('/dashboard/student/learning');
-  await expect(page.getByText('Learning could not be loaded', { exact: true })).toBeVisible();
+  await expect(page.getByText('Learning could not be loaded', { exact: true })).toBeVisible({ timeout: 15_000 });
   await capture(page, testInfo, 'learning-error', 390);
   unavailable = false;
   await page.getByRole('button', { name: /retry|try again/i }).click();

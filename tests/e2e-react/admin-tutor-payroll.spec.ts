@@ -44,7 +44,7 @@ async function seedPayrollWeekSessions(weekStart: string) {
 
   const student = await admin.from('finance_contacts').select('id').eq('kind', 'student').eq('label', 'Local Supabase Learner').single();
   expect(student.error).toBeNull();
-  const allocation = await admin.from('tutor_student_allocations').select('id').eq('student_id', student.data!.id).eq('status', 'active').limit(1).single();
+  const allocation = await admin.from('tutor_student_allocations').select('id, tutor_id').eq('student_id', student.data!.id).eq('status', 'active').limit(1).single();
   expect(allocation.error).toBeNull();
 
   const day1 = new Date(`${weekStart}T00:00:00Z`);
@@ -81,7 +81,7 @@ async function seedPayrollWeekSessions(weekStart: string) {
     expect((await admin.rpc('approve_session', { p_session_id: sessionId })).error).toBeNull();
   }
 
-  return { admin };
+  return { admin, tutorId: allocation.data!.tutor_id as string };
 }
 
 test('tutor management and payroll handles profiles, availability, custom rates, adjustments, payslips, duplicate guards, and Packet 01 sync', async ({ page }) => {
@@ -130,7 +130,10 @@ test('tutor management and payroll handles profiles, availability, custom rates,
   await expect(page.getByText('Allocation updated.', { exact: true })).toBeVisible();
 
   // 2. Approve 90 min and 45 min sessions in the same week (2.25h at R400/h).
-  const { admin } = await seedPayrollWeekSessions(weekStart);
+  const { admin, tutorId } = await seedPayrollWeekSessions(weekStart);
+
+  // Restore unrestricted tutor availability so subsequent scheduling tests can book on any day.
+  expect((await admin.rpc('admin_replace_tutor_availability', { p_tutor_id: tutorId, p_slots: [] })).error).toBeNull();
 
   // 3. Run payroll workflow: bonus (+100), deduction (-40), voided bonus (+50) -> net R960.00
   await page.getByTestId('admin-desktop-navigation').getByRole('link', { name: 'Payroll', exact: true }).click();

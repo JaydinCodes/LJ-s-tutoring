@@ -1,10 +1,11 @@
-# Production Moodle 5.3 LTS stack for Project Odysseus.
+# Production Moodle 5.3.2 LTS stack for single-VM / self-hosted Docker deployments.
 #
 # Security boundaries:
 # - PostgreSQL stays strictly on the internal Docker network (never published to the host).
 # - Caddy terminates public TLS (automatic Let's Encrypt) for https://${MOODLE_DOMAIN}.
-# - Moodle runs behind Caddy on port 80 inside the private bridge network only.
-# - Moodle REST web services remain restricted to the 4 read-only functions configured by
+# - Moodle 5.3.2 serves from `/var/www/html/public` behind Caddy on port 80 inside the
+#   private bridge network only, with `local_odysseus_sync` mounted read-only.
+# - Moodle REST web services remain restricted to the approved functions configured by
 #   ops/moodle/provision-service.php.
 # - Store the database credential in an untracked mode-0600 file `./secrets/db_secret.txt`
 #   mounted via Docker secrets (never committed into Git).
@@ -37,6 +38,7 @@ services:
       moodledb:
         condition: service_healthy
     environment:
+      APACHE_DOCUMENT_ROOT: /var/www/html/public
       MOODLE_WWWROOT: https://${MOODLE_DOMAIN:?Set MOODLE_DOMAIN in server .env}
       MOODLE_DB_HOST: moodledb
       MOODLE_DB_NAME: ${MOODLE_DB_NAME:-moodle}
@@ -46,6 +48,7 @@ services:
     volumes:
       - moodle-code:/var/www/html
       - moodle-data:/var/www/moodledata
+      - ./local_odysseus_sync:/var/www/html/public/local/odysseus_sync:ro
       - ./provision-service.php:/opt/odysseus/provision-service.php:ro
     healthcheck:
       test: ["CMD-SHELL", "php -r 'exit(@file_get_contents(\"http://127.0.0.1/login/index.php\") === false ? 1 : 0);'"]
@@ -69,6 +72,7 @@ services:
     volumes:
       - moodle-code:/var/www/html:ro
       - moodle-data:/var/www/moodledata
+      - ./local_odysseus_sync:/var/www/html/public/local/odysseus_sync:ro
     networks:
       - moodle-internal
 

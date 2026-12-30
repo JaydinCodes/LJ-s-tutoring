@@ -30,6 +30,8 @@ import {
 export function AdminApprovalsRoute() {
   const [status, setStatus] = useState('SUBMITTED');
   const [message, setMessage] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const params = useMemo(() => {
     const next = new URLSearchParams({ status, page: '1', pageSize: '25', sort: 'date', order: 'desc' });
     return next;
@@ -37,20 +39,31 @@ export function AdminApprovalsRoute() {
   const { data, loading, error, reload } = useAsyncResource(() => loadApprovalQueue(params), [params]);
 
   async function runAction(sessionId: string, action: 'approve' | 'reject') {
+    if (saving) return;
+    const reason = action === 'reject' ? window.prompt('Reason for rejection?') : undefined;
+    if (reason === null) return;
+
     setMessage(null);
-    if (action === 'approve') {
-      await approveSession(sessionId);
-      setMessage('Session approved.');
-    } else {
-      const reason = window.prompt('Reason for rejection?') || undefined;
-      await rejectSession(sessionId, reason);
-      setMessage('Session rejected.');
+    setActionError(null);
+    setSaving(true);
+    try {
+      if (action === 'approve') {
+        await approveSession(sessionId);
+        setMessage('Session approved.');
+      } else {
+        await rejectSession(sessionId, reason?.trim() || undefined);
+        setMessage('Session rejected.');
+      }
+      await reload();
+    } catch {
+      setActionError('The session decision could not be saved. Refresh the queue before trying again.');
+    } finally {
+      setSaving(false);
     }
-    await reload();
   }
 
   return (
-    <DashboardShell title="Approvals" subtitle="Session approval queue migrated from the admin console API." section="admin">
+    <DashboardShell title="Approvals" subtitle="Review submitted tutoring sessions." section="admin">
       <Card>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <FormField label="Status">
@@ -64,6 +77,7 @@ export function AdminApprovalsRoute() {
           <button className="rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white" type="button" onClick={() => void reload()}>Refresh</button>
         </div>
         <StatusLine loading={loading} error={error} message={message} onRetry={reload} />
+        {actionError ? <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">{actionError}</p> : null}
         {data ? (
           <div className="mt-5 space-y-4">
             <div className="grid gap-3 md:grid-cols-3">
@@ -84,8 +98,8 @@ export function AdminApprovalsRoute() {
                   label: 'Actions',
                   render: (row) => row.status === 'SUBMITTED' ? (
                     <div className="flex gap-2">
-                      <button className="rounded-lg bg-slate-950 px-3 py-1.5 text-xs font-semibold text-white" onClick={() => void runAction(row.id, 'approve')}>Approve</button>
-                      <button className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-800" onClick={() => void runAction(row.id, 'reject')}>Reject</button>
+                      <button className="rounded-lg bg-slate-950 px-3 py-1.5 text-xs font-semibold text-white" disabled={saving} onClick={() => void runAction(row.id, 'approve')}>Approve</button>
+                      <button className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-800" disabled={saving} onClick={() => void runAction(row.id, 'reject')}>Reject</button>
                     </div>
                   ) : 'No action',
                 },
@@ -232,37 +246,6 @@ export function AdminRetentionRoute() {
   );
 }
 
-export function AdminReconciliationRoute() {
-  const { data, loading, error, reload } = useAsyncResource(loadRetentionSummary, []);
-
-  return (
-    <DashboardShell title="Reconciliation" subtitle="Operational reconciliation surface while finance parity moves into React." section="admin">
-      <Card>
-        <StatusLine loading={loading} error={error} onRetry={reload} />
-        <div className="grid gap-4 xl:grid-cols-3">
-          <Summary label="Legacy finance API" value="Connected" />
-          <Summary label="Retention events" value={data?.latestEvent ? 'Available' : 'Pending'} />
-          <Summary label="Next migration" value="Invoice parity" />
-        </div>
-      </Card>
-    </DashboardShell>
-  );
-}
-
-export function AdminResultsRoute() {
-  return (
-    <DashboardShell title="Results Analytics" subtitle="Learner result aggregation and reporting overview." section="admin">
-      <Card>
-        <div className="grid gap-4 xl:grid-cols-3">
-          <Summary label="React route" value="Ready" />
-          <Summary label="Data source" value="student_progress" />
-          <Summary label="Cutover status" value="Pending charts" />
-        </div>
-      </Card>
-    </DashboardShell>
-  );
-}
-
 export function AdminAiGradingRoute() {
   const [message, setMessage] = useState<string | null>(null);
   const { data, loading, error, reload } = useAsyncResource(loadAdminAiGradingQueue, []);
@@ -334,18 +317,24 @@ export function AdminAiGradingRoute() {
   );
 }
 
+const governanceWorkflows = [
+  { to: '/dashboard/admin/audit', label: 'Audit trail', description: 'Review recorded actions and filter the audit history.' },
+  { to: '/dashboard/admin/privacy-requests', label: 'Privacy requests', description: 'Record and process requests to access, correct or erase personal information.' },
+  { to: '/dashboard/admin/retention', label: 'Retention', description: 'Review eligible records and the latest cleanup activity.' },
+];
+
 export function AdminOpsRunbookRoute() {
   return (
-    <DashboardShell title="Ops Runbook" subtitle="Operational checklist route for release, incident, privacy, and rollback procedures." section="admin">
+    <DashboardShell title="Operations runbook" subtitle="Choose the workflow for the task you need to complete." section="admin">
       <Card>
-        <div className="grid gap-3 md:grid-cols-2">
-          {['Release evidence', 'Audit export', 'Privacy requests', 'Retention cleanup', 'Rollback plan', 'Monitoring alerts'].map((item) => (
-            <div key={item} className="rounded-lg border border-slate-200 p-4">
-              <p className="font-semibold text-slate-950">{item}</p>
-              <p className="mt-1 text-sm text-slate-600">Runbook item preserved for React cutover tracking.</p>
-            </div>
+        <ul className="grid gap-3 md:grid-cols-3">
+          {governanceWorkflows.map(({ to, label, description }) => (
+            <li key={to} className="rounded-lg border border-slate-200 p-4 dark:border-white/15">
+              <Link to={to} className="inline-flex min-h-11 items-center font-semibold text-brand-aegean underline dark:text-brand-gold">{label}</Link>
+              <p className="text-sm text-slate-600 dark:text-slate-300">{description}</p>
+            </li>
           ))}
-        </div>
+        </ul>
       </Card>
     </DashboardShell>
   );

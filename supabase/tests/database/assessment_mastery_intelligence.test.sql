@@ -65,6 +65,7 @@ where h.hint_level=5;
 create function pg_temp.input() returns jsonb language sql as $$
   select public.get_skill_mastery_evidence_input(pg_temp.packet7(21),current_setting('packet7.skill')::uuid,30)
 $$;
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
 select is(jsonb_array_length(pg_temp.input()->'evidence'),2,'formal attempts never become extra skill mastery votes');
 select is(pg_temp.input()#>>'{evidence,0,independent}','false','a recorded hint excludes a legacy independent label');
 select is(pg_temp.input()#>>'{evidence,0,purpose}','independent','an unscaffolded bank item retains its purpose even with a hint');
@@ -79,8 +80,7 @@ select pg_temp.packet7(61),pg_temp.packet7(21),current_setting('packet7.skill'):
 from public.learning_retention_rule_sets where code='grade9_default' and version=1;
 
 set local role authenticated;
-select set_config('request.jwt.claim.role','authenticated',true);
-select set_config('request.jwt.claim.sub',pg_temp.packet7(1)::text,true);
+select set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',pg_temp.packet7(1))::text,true);
 select throws_ok($$ select public.complete_my_learning_retention_check(pg_temp.packet7(61),'ACT.G9.ALG.FACTOR.DOTS.FOUNDATIONS') $$,
   '23514','retention_evidence_not_available','an attempt made before the due date cannot complete retention');
 select is((select count(*) from public.get_my_retention_activity_state('ACT.G9.ALG.FACTOR.DOTS.FOUNDATIONS',pg_temp.packet7(61))),
@@ -102,10 +102,10 @@ select is((select attempt_id::text from public.submit_my_retention_attempt(
     '{"answer":"new working"}',null,10,pg_temp.packet7(63),'{}')),
   current_setting('packet7.retention_attempt'),'a retried submit reuses the pinned answer');
 reset role;
-select set_config('request.jwt.claim.role','service_role',true);
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
 select public.apply_automatic_learning_evaluation(current_setting('packet7.retention_attempt')::uuid,true,1);
 set local role authenticated;
-select set_config('request.jwt.claim.role','authenticated',true);
+select set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',pg_temp.packet7(1))::text,true);
 select is(public.complete_my_learning_retention_check(pg_temp.packet7(61),'ACT.G9.ALG.FACTOR.DOTS.FOUNDATIONS'),
   'passed','the scheduled activity accepts a later independent answer');
 select is(public.complete_my_learning_retention_check(pg_temp.packet7(61),'ACT.G9.ALG.FACTOR.DOTS.FOUNDATIONS'),
@@ -113,13 +113,14 @@ select is(public.complete_my_learning_retention_check(pg_temp.packet7(61),'ACT.G
 select throws_ok($$ select public.complete_my_learning_retention_check(pg_temp.packet7(61),'ACT.UNRELATED') $$,
   'P0002','retention_check_not_available','retry cannot point at a different activity');
 
-select set_config('request.jwt.claim.sub',pg_temp.packet7(2)::text,true);
+select set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',pg_temp.packet7(2))::text,true);
 select cmp_ok((public.get_learning_assessment_publication_validation(current_setting('packet7.definition')::uuid)#>>'{cognitiveProfile,totalMarks}')::numeric,
   '>',0::numeric,'existing formal publishing validation includes a by-mark profile');
 select is(public.get_learning_assessment_publication_validation(current_setting('packet7.definition')::uuid)#>>'{cognitiveProfile,problemSolving}',
   '0','the advisory makes missing L4 marks visible on an authored form');
 
 reset role;
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
 select is(pg_temp.input()#>>'{retention,outcome}','passed','the feed cites the recorded result of the current retention check');
 select is(pg_temp.input()#>>'{evidence,1,purpose}','formative','the older answer remains formative');
 select is(pg_temp.input()#>>'{evidence,2,purpose}','retention','only the linked scheduled attempt becomes retention evidence');
@@ -133,7 +134,6 @@ create function pg_temp.write_packet7(p_seen_at timestamptz, p_state public.mast
     'Try new questions without hints.',array['MORE_INDEPENDENT_EVIDENCE']
   )
 $$;
-select set_config('request.jwt.claim.role','service_role',true);
 select is(pg_temp.write_packet7(now()-interval '1 minute','emerging'),null::uuid,'stale evidence snapshot cannot supersede a more recent attempt');
 select set_config('packet7.new_id',pg_temp.write_packet7(clock_timestamp(),'developing')::text,true);
 select is(pg_temp.write_packet7(clock_timestamp(),'developing')::text,current_setting('packet7.new_id'),

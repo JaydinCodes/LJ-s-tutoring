@@ -47,7 +47,7 @@ test('close rebuilds invoices in the same transaction and blocks missing rates',
 });
 
 test('admin UI and repository normalize date input and expose close blockers', () => {
-  assert.match(route, /normalizeWeekStart\(event\.target\.value\)/);
+  assert.match(route, /setWeekStart\(startOfCalendarWeek\(event\.target\.value\)\)/);
   assert.match(route, /Missing tutor rates/);
   assert.match(route, /Close &amp; lock week/);
   assert.match(route, /data\?\.integrity\.canClose === false/);

@@ -9,6 +9,8 @@ const liveMoodle = import.meta.env.VITE_MOODLE_LIVE_ENABLED === 'true'
 const sandbox = import.meta.env.DEV && import.meta.env.VITE_MOODLE_ATP_SANDBOX === 'true'
   && /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\/?$/.test(supabaseUrl ?? '');
 const moodleEnabled = liveMoodle || sandbox;
+const MOODLE_STALE_TIME_MS = 5 * 60 * 1000;
+const MOODLE_GC_TIME_MS = 10 * 60 * 1000;
 
 const uuidPattern = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 
@@ -179,6 +181,7 @@ async function loadMoodleGradebook({ signal }: { signal: AbortSignal }) {
     body: { view: 'gradebook' },
   });
   if (error) throw error;
+  if (data && typeof data === 'object' && 'status' in data && data.status === 'not_linked') return null;
   return parseMoodleGradebookResponse(data);
 }
 
@@ -190,12 +193,13 @@ export function useMoodleGradebook() {
     queryFn: loadMoodleGradebook,
     enabled,
     retry: false,
-    gcTime: 0,
-    staleTime: 0,
-    refetchOnWindowFocus: true,
+    gcTime: MOODLE_GC_TIME_MS,
+    staleTime: MOODLE_STALE_TIME_MS,
+    refetchOnWindowFocus: false,
   });
   if (!enabled) return null;
   if (query.fetchStatus === 'paused' || query.isError) return { state: 'error' as const, retry: query.refetch };
-  if (query.isFetching || query.isPending) return { state: 'loading' as const };
+  if (query.isPending) return { state: 'loading' as const };
+  if (query.data === null) return { state: 'unlinked' as const };
   return { state: 'ready' as const, entries: query.data };
 }

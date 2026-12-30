@@ -74,12 +74,25 @@ function AdminGlobalSearchDialog({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const dialogRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
   useModalDialog({ dialogRef, onClose, open: true });
 
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      setDebouncedQuery('');
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(trimmed);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
   const search = useAsyncResource(
-    () => runAdminGlobalSearch(deferredQuery),
-    [deferredQuery],
+    () => runAdminGlobalSearch(debouncedQuery),
+    [debouncedQuery],
   );
 
   const matchingPages = useMemo(() => {
@@ -146,8 +159,8 @@ function AdminGlobalSearchDialog({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="max-h-[65vh] space-y-4 overflow-y-auto p-4" data-lenis-prevent>
-          {deferredQuery.trim().length >= 2 ? (
-            search.loading ? (
+          {query.trim().length >= 2 ? (
+            search.loading || debouncedQuery !== query.trim() ? (
               <p role="status" className="py-4 text-center text-sm text-academy-muted">Searching live records…</p>
             ) : search.error ? (
               <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-500/10 dark:text-red-300">
@@ -185,7 +198,7 @@ function AdminGlobalSearchDialog({ onClose }: { onClose: () => void }) {
                 );
               })
             ) : (
-              <p className="py-2 text-center text-xs text-academy-muted">No database records matched “{deferredQuery.trim()}”.</p>
+              <p className="py-2 text-center text-xs text-academy-muted">No database records matched “{debouncedQuery}”.</p>
             )
           ) : null}
 
