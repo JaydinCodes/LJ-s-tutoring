@@ -346,12 +346,9 @@ for (const viewport of viewports) {
         await signIn(page, email, recoveredPassword, /\/dashboard\/tutor\/?$/);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 });
 
-        const fatalFailures = runtimeFailures.filter(
-          (entry) =>
-            !entry.includes('responded with a status of 400') &&
-            !entry.includes('responded with a status of 401'),
-        );
-        expect(fatalFailures).toEqual([]);
+        // Both password changes and the subsequent sign-in must succeed
+        // without attempting to refresh a revoked session.
+        expect(runtimeFailures).toEqual([]);
       } finally {
         if (tutorId) {
           await adminRequest(`/rest/v1/tutor_vetting_records?tutor_id=eq.${tutorId}`, { method: 'DELETE' }).catch(() => {});

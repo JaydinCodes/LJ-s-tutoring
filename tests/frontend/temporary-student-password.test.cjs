@@ -44,3 +44,12 @@ test('temporary passwords require the same profile-bound change flow across port
   assert.match(completion, /\.eq\('auth_user_id', user\.id\)\s*\.eq\('account_status', 'active'\)/);
   assert.doesNotMatch(completion, /student_required/);
 });
+
+test('temporary-password completion signs in with the new password instead of refreshing a revoked token', () => {
+  const gate = read('src/features/auth/TemporaryPasswordGate.tsx');
+  const journey = read('tests/e2e-react/packet13-portal-journeys.spec.ts');
+  assert.match(gate, /complete-temporary-password[\s\S]*signInWithPassword\(\{ email, password: submittedPassword \}\)/);
+  assert.doesNotMatch(gate, /\.auth\.refreshSession\(/);
+  assert.match(gate, /Sign in with new password/);
+  assert.match(journey, /Confirm the recovered password works for a fresh sign-in[\s\S]*expect\(runtimeFailures\)\.toEqual\(\[\]\)/);
+});

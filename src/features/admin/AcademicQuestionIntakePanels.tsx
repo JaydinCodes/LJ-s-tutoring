@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Card } from '../../components/ui/Card';
+import { downloadEvidenceFile, releaseEvidenceFile, selectEvidenceFile, type EvidenceSelection } from './academicEvidenceFile';
 import { MathEquation, MathText } from '../learning/LearnerMath';
 import { useAsyncResource } from '../../hooks/useAsyncResource';
 import { academicMessage, asRecord, humanise, parseDraftBatch, parseLocalReview, parseLocalProvenance,
@@ -156,8 +157,8 @@ export function ExtractionWorkspace() {
   const [offset, setOffset] = useState(0);
   const [loading, setLoading] = useState(false);
   const [provenance, setProvenance] = useState(() => new Map<string, LocalProvenance>());
-  const [localFile, setLocalFile] = useState<{ name: string; url: string; image: boolean } | null>(null);
-  useEffect(() => () => { if (localFile) URL.revokeObjectURL(localFile.url); }, [localFile]);
+  const [localFile, setLocalFile] = useState<EvidenceSelection | null>(null);
+  useEffect(() => () => releaseEvidenceFile(localFile), [localFile]);
   const origin = selected ? provenance.get(selected.id) : undefined;
   const query = search.trim().toLowerCase();
   const filtered = rows.filter((row) => !query || [row.id, row.prompt, row.skill, ...row.flags].some((value) => value.toLowerCase().includes(query)));
@@ -243,13 +244,13 @@ export function ExtractionWorkspace() {
           if (!file) return;
           const image = ['image/png', 'image/jpeg', 'image/webp'].includes(file.type);
           if (image || file.type === 'application/pdf') {
-            setLocalFile({ url: URL.createObjectURL(file), name: file.name, image });
+            setLocalFile(selectEvidenceFile(file, file.name));
           } else setError('Choose a supported PDF or raster image.');
         }} />
       </label>
       {localFile && <div className="space-y-2">
-        {localFile.image && <img className="max-h-96 max-w-full rounded-lg object-contain" src={localFile.url} alt={localFile.name} />}
-        <a className="underline" href={localFile.url} download={localFile.name}>Download local evidence</a>
+        {localFile.previewUrl && <img className="max-h-96 max-w-full rounded-lg object-contain" src={localFile.previewUrl} alt={localFile.name} />}
+        <button type="button" className="underline" onClick={() => downloadEvidenceFile(localFile)}>Download local evidence</button>
       </div>}
       <details><summary>Raw source text</summary><p className="whitespace-pre-wrap break-words">{selected.raw}</p></details>
     </section>}
@@ -260,15 +261,14 @@ export function EvidenceViewer({ item }: { item: string }) {
   const evidence = useAsyncResource(() => listAcademicEvidence(item), [item]);
   const [error, setError] = useState('');
   const [uploading, setUploading] = useState(false);
-  const [selection, setSelection] = useState<{ url: string; name: string; image: boolean } | null>(null);
-  useEffect(() => () => { if (selection) URL.revokeObjectURL(selection.url); }, [selection]);
+  const [selection, setSelection] = useState<EvidenceSelection | null>(null);
+  useEffect(() => () => releaseEvidenceFile(selection), [selection]);
 
   async function view(name: string) {
     setError('');
     try {
       const bytes = await readAcademicEvidence(item, name);
-      const image = ['image/png', 'image/jpeg', 'image/webp'].includes(bytes.type);
-      setSelection({ url: URL.createObjectURL(bytes), name, image });
+      setSelection(selectEvidenceFile(bytes, name));
     } catch (cause) {
       setError(academicMessage(cause));
     }
@@ -297,8 +297,8 @@ export function EvidenceViewer({ item }: { item: string }) {
       <button type="button" className={buttonStyle + ' max-w-full break-all text-left'} onClick={() => void view(file.name)}>{file.name}</button>
     </li>)}</ul>
     {selection && <div className="space-y-2">
-      {selection.image && <img className="max-h-96 max-w-full rounded-lg object-contain" src={selection.url} alt={selection.name} />}
-      <a className="inline-block font-medium underline" href={selection.url} download={selection.name}>Download selected evidence</a>
+      {selection.previewUrl && <img className="max-h-96 max-w-full rounded-lg object-contain" src={selection.previewUrl} alt={selection.name} />}
+      <button type="button" className="inline-block font-medium underline" onClick={() => downloadEvidenceFile(selection)}>Download selected evidence</button>
     </div>}
     <label className="grid gap-1 text-sm font-medium">Attach authorised source or diagram
       <input type="file" className={inputStyle} disabled={uploading} accept=".pdf,.png,.jpg,.jpeg,.webp"

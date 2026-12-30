@@ -1,44 +1,9 @@
-const { execFileSync } = require('node:child_process');
 const crypto = require('node:crypto');
-const path = require('node:path');
 
-const root = path.resolve(__dirname, '..');
-const supabaseCli = require.resolve('supabase/dist/supabase.js');
 const password = 'ProjectOdysseus!23';
 const adminEmail = 'admin@example.com';
 
-const LOCAL_DEFAULT_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0';
-const LOCAL_DEFAULT_SERVICE_ROLE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU';
-
-function status() {
-  if (process.env.SUPABASE_URL) {
-    return {
-      API_URL: process.env.SUPABASE_URL,
-      ANON_KEY: process.env.SUPABASE_ANON_KEY || LOCAL_DEFAULT_ANON_KEY,
-      SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY || LOCAL_DEFAULT_SERVICE_ROLE_KEY,
-    };
-  }
-  try {
-    return JSON.parse(execFileSync(process.execPath, [supabaseCli, 'status', '-o', 'json'], {
-      cwd: root,
-      encoding: 'utf8',
-      timeout: 25_000,
-    }));
-  } catch {
-    return {
-      API_URL: 'http://127.0.0.1:54321',
-      ANON_KEY: LOCAL_DEFAULT_ANON_KEY,
-      SERVICE_ROLE_KEY: LOCAL_DEFAULT_SERVICE_ROLE_KEY,
-    };
-  }
-}
-
-function assertLocal(url) {
-  const host = new URL(url).hostname;
-  if (!['127.0.0.1', 'localhost', '::1'].includes(host)) {
-    throw new Error(`Refusing to run retention E2E verification against non-local URL: ${url}`);
-  }
-}
+const { localTestStatus } = require('./local-supabase-test-status.cjs');
 
 function assert(condition, message) {
   if (!condition) {
@@ -178,8 +143,7 @@ async function seedTenantFixture(baseUrl, serviceKey, label, suffix, adminProfil
 }
 
 async function main() {
-  const local = status();
-  assertLocal(local.API_URL);
+  const local = localTestStatus();
 
   const suffix = crypto.randomUUID().slice(0, 8);
   const expiredAt = new Date(Date.now() - 4 * 365 * 24 * 60 * 60 * 1000).toISOString();

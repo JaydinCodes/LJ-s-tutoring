@@ -28,32 +28,22 @@ export function TemporaryPasswordGate({ children }: { children: ReactNode }) {
     const submittedPassword = password;
     const email = auth.session?.user.email ?? auth.profile?.email ?? '';
     try {
+      if (!email) throw new Error('Your account email is unavailable. Return to sign in or contact the tutoring team.');
+      const client = requireSupabase();
       if (!saved) {
-        const result = await requireSupabase().functions.invoke<{ ok: boolean }>('complete-temporary-password', { body: { password: submittedPassword } });
+        const result = await client.functions.invoke<{ ok: boolean }>('complete-temporary-password', { body: { password: submittedPassword } });
         if (result.error || !result.data?.ok) throw new Error('Could not update your password. Try again or contact the tutoring team.');
         setSaved(true);
         setPassword('');
         setConfirmation('');
       }
-      const client = requireSupabase();
-      const refreshed = await client.auth.refreshSession();
-      if (refreshed.error || !refreshed.data.session) {
-        const errorStatus = typeof refreshed.error?.status === 'number' ? refreshed.error.status : 0;
-        const errorMessage = refreshed.error?.message ?? '';
-        const revokedByPasswordUpdate =
-          errorStatus === 400
-          || errorStatus === 401
-          || /refresh[_\s-]*token|invalid.*token/i.test(errorMessage);
-        if (revokedByPasswordUpdate && email && submittedPassword) {
-          const signedIn = await client.auth.signInWithPassword({ email, password: submittedPassword });
-          if (signedIn.error || !signedIn.data.session) {
-            setError('Your password was saved. Sign in with your new password to continue.');
-            return;
-          }
-        } else {
-          setError('Your password was saved. Check your connection and try again to refresh your session.');
-          return;
-        }
+      // The admin password update can revoke refresh tokens. Establish a fresh
+      // session with the new password instead of refreshing a revoked session.
+      const signedIn = await client.auth.signInWithPassword({ email, password: submittedPassword });
+      setPassword('');
+      if (signedIn.error || !signedIn.data.session) {
+        setError('Your password was saved. Enter your new password to sign in again.');
+        return;
       }
       await auth.refresh();
     } catch (reason) {
@@ -66,12 +56,15 @@ export function TemporaryPasswordGate({ children }: { children: ReactNode }) {
   return (
     <AccountShell title="Choose your own password" description="Your temporary password has worked. Choose a private password with at least 10 characters to continue.">
       <form className="studio-form" onSubmit={submit}>
-        {saved ? <p role="status">Password saved. Refresh your session to continue.</p> : <>
+        {saved ? <>
+          <p role="status">Password saved. Sign in with your new password to continue.</p>
+          <PasswordField label="New password" autoComplete="current-password" required minLength={10} value={password} onChange={event => setPassword(event.target.value)} />
+        </> : <>
           <PasswordField label="New password" autoComplete="new-password" required minLength={10} value={password} onChange={event => setPassword(event.target.value)} />
           <PasswordField label="Confirm new password" autoComplete="new-password" required minLength={10} value={confirmation} onChange={event => setConfirmation(event.target.value)} />
         </>}
         <Button disabled={busy} type="submit">
-          {saved ? busy ? 'Refreshing…' : 'Refresh session' : busy ? 'Updating password…' : 'Save password and continue'}
+          {saved ? busy ? 'Signing in…' : 'Sign in with new password' : busy ? 'Updating password…' : 'Save password and continue'}
         </Button>
         {error && <p className="studio-feedback studio-error" role="alert">{error}</p>}
       </form>
