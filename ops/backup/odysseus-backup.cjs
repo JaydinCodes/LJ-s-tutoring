@@ -156,9 +156,13 @@ function runCommandChecked(cmd, args, options = {}) {
     stdio: ['ignore', 'pipe', 'pipe'],
     encoding: 'utf8',
     shell: isWinCmd,
+    timeout: 180_000,
     ...options,
   });
   if (res.error) {
+    if (res.error.code === 'ETIMEDOUT') {
+      throw new Error(`Command timed out (${path.basename(cmd)}). Check Docker Desktop / network and retry.`);
+    }
     throw new Error(`Command failed to start (${path.basename(cmd)}): ${res.error.message}`);
   }
   if (res.status !== 0) {
@@ -168,10 +172,24 @@ function runCommandChecked(cmd, args, options = {}) {
   return res.stdout || '';
 }
 
+function assertDockerResponsive() {
+  const res = spawnSync('docker', ['info', '--format', '{{.ServerVersion}}'], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    encoding: 'utf8',
+    timeout: 8_000,
+  });
+  if (res.error || res.status !== 0) {
+    throw new Error(
+      'Docker Desktop is not responding (required by `supabase db dump`). Restart Docker Desktop and re-run, or pass --skip-db to back up Storage + Moodle first.',
+    );
+  }
+}
+
 function dumpSupabaseDatabase(stageDir, { workdir, dbPassword }) {
   if (!dbPassword) {
     throw new Error('Set SUPABASE_DB_PASSWORD in environment (or pass --skip-db).');
   }
+  assertDockerResponsive();
   const supabaseBin = resolveSupabaseBin(workdir);
   const dbDir = path.join(stageDir, 'supabase-db');
   fs.mkdirSync(dbDir, { recursive: true });
@@ -186,12 +204,14 @@ function dumpSupabaseDatabase(stageDir, { workdir, dbPassword }) {
   const manifest = [];
   for (const dump of dumps) {
     const outPath = path.join(dbDir, dump.file);
+    console.log(`   - dumping ${dump.file}...`);
     runCommandChecked(
       supabaseBin,
       ['--workdir', workdir, 'db', 'dump', '--linked', ...dump.extraArgs, '-f', outPath],
-      { env },
+      { env, timeout: 180_000 },
     );
     const stat = fs.statSync(outPath);
+    console.log(`   - ${dump.file} done (${stat.size} bytes)`);
     manifest.push({
       file: dump.file,
       bytes: stat.size,
