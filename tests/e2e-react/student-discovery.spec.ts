@@ -32,15 +32,20 @@ async function useStudent(page: Page) {
 async function visitReports(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(student + 'sessions');
-  const reports = page.getByRole('link', { name: 'Reports', exact: true }).first();
+  const sidebar = page.getByTestId('student-desktop-sidebar');
+  const reports = sidebar.getByRole('link', { name: 'Reports', exact: true });
   await expect(reports).toBeVisible({ timeout: 30_000 });
+  await page.mouse.move(700, 300);
+  await expect(sidebar).toHaveAttribute('data-rail-expanded', 'false');
   await page.evaluate(() => {
     localStorage.setItem('sb-127-auth-token', JSON.stringify({
       access_token: 'local-fixture', refresh_token: 'local-fixture', expires_at: Math.floor(Date.now()/1000) + 3600,
       user: { id: 'local-student' },
     }));
   });
+  // Click the compact rail directly; hover-reveal must not move the Reports target.
   await reports.click();
+  await expect(page).toHaveURL(/\/dashboard\/student\/reports$/);
 }
 
 test('student discovery visual review', async ({ page }, info) => {
