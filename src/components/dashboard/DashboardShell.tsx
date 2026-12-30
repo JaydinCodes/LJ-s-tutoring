@@ -486,7 +486,8 @@ function DesktopSidebar({
         onKeyDown={hoverRail ? (event) => {
           if (event.key === 'Escape' && hoverExpanded) {
             setHoverExpanded(false);
-            if (document.activeElement instanceof HTMLElement && event.currentTarget.contains(document.activeElement)) {
+            // Keep keyboard focus on the student link after dismissing the overlay.
+            if (!studentHoverRail && document.activeElement instanceof HTMLElement && event.currentTarget.contains(document.activeElement)) {
               document.activeElement.blur();
             }
           }
@@ -496,11 +497,11 @@ function DesktopSidebar({
         data-rail-expanded={hoverRail ? String(floatingExpanded) : undefined}
         data-testid={`${role}-desktop-sidebar`}
       >
-      <NavLink end={role === 'student'} aria-label={(role === 'admin' || role === 'student') && visuallyCollapsed ? `Project Odysseus ${role} home` : undefined} className={`shrink-0 border-b border-white/10 ${role === 'student' ? 'studio-rail-brand flex items-center gap-2.5 px-3 py-4' : 'flex items-center gap-3 px-5 py-5'} ${role === 'admin' ? '!gap-2 !px-3 !py-3' : ''} ${visuallyCollapsed ? 'justify-center' : ''}`} to={homeHref}>
+      <NavLink end={role === 'student'} aria-label={(role === 'admin' || role === 'student') && visuallyCollapsed ? `Project Odysseus ${role} home` : undefined} className={`shrink-0 border-b border-white/10 ${role === 'student' ? 'studio-rail-brand flex h-20 items-center gap-2.5 px-3' : 'flex items-center gap-3 px-5 py-5'} ${role === 'admin' ? '!gap-2 !px-3 !py-3' : ''} ${visuallyCollapsed ? 'justify-center' : ''}`} to={homeHref}>
         <img className={role === 'student' ? 'h-10 w-10 shrink-0 object-contain' : role === 'admin' ? 'h-10 w-10 shrink-0 object-contain' : 'h-12 w-12 shrink-0 object-contain'} loading={role === 'student' ? 'lazy' : undefined} src={role === 'student' ? '/assets/learning-studio/brand-mark.webp' : '/images/project-odysseus-logo-transparent.png'} alt="" />
         <span className={visuallyCollapsed ? 'sr-only' : 'min-w-0'}>
           <span className="block truncate font-display text-xl font-semibold text-white">{role === 'student' ? 'Project Odysseus' : 'Odysseus'}</span>
-          <span className={`block font-semibold uppercase text-academy-gold ${role === 'student' ? 'text-[0.65rem] tracking-[0.13em]' : 'text-[0.65rem] tracking-[0.16em]'}`}>{role} portal</span>
+          <span className={`block font-semibold uppercase text-academy-gold ${role === 'student' ? 'truncate text-[0.65rem] tracking-[0.13em]' : 'text-[0.65rem] tracking-[0.16em]'}`}>{role} portal</span>
         </span>
       </NavLink>
       {onToggle ? (
@@ -515,10 +516,13 @@ function DesktopSidebar({
           )}
         </button>
       ) : null}
-      <nav aria-label={`${role} dashboard`} className={`sidebar-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain ${visuallyCollapsed ? 'px-1.5' : 'px-2.5'} ${role === 'admin' ? 'py-2.5' : 'py-3.5'}`} data-lenis-prevent data-testid={`${role}-desktop-navigation`} id={`${role}-desktop-navigation`}>
+      <nav aria-label={`${role} dashboard`} className={`sidebar-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain ${studentHoverRail || visuallyCollapsed ? 'px-1.5' : 'px-2.5'} ${role === 'admin' ? 'py-2.5' : 'py-3.5'}`} data-lenis-prevent data-testid={`${role}-desktop-navigation`} id={`${role}-desktop-navigation`}>
         {groups.map((group) => (
           <div className={role === 'admin' || role === 'student' ? 'mb-3 border-b border-white/[0.06] pb-2.5 last:mb-0 last:border-b-0 last:pb-0' : 'mb-5 last:mb-0'} key={group.label}>
-            <p className={visuallyCollapsed ? 'sr-only' : 'mb-1.5 px-2.5 text-[0.62rem] font-bold uppercase tracking-[0.16em] text-slate-400/90'}>{group.label}</p>
+            {/* Student rail headings reserve the same row height in both states so hover never moves click targets. */}
+            <p className={studentHoverRail
+              ? `mb-1.5 h-4 truncate px-2.5 text-[0.62rem] font-bold uppercase leading-4 tracking-[0.16em] text-slate-400/90 ${visuallyCollapsed ? 'opacity-0' : ''}`
+              : visuallyCollapsed ? 'sr-only' : 'mb-1.5 px-2.5 text-[0.62rem] font-bold uppercase tracking-[0.16em] text-slate-400/90'}>{group.label}</p>
             <div className="space-y-0.5">
               {group.items.map((item) => {
                 const Icon = item.icon;
