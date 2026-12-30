@@ -29,9 +29,24 @@ export function deletionCorsHeaders(request: Request, supabaseUrl: string): Head
   return headers;
 }
 
+export const WORKER_SECRET_HEADER = 'x-odysseus-worker-secret';
+const MIN_WORKER_SECRET_LENGTH = 32;
+
 export function matchesWorkerCredential(token: string, serviceRoleKey: string): boolean {
   const encoder = new TextEncoder();
   const supplied = encoder.encode(token);
   const expected = encoder.encode(serviceRoleKey);
   return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+}
+
+export function matchesWorkerSecretHeader(
+  request: Request,
+  expectedWorkerSecret: string = Deno.env.get('ODYSSEUS_WORKER_SECRET') ?? '',
+): boolean {
+  const expected = expectedWorkerSecret.trim();
+  if (expected.length < MIN_WORKER_SECRET_LENGTH) {
+    return false;
+  }
+  const supplied = (request.headers.get(WORKER_SECRET_HEADER) ?? '').trim();
+  return matchesWorkerCredential(supplied, expected);
 }

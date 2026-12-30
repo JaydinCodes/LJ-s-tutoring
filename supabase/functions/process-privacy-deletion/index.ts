@@ -7,7 +7,11 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { z } from 'npm:zod@3';
-import { deletionCorsHeaders, matchesWorkerCredential } from '../_shared/deletion-worker-request.ts';
+import {
+  deletionCorsHeaders,
+  matchesWorkerCredential,
+  matchesWorkerSecretHeader,
+} from '../_shared/deletion-worker-request.ts';
 import { revokeMoodleLearner } from '../_shared/moodle-revocation.ts';
 
 const RequestSchema = z.object({
@@ -141,7 +145,9 @@ Deno.serve(async (req) => {
   const claimToken = crypto.randomUUID();
 
   try {
-    const isTrustedWorker = matchesWorkerCredential(token, serviceRoleKey);
+    const isTrustedWorker =
+      matchesWorkerCredential(token, serviceRoleKey) ||
+      matchesWorkerSecretHeader(req);
     let authenticatedUserId: string | null = null;
 
     if (!isTrustedWorker) {
