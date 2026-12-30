@@ -57,7 +57,7 @@ export function SurfaceVolumePathwayMap(props: MapProps) {
     <FormulaPathwayMap
       heading="Explore Surface Area and Volume"
       headingId="t4-sv-map-heading"
-      subtitle="4 interactive 3D Canvas and Chart.js sections covering SI units, surface area nets, volume, and 3D scaling."
+      subtitle="Use nets and layers to find surface area, volume and capacity."
       topicCode={SURFACE_VOLUME_TOPIC}
       sections={SURFACE_VOLUME_SECTIONS}
       {...props}

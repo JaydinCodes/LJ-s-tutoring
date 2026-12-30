@@ -32,7 +32,7 @@ export function DataHandlingPathwayMap(props: MapProps) {
     <FormulaPathwayMap
       heading="Explore Data Handling"
       headingId="t3-dh-map-heading"
-      subtitle="4 interactive Chart.js sections across histograms, outliers, statistical graphs, and misleading axes."
+      subtitle="Organise data, compare statistics and read graphs critically."
       topicCode={DATA_HANDLING_TOPIC}
       sections={DATA_HANDLING_SECTIONS}
       {...props}
@@ -57,7 +57,7 @@ export function ProbabilityPathwayMap(props: MapProps) {
     <FormulaPathwayMap
       heading="Explore Probability"
       headingId="t3-pr-map-heading"
-      subtitle="3 interactive Chart.js sections covering equally likely events, two-way tables, and relative frequency."
+      subtitle="List outcomes, use two-way tables and compare predictions with trials."
       topicCode={PROBABILITY_TOPIC}
       sections={PROBABILITY_SECTIONS}
       {...props}

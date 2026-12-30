@@ -36,6 +36,11 @@ select pg_temp.practice_id(90), v.id, 1, 'Write each term as a square.'
 from public.question_versions v join public.question_items i on i.id = v.question_item_id
 where i.item_code = 'Q.G9.DEMO.DOTS.01' and v.review_status='approved'
 on conflict do nothing;
+insert into public.question_hints(question_version_id,hint_level,prompt)
+select v.id, 1, 'Identify the squared terms.'
+from public.question_versions v join public.question_items i on i.id = v.question_item_id
+where i.item_code = 'Q.G9.DEMO.DOTS.04' and v.review_status = 'approved'
+on conflict do nothing;
 
 create function pg_temp.start_practice(request integer, thinking public.caps_cognitive_level default null)
 returns uuid language sql as $$
@@ -104,6 +109,7 @@ select ok((select evidence_context='formative' and source_submission_id is null 
 set local role authenticated;
 select set_config('request.jwt.claim.role','authenticated',true);
 select is(pg_temp.practice_state()#>>'{feedback,status}','correct','graded attempt is available to the learner');
+select is(pg_temp.practice_state()#>>'{feedback,assisted}','false','the saved result distinguishes independent work');
 select ok(pg_temp.practice_state()#>>'{feedback,solution}' like '%(x - 4)(x + 4)%','worked explanation is available after grading');
 select ok(not exists (
   select 1 from public.get_my_learning_activity_state('ACT.G9.ALG.FACTOR.DOTS.CONTRASTING-PRACTICE')
@@ -114,6 +120,7 @@ select is(public.advance_my_independent_practice(current_setting('practice.sessi
 select is(public.advance_my_independent_practice(current_setting('practice.session')::uuid,1::smallint)->>'position','2',
   'a retried advance cannot skip the next question');
 select is(pg_temp.practice_state()#>>'{question,difficulty}','2','an unassisted correct answer unlocks the next difficulty');
+select is(pg_temp.practice_state()#>>'{question,hintSupport}','limited','one independent success limits the next question to one hint');
 select set_config('practice.attempt2',pg_temp.submit_practice('(y+7)(y-7)',2::smallint)::text,true);
 
 reset role;
@@ -124,6 +131,10 @@ select set_config('request.jwt.claim.role','authenticated',true);
 select is(public.advance_my_independent_practice(current_setting('practice.session')::uuid,2::smallint)->>'position','3',
   'second marked response lets the learner continue');
 select is(pg_temp.practice_state()#>>'{question,difficulty}','3','success at level two unlocks level three');
+select is(pg_temp.practice_state()#>>'{question,hintSupport}','independent','two independent successes fade new hints');
+select is(jsonb_array_length(public.open_my_independent_practice_hint(
+  current_setting('practice.session')::uuid,3::smallint,0::smallint
+)#>'{question,hints}'),0,'direct requests cannot reopen faded hints');
 select set_config('practice.attempt3',pg_temp.submit_practice('unsupported written method',3::smallint)::text,true);
 reset role;
 select set_config('request.jwt.claim.role','service_role',true);
@@ -160,6 +171,7 @@ select is((select independence::text from public.learning_attempt_skill_evidence
   'assisted','saved hint is reflected in existing skill evidence');
 set local role authenticated;
 select set_config('request.jwt.claim.role','authenticated',true);
+select is(pg_temp.practice_state()#>>'{feedback,assisted}','true','reloaded feedback distinguishes attempts with hints');
 select is(public.advance_my_independent_practice(current_setting('practice.session')::uuid,1::smallint)->>'complete',
   'true','assisted success holds the starting level and finishes when alternatives are exhausted');
 select set_config('request.jwt.claim.sub',pg_temp.practice_id(3)::text,true);

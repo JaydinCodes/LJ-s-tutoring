@@ -27,6 +27,17 @@ export const ALG_EXPR_SECTIONS: readonly AlgExprSection[] = [
     hook: 'In \\(-5x^2 + 3x - 7\\), what belongs to the coefficient of \\(x^2\\)?',
     visualPrompt: 'Tap each highlighted part of the polynomial to inspect its exact role.',
     visual: 'termAnatomy',
+    teaching: {
+      prerequisite: "A label such as 3 bags tells you a count and what is counted. A term can similarly have a number part and a variable part.",
+      reasoning: "If a bag costs x rand, three bags cost \\(3x\\) rand. Adding a R5 fee creates the second term in \\(3x+5\\). The expression records the calculation for any bag price.",
+      notation: "A variable is a letter for a quantity. A coefficient multiplies a variable part. A constant term has no variable. A term keeps its leading sign.",
+      conditions: "A monomial has one term, a binomial two and a trinomial three when written in simplified form. Products inside one term do not increase the term count.",
+      misconception: "The coefficient in \\(-x^2\\) is −1. The exponent 2 belongs to x.",
+      check: {
+        prompt: "Name the terms and both coefficients in \\(4y^2-y+9\\). How many terms does it have?",
+        solution: "The terms are \\(4y^2\\), \\(-y\\) and 9. The coefficients are 4 and −1. It is a trinomial."
+      }
+    },
     formulaCard: {
       title: 'Anatomy of a term',
       primaryFormula: '\\text{term} = (\\text{signed coefficient}) \\times (\\text{variable})^{\\text{exponent}}',
@@ -95,6 +106,17 @@ export const ALG_EXPR_SECTIONS: readonly AlgExprSection[] = [
     hook: 'Why can \\(3x^2 + 5x^2\\) combine to \\(8x^2\\), while \\(3x^2 + 5x\\) cannot?',
     visualPrompt: 'Filter by term family to see which terms can legally merge.',
     visual: 'likeTerms',
+    teaching: {
+      prerequisite: "Three red tiles and four red tiles make seven red tiles. Tiles of a different kind need a separate count.",
+      reasoning: "Treat the identical variable part as a common object. \\(3x^2+4x^2\\) counts seven copies of \\(x^2\\), so only the coefficient changes.",
+      notation: "In \\(ax^n+bx^n=(a+b)x^n\\), a and b are signed coefficients. The full variable part \\(x^n\\) is shared.",
+      conditions: "All variables and their exponents must match. Rearranged products such as xy and yx represent the same variable part.",
+      misconception: "Adding like terms does not add exponents. \\(x+x=2x\\). The expression \\(x+x^2\\) has unlike terms.",
+      check: {
+        prompt: "Simplify \\(6xy-2yx+3x\\). Explain what can be collected.",
+        solution: "\\(4xy+3x\\). xy and yx have the same factors. The term 3x has no y factor."
+      }
+    },
     formulaCard: {
       title: 'Like-term rule',
       primaryFormula: 'ax^n + bx^n = (a + b)x^n',
@@ -163,6 +185,17 @@ export const ALG_EXPR_SECTIONS: readonly AlgExprSection[] = [
     hook: 'Why do brackets make or break \\(2x^2 - 3x\\) when \\(x = -2\\)?',
     visualPrompt: 'Slide x across negative and positive values to watch bracketed substitution live.',
     visual: 'substitutionBox',
+    teaching: {
+      prerequisite: "Squares depend on what is inside the brackets. Evaluate \\((-3)^2\\) and \\(-3^2\\) before substituting.",
+      reasoning: "A variable is a placeholder. Brackets protect the entire replacement value so the original operations apply to that value, even when it is negative or fractional.",
+      notation: "The arrow in \\(x\\mapsto\\text{value}\\) means replace every occurrence of x. It does not ask you to solve for x.",
+      conditions: "A substituted value must be allowed in the original expression. For fractions, check the denominator before working.",
+      misconception: "Replacing x by −2 in \\(x^2\\) gives \\((-2)^2=4\\). Dropping the brackets changes the operation.",
+      check: {
+        prompt: "Evaluate \\(2x^2-x\\) at \\(x=-\\frac12\\). Explain which minus signs change.",
+        solution: "The square is \\(\\frac14\\). Subtracting \\(-\\frac12\\) adds \\(\\frac12\\), so the result is 1."
+      }
+    },
     formulaCard: {
       title: 'Bracket-first substitution',
       primaryFormula: 'x \\mapsto (\\text{value}) \\quad \\text{before evaluating powers}',
@@ -231,6 +264,17 @@ export const ALG_EXPR_SECTIONS: readonly AlgExprSection[] = [
     hook: 'What happens to every sign inside \\((2x - 5)\\) when you multiply by \\(-3\\)?',
     visualPrompt: 'Toggle the multiplier sign to watch every term inside the bracket react.',
     visual: 'distributive',
+    teaching: {
+      prerequisite: "Model \\(3(10+2)\\) as three groups with ten and two in each. All 36 objects must be counted.",
+      reasoning: "A multiplier acts on every part of a sum or difference. A negative factor changes the sign of each product. An area model shows the split for positive lengths, and signed algebra preserves it for any real input.",
+      notation: "In \\(a(b+c)=ab+ac\\), a multiplies both b and c. In \\(-a(b-c)\\), \\((-a)(-c)=ac\\).",
+      conditions: "The distributive identity works for real numbers. Use signed products for negative terms when a geometric length would be meaningless.",
+      misconception: "\\(3(x-2)\\) equals \\(3x-6\\). The second term must be multiplied as well.",
+      check: {
+        prompt: "Expand \\(-3(2x-5)\\). Test your result at x=1.",
+        solution: "The result is \\(-6x+15\\). Both forms give 9 at x=1."
+      }
+    },
     formulaCard: {
       title: 'Distributive law',
       primaryFormula: 'a(b + c) = ab + ac \\qquad -a(b - c) = -ab + ac',
@@ -299,6 +343,17 @@ export const ALG_EXPR_SECTIONS: readonly AlgExprSection[] = [
     hook: 'When dividing \\((6x^3 - 9x^2)\\) by \\(3x\\), why must BOTH terms get divided?',
     visualPrompt: 'Step through splitting a polynomial fraction into separate monomial divisions.',
     visual: 'monomialQuotient',
+    teaching: {
+      prerequisite: "Check \\((12+6)\\div3\\) by grouping each of 12 and 6 into threes.",
+      reasoning: "Division by a fixed number is multiplication by its reciprocal. Distributing the reciprocal splits the whole numerator across the common denominator. For a polynomial times a monomial, distribute the multiplier in the same way.",
+      notation: "A and B are terms of the numerator. C is the common divisor. Every written term is divided by C.",
+      conditions: "C must be non-zero. Simplify coefficients and matching variable factors separately. A sum in a denominator cannot be split by this rule.",
+      misconception: "In \\((6x+12)/3\\), both terms divide by 3. In \\(6/(x+3)\\), dividing by x and by 3 separately changes the value.",
+      check: {
+        prompt: "Simplify \\((12x^3-6x)/(3x)\\) and state the restriction.",
+        solution: "\\(4x^2-2\\), with \\(x\\ne0\\). Both numerator terms divide by \\(3x\\)."
+      }
+    },
     formulaCard: {
       title: 'Term-by-term division',
       primaryFormula: '\\dfrac{A + B}{C} = \\dfrac{A}{C} + \\dfrac{B}{C} \\quad (C \\neq 0)',
@@ -367,6 +422,42 @@ export const ALG_EXPR_SECTIONS: readonly AlgExprSection[] = [
     hook: 'How do four small rectangle areas turn \\((x + 3)(x - 2)\\) into a trinomial?',
     visualPrompt: 'Adjust a and b to see all four area-box products and how the middle term forms.',
     visual: 'binomialBox',
+    teaching: {
+      prerequisite: "A rectangle with one side split into two parts has two areas. If both sides are split, there are four.",
+      reasoning: "Multiply each term of the first binomial by each term of the second. The area grid shows four products. Signed algebra uses the same grid even when the terms do not describe lengths. With three terms in the second bracket, extend the grid to two rows and three columns so all six products are counted.",
+      notation: "In \\((x+a)(x+b)\\), a and b are the signed constants. The two middle products are ax and bx, so they combine to \\((a+b)x\\).",
+      conditions: "Valid for all real x, a and b. An area interpretation requires meaningful non-negative lengths.",
+      misconception: "The middle terms are essential. \\(ab\\) only accounts for the corner product.",
+      check: {
+        prompt: "Expand \\((x-2)(x+5)\\). Which products create the x term?",
+        solution: "\\(x^2+3x-10\\). The products \\(5x\\) and \\(-2x\\) combine."
+      }
+    },
+    extensionExamples: [
+      {
+        levelTag: "Level 3",
+        prompt: "Expand \\((2x-1)(x^2+3x-4)\\).",
+        completionPrompt: "Finish the row for −1. Predict which terms will combine before revealing the next line.",
+        steps: [
+          {
+            title: "Make one row per term in the first bracket",
+            note: "The second bracket has three terms, so each row needs three products.",
+            math: "(2x-1)(x^2+3x-4)=2x(x^2+3x-4)-1(x^2+3x-4)"
+          },
+          {
+            title: "Count all six products",
+            note: "A negative times a negative gives a positive final product.",
+            math: "2x^3+6x^2-8x-x^2-3x+4"
+          },
+          {
+            title: "Collect like powers",
+            note: "Only matching powers can combine. Check at x=1, when both forms give zero.",
+            math: "2x^3+5x^2-11x+4"
+          }
+        ],
+        answer: "\\(2x^3+5x^2-11x+4\\)"
+      }
+    ],
     formulaCard: {
       title: 'Binomial product (FOIL / Area box)',
       primaryFormula: '(x + a)(x + b) = x^2 + (a + b)x + ab',
@@ -436,6 +527,17 @@ export const ALG_EXPR_SECTIONS: readonly AlgExprSection[] = [
     hook: 'Why is \\((x + 3)^2\\) ALWAYS larger than \\(x^2 + 9\\) for positive \\(x\\)?',
     visualPrompt: 'Slide a to see the two missing middle rectangles that make up 2ax.',
     visual: 'binomialSquareTrap',
+    teaching: {
+      prerequisite: "A square with side \\(a+b\\) has two side lengths that can each be split at the same point.",
+      reasoning: "The four regions have areas \\(a^2\\), ab, ab and \\(b^2\\) for positive lengths. Algebra gives the same four products for signed terms, so the middle contribution counts twice.",
+      notation: "a and b are the two terms. \\(2ab\\) is the total cross-product. In \\((a-b)^2\\) both cross-products are negative.",
+      conditions: "The identity squares a binomial. Check for two equal brackets before using it.",
+      misconception: "In \\((a-b)^2\\) the final term is \\(+b^2\\), because the two negative factors multiply to a positive.",
+      check: {
+        prompt: "Expand \\((x-6)^2\\). Show where the middle term comes from.",
+        solution: "\\(x^2-12x+36\\). Multiplying \\(x(-6)\\) and \\((-6)x\\) gives two terms of \\(-6x\\)."
+      }
+    },
     formulaCard: {
       title: 'Perfect-square trinomial',
       primaryFormula: '(a + b)^2 = a^2 + 2ab + b^2 \\qquad (a - b)^2 = a^2 - 2ab + b^2',
@@ -504,6 +606,42 @@ export const ALG_EXPR_SECTIONS: readonly AlgExprSection[] = [
     hook: 'Factorising is expansion in reverse—what is the FIRST check for every expression?',
     visualPrompt: 'Inspect how the HCF divides cleanly out of every term.',
     visual: 'commonFactor',
+    teaching: {
+      prerequisite: "A rectangle made of strips with the same width can be rebuilt as one rectangle.",
+      reasoning: "Factorising reverses distribution. Take out the factor shared by every term. When four terms have no shared factor, look for groups that produce matching brackets. For example, \\(xz+2x+3z+6=x(z+2)+3(z+2)=(x+3)(z+2)\\). The repeated bracket becomes the common factor.",
+      notation: "In \\(ab+ac=a(b+c)\\), a is shared, and b and c are what remain after factoring. They can contain numbers and variables.",
+      conditions: "Use a factor of every term. For complete factorisation, continue while a common factor or another valid pattern remains.",
+      misconception: "Taking out a factor does not remove a term. A term equal to the factor contributes 1 inside the bracket.",
+      check: {
+        prompt: "Factorise \\(8x^3-12x^2\\) completely using the greatest common monomial factor. Check by expanding.",
+        solution: "\\(4x^2(2x-3)\\). Distributing \\(4x^2\\) gives the original terms."
+      }
+    },
+    extensionExamples: [
+      {
+        levelTag: "Level 3",
+        prompt: "Factorise \\(3x^2+12x-2x-8\\) by grouping.",
+        completionPrompt: "Factor the second group so its bracket matches the first. Which sign must go outside?",
+        steps: [
+          {
+            title: "Group terms with a common factor",
+            note: "The first pair shares 3x. Keep the negative signs together in the second group.",
+            math: "3x(x+4)+(-2x-8)"
+          },
+          {
+            title: "Make the brackets match",
+            note: "Taking out −2 leaves two positive terms inside, giving the same bracket as before.",
+            math: "3x(x+4)-2(x+4)"
+          },
+          {
+            title: "Take the shared bracket out",
+            note: "Distribution in reverse works on a bracket just as it does on a single letter.",
+            math: "(3x-2)(x+4)"
+          }
+        ],
+        answer: "I can expand \\((3x-2)(x+4)\\) to recover all four original terms."
+      }
+    ],
     formulaCard: {
       title: 'Step 1 of all factorising: HCF',
       primaryFormula: 'ab + ac = a(b + c)',
@@ -572,12 +710,72 @@ export const ALG_EXPR_SECTIONS: readonly AlgExprSection[] = [
     hook: 'Why does \\(x^2 - 16\\) factorise cleanly, while \\(x^2 + 16\\) does NOT?',
     visualPrompt: 'Choose an expression to test whether it is a valid Difference of Two Squares.',
     visual: 'dotsVisual',
+    instruction: {
+      discover: [
+        {
+          kind: 'concept', title: 'Find the area left over',
+          body: 'Cut a square of side 3 cm from the corner of a square of side 8 cm. The leftover L-shape has the same area as a rectangle that is 5 cm by 11 cm. Cut the L along the edge of the missing square to get an 8-by-5 piece and a 3-by-5 piece. Put them end to end along the shared 5 cm side. This is how a subtraction of square areas can become one multiplication.',
+        },
+        {
+          kind: 'prerequisite',
+          prompt: 'Find the areas of the two squares. What do you get when you subtract the smaller area from the larger one?',
+          explanation: 'The squares have areas 64 cm² and 9 cm² because area is side times side. The leftover area is 55 cm², the same as \\(5\\times11\\).',
+        },
+        {
+          kind: 'notation', title: 'Name the structure',
+          entries: [
+            { term: 'Difference', meaning: 'The result of a subtraction.' },
+            { term: 'Square', meaning: 'A quantity multiplied by itself. For example, \\(9x^2=(3x)^2\\).' },
+            { term: 'Factorise', meaning: 'Rewrite an expression as a product with the same value.' },
+          ],
+        },
+        {
+          kind: 'illustration',
+          prompt: 'For each expression, predict whether it has two squared terms with a minus between them. Select it to check your prediction.',
+        },
+        {
+          kind: 'formula',
+          symbols: [
+            { term: '\\(a, b\\)', meaning: 'The quantities being squared, such as \\(x\\) and 4 in \\(x^2-16\\).' },
+            { term: '\\(a^2-b^2\\)', meaning: 'Subtract the second square from the first.' },
+            { term: '\\((a-b)(a+b)\\)', meaning: 'Multiply the difference of the two quantities by their sum. The opposite signs make the two middle products cancel.' },
+          ],
+          conditions: 'The identity holds for real numbers. Look for two squared terms separated by subtraction, and take out any common factor first when asked to factorise completely.',
+          units: 'If the quantities are lengths in centimetres, the product and both squared terms are areas in square centimetres.',
+        },
+        {
+          kind: 'misconception', title: 'Two ways the pattern can look similar',
+          example: '\\(x^2-16\\) fits because it is \\(x^2-4^2\\). A plus between the squares, as in \\(x^2+16\\), does not fit this identity.',
+          counterexample: '\\((x-4)^2\\) is a square of a difference. Its two middle products add to \\(-8x\\), so it does not give \\(x^2-16\\).',
+        },
+      ],
+      practiceFocus: 'Check the sign and identify what is being squared before writing the brackets. Multiply your factors back to check them.',
+      apply: {
+        title: 'Compare two picture frames',
+        scenario: 'A school exhibition uses square frames. One has an outside side length of 28 cm and a square opening of side length 22 cm. A second has an outside side length of 30 cm and an opening of side length 24 cm.',
+        tasks: [
+          'Find the area of material in each frame without squaring the side lengths separately. Explain which lengths you added and subtracted.',
+          'Which frame uses more material? By how many square centimetres?',
+          'Explain to a classmate why the same difference between side lengths can give different frame areas.',
+        ],
+        reasoning: [
+          'The first frame uses \\((28-22)(28+22)=6\\times50=300\\) cm². The second uses \\((30-24)(30+24)=6\\times54=324\\) cm².',
+          'The second is larger by \\(324-300=24\\) cm².',
+          'The difference of the sides stays 6 cm, but the sum increases by 4 cm. The area increases by \\(6\\times4\\) cm².',
+        ],
+      },
+      summary: [
+        'Check for two squares and a minus between them.',
+        'Take out a common factor first when factorising completely.',
+        'Multiply the factors to check that the middle terms cancel and the original terms remain.',
+      ],
+    },
     formulaCard: {
       title: 'Difference of two squares',
       primaryFormula: 'a^2 - b^2 = (a - b)(a + b)',
       chips: [
         { label: 'Two terms', tex: '\\text{both perfect squares}' },
-        { label: 'Minus between', tex: 'a^2 + b^2 \\text{ cannot factorise}' },
+        { label: 'Minus between', tex: 'a^2 + b^2 \\text{ is a sum}' },
         { label: 'HCF first!', tex: '2x^2 - 18 = 2(x - 3)(x + 3)' },
       ],
       alignedDerivation: '\\begin{aligned} 3x^2 - 27 &= 3(x^2 - 9) \\\\ &= 3(x - 3)(x + 3) \\end{aligned}',
@@ -595,12 +793,13 @@ export const ALG_EXPR_SECTIONS: readonly AlgExprSection[] = [
         answer: '\\((x - 7)(x + 7)\\)',
       },
       {
+        completionPrompt: 'The squares have been identified for you. Write the two brackets and explain what will happen to the middle products when you multiply them.',
         levelTag: 'Level 2',
         prompt: 'Factorise \\(9a^2 - 16b^2\\).',
         steps: [
-          { title: 'Take square roots', note: '\\(\\sqrt{9a^2} = 3a\\) and \\(\\sqrt{16b^2} = 4b\\).', math: '(3a)^2 - (4b)^2' },
-          { title: 'Apply DOTS', note: 'Write \\((3a - 4b)(3a + 4b)\\).', math: '(3a - 4b)(3a + 4b)' },
-          { title: 'Verify', note: '\\(9a^2 + 12ab - 12ab - 16b^2\\).', math: '(3a - 4b)(3a + 4b)' },
+          { title: 'Rewrite each term as a square', note: 'Writing the terms as squares lets us see the two quantities for the brackets.', math: '(3a)^2 - (4b)^2' },
+          { title: 'Write the sum and difference', note: 'The signs are opposite so the two products containing both letters will cancel.', math: '(3a - 4b)(3a + 4b)' },
+          { title: 'Verify', note: 'Multiplying back checks the signs and shows explicitly why there is no middle term.', math: '9a^2 + 12ab - 12ab - 16b^2 = 9a^2 - 16b^2' },
         ],
         answer: '\\((3a - 4b)(3a + 4b)\\)',
       },
@@ -640,6 +839,42 @@ export const ALG_EXPR_SECTIONS: readonly AlgExprSection[] = [
     hook: 'Which two numbers multiply to \\(-12\\) and add to \\(-1\\)?',
     visualPrompt: 'Pick a trinomial and test factor pairs to match both product c and sum b.',
     visual: 'trinomialPairs',
+    teaching: {
+      prerequisite: "Expanding \\((x+p)(x+q)\\) gives four products. Collect the two that have one x.",
+      reasoning: "The product of the constants becomes the constant term. Their sum becomes the coefficient of x. Factoring recovers the pair that satisfies both conditions.",
+      notation: "p and q are the signed constants in the brackets. \\(p+q\\) is the middle coefficient and pq is the final term.",
+      conditions: "This shortcut is for a monic quadratic, with coefficient 1 on \\(x^2\\). Some quadratics have no integer pair.",
+      misconception: "A pair with the right product can have the wrong sum. For product −12, 2 and −6 give sum −4, while −2 and 6 give 4.",
+      check: {
+        prompt: "Factorise \\(x^2+x-20\\). Explain the signs.",
+        solution: "\\((x+5)(x-4)\\). The product is −20 so the signs differ, and the positive one is larger to make the sum 1."
+      }
+    },
+    extensionExamples: [
+      {
+        levelTag: "Level 3",
+        prompt: "Factorise \\(6x^2+x-12\\) as an extension.",
+        completionPrompt: "Use 9 and −8 to split the middle term. Try grouping before you reveal the next step.",
+        steps: [
+          {
+            title: "Plan a split that will group",
+            note: "Multiply the leading coefficient by the constant to find the required product. The two pieces must still add to the original middle coefficient.",
+            math: "6(-12)=-72,\\quad 9+(-8)=1"
+          },
+          {
+            title: "Split the middle term, then factor groups",
+            note: "The first group has a common factor of 3x. Use −4 in the second group so the brackets match.",
+            math: "6x^2+9x-8x-12=3x(2x+3)-4(2x+3)"
+          },
+          {
+            title: "Factor the shared bracket",
+            note: "Expand to check the leading term, both middle products and the negative constant.",
+            math: "(3x-4)(2x+3)"
+          }
+        ],
+        answer: "\\((3x-4)(2x+3)\\)"
+      }
+    ],
     formulaCard: {
       title: 'Sum-product factorisation',
       primaryFormula: 'x^2 + (p + q)x + pq = (x + p)(x + q)',
@@ -708,6 +943,17 @@ export const ALG_EXPR_SECTIONS: readonly AlgExprSection[] = [
     hook: 'Why can you cancel factors in \\(\\dfrac{(x-3)(x+3)}{x-3}\\), yet never cancel \\(x\\) in \\(\\dfrac{x+3}{x}\\)?',
     visualPrompt: 'Toggle valid vs illegal cancellation to see why numbers expose bad cancelling instantly.',
     visual: 'fractionGuard',
+    teaching: {
+      prerequisite: "In \\(15/20\\), dividing top and bottom by the same non-zero factor leaves the value unchanged.",
+      reasoning: "A common factor divided by itself is 1. Factoring the complete numerator and denominator exposes those factors. This explains why a cancelled factor still carries a restriction from the original denominator.",
+      notation: "A and B are the remaining factors. C is a shared factor. The original denominator is BC.",
+      conditions: "Exclude all values making B or C zero before cancelling. A simplified expression can look defined where the original was not.",
+      misconception: "Cancel factors, such as x in \\(x(x+1)/(3x)\\). You cannot cancel a term from \\(x/(x+1)\\).",
+      check: {
+        prompt: "Simplify \\((x^2-9)/(x-3)\\) and explain what happens at x=3.",
+        solution: "\\(x+3\\), with \\(x\\ne3\\). The original denominator is zero at 3 even though the shorter expression has a value there."
+      }
+    },
     formulaCard: {
       title: 'Factor before you cancel',
       primaryFormula: '\\dfrac{A \\cdot C}{B \\cdot C} = \\dfrac{A}{B} \\qquad (B \\neq 0,\\; C \\neq 0)',

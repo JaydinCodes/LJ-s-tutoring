@@ -117,3 +117,62 @@ test('every starter question renders its notation and can be marked by the produ
     }
   }
 });
+
+
+test('follow-through bank drafts render and accept only the intended answer form', () => {
+  const temml = require('temml');
+  const migration = fs.readFileSync(path.join(__dirname, '..', '..', 'supabase', 'migrations',
+    '20261228100000_grade9_instruction_followthrough_practice.sql'), 'utf8');
+  const rows = migration.split(/\s+values\r?\n/)[1].split('), curriculum as (')[0].trim().split(/\r?\n/);
+  assert.equal(rows.length, 31);
+  const ids = new Set();
+  for (const row of rows) {
+    const fields = [...row.matchAll(/'((?:''|[^'])*)'/g)].map((match) => match[1].replaceAll("''", "'"));
+    assert.equal(fields.length, 10, row);
+    const [id, , , , type, prompt, expected, firstHint, nextHint, solution] = fields;
+    assert.ok(!ids.has(id), id + ' repeated');
+    ids.add(id);
+    const config = { accepted: [expected], required_form: type === 'factorised_expression' ? 'factorised' : '' };
+    assert.equal(evaluate(type, config, expected).status, 'correct', id);
+    const incorrect = type === 'coordinate' ? '(999,999)' : type === 'factorised_expression' ? '(x+999)(x-999)' : '99999';
+    assert.equal(evaluate(type, config, incorrect).status, 'incorrect', id);
+    for (const content of [prompt, firstHint, nextHint, solution]) {
+      const pattern = /\\\((.*?)\\\)/g;
+      assert.doesNotMatch(content.replace(pattern, ''), /\\[()]/, id);
+      for (const [, equation] of content.matchAll(pattern)) {
+        assert.match(temml.renderToString(equation, { throwOnError: true, trust: false, strict: true }), /<math/);
+      }
+    }
+  }
+  assert.equal(evaluate('factorised_expression', { accepted: ['(3x+1)(x-4)'], required_form: 'factorised' },
+    '(x-4)(3x+1)').status, 'correct');
+  assert.equal(evaluate('factorised_expression', { accepted: ['(3x+1)(x-4)'], required_form: 'factorised' },
+    '3x^2-11x-4').explanationCode, 'REQUIRED_FORM_NOT_MET');
+});
+
+test('spaced revision bank covers distinct skills and every memo and expected answer render and mark', () => {
+  const temml = require('temml');
+  const migration = fs.readFileSync(path.join(__dirname, '..', '..', 'supabase', 'migrations',
+    '20261228130000_grade9_spaced_revision_content.sql'), 'utf8');
+  const rows = migration.split(' as (values')[1].split('), resolved as (')[0].trim().split(/\r?\n/);
+  assert.equal(rows.length, 51);
+  const skills = new Set();
+  for (const row of rows) {
+    const fields = [...row.matchAll(/'((?:''|[^'])*)'/g)].map((match) => match[1].replaceAll("''", "'"));
+    assert.equal(fields.length, 7, row);
+    const [skill, type, expected, , , prompt, solution] = fields;
+    assert.ok(!skills.has(skill), skill);
+    skills.add(skill);
+    const config = { accepted: [expected], required_form: type === 'factorised_expression' ? 'factorised' : '' };
+    const incorrect = type === 'coordinate' ? '(999,999)' : type === 'factorised_expression' ? '(x+999)(x-999)' : '99999';
+    assert.equal(evaluate(type, config, expected).status, 'correct', skill);
+    assert.equal(evaluate(type, config, incorrect).status, 'incorrect', skill);
+    for (const content of [prompt, solution]) {
+      const pattern = /\\\((.*?)\\\)/g;
+      assert.doesNotMatch(content.replace(pattern, ''), /\\[()]/, skill);
+      for (const [, equation] of content.matchAll(pattern)) {
+        assert.match(temml.renderToString(equation, { throwOnError: true, trust: false, strict: true }), /<math/);
+      }
+    }
+  }
+});

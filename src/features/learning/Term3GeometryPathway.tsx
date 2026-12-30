@@ -32,7 +32,7 @@ export function Shapes2DPathwayMap(props: MapProps) {
     <FormulaPathwayMap
       heading="Explore Geometry of 2D Shapes"
       headingId="t3-2d-map-heading"
-      subtitle="7 interactive Mafs geometry sections across triangles, quadrilaterals, congruence, and similarity."
+      subtitle="Classify shapes and use geometry to justify unknown sides and angles."
       topicCode={SHAPES_2D_TOPIC}
       sections={SHAPES_2D_SECTIONS}
       {...props}
@@ -57,7 +57,7 @@ export function AreaPerimeterPathwayMap(props: MapProps) {
     <FormulaPathwayMap
       heading="Explore Area and Perimeter"
       headingId="t3-ap-map-heading"
-      subtitle="4 interactive Mafs measurement sections covering SI area units, polygons, circles, and dimensional scaling."
+      subtitle="Measure polygons and circles and see what changes when dimensions scale."
       topicCode={AREA_PERIMETER_TOPIC}
       sections={AREA_PERIMETER_SECTIONS}
       {...props}

@@ -16,6 +16,8 @@ Examples and lesson timings in this plan are proposals, not claims about publish
 
 ## Implementation status
 
+Packet 06A pilots deeper instruction on two sections of the existing four-stage pathway. The [instructional delivery standard](../content/LEARNING_DELIVERY_STANDARDS.md) covers the authoring criteria and remaining gaps.
+
 The student topic map now groups server-provided skills into this 40-subtopic outline. Unmapped skills remain accessible, and a subtopic without a mapped lesson is explicitly labelled as unavailable. Where one approved lesson covers related subtopics, it is labelled as shared and uses the same skill and progress record. Lesson views retain the existing practice and assessment flow, show their subtopic, and offer previous/next available lessons. Worked-example rendering preserves authored numbered steps.
 
 The owner authorised local publication of the existing packs: Term 1 has 19 lessons, 19 activities and 17 forms; Term 2 has 25 lessons, 25 activities and 13 forms. This was applied only to local Supabase through audited administrator workflows, not to production. A forward migration corrected seven Term 2 assessment items before the local release; the corrected review export uses the corresponding source overlay while the earlier generated migration remains unchanged.

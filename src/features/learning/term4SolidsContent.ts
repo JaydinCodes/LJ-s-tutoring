@@ -20,6 +20,17 @@ export const SOLIDS_3D_SECTIONS: readonly Solids3DSection[] = [
     hook: 'Only five 3D shapes can be built from identical regular polygons.',
     visualPrompt: 'Switch between all five Platonic solids and drag to spin them in 3D.',
     visual: 'platonic-solids',
+    teaching: {
+      prerequisite: "Count the flat faces, line segments where two faces meet, and points where edges meet on a cube.",
+      reasoning: "A Platonic solid repeats one regular polygon with the same meeting pattern at each vertex. Three or more face angles must fit around a corner with a sum below 360°. Regular hexagons already meet flat in threes.",
+      notation: "F is the number of faces, V vertices and E edges. Euler's relation uses unitless counts. A vertex is one corner, often shared by several faces.",
+      conditions: "The relation shown holds for convex polyhedra. A convex polyhedron like a rectangular box can obey it while failing the regular-face condition.",
+      misconception: "Counting every face perimeter counts each shared edge twice. Equal-looking faces on a drawing do not prove regularity.",
+      check: {
+        prompt: "A regular solid has 8 triangular faces and 12 edges. Find its vertices with Euler's relation.",
+        solution: "6. \\(8+V-12=2\\) gives \\(V=6\\). This is an octahedron."
+      }
+    },
     formulaCard: {
       title: 'Euler’s formula for convex polyhedra',
       primaryFormula: 'F + V - E = 2',
@@ -89,6 +100,17 @@ export const SOLIDS_3D_SECTIONS: readonly Solids3DSection[] = [
     hook: 'Why does a soccer ball roll any way while a cold-drink can rolls straight?',
     visualPrompt: 'Toggle Sphere vs Cylinder and adjust radius and height to inspect curved surfaces.',
     visual: 'curved-surfaces',
+    teaching: {
+      prerequisite: "A circle's circumference is the distance around its boundary. Imagine wrapping paper around a straight cylindrical tin.",
+      reasoning: "Cut a cylinder along a straight line from rim to rim and unroll the curved surface. One side of the rectangle spans one complete rim. Its other side is the cylinder height. A sphere has curvature in both directions, so it does not unroll into a rectangle.",
+      notation: "C is the rim circumference, r its radius, and \\(\\pi\\) the circumference-to-diameter ratio. The wrap width is C in length units.",
+      conditions: "The rectangular wrap model applies to a right circular cylinder. Closed ends are two separate disks when counting surface area.",
+      misconception: "The wrap width is \\(2\\pi r\\), not the diameter. The disk areas cannot be counted as part of the rectangle.",
+      check: {
+        prompt: "A closed tin has radius 4 cm and height 10 cm. Describe the net with exact dimensions.",
+        solution: "A rectangle \\(8\\pi\\) cm by 10 cm and two circular disks of radius 4 cm."
+      }
+    },
     formulaCard: {
       title: 'Curved and flat faces',
       primaryFormula: '\\text{Cylinder wrap width} = C = 2\\pi r',
@@ -158,6 +180,31 @@ export const SOLIDS_3D_SECTIONS: readonly Solids3DSection[] = [
     hook: 'Every cardboard box starts life as one flat folded sheet.',
     visualPrompt: 'Choose a solid and drag the Fold slider to watch the flat 2D net fold into 3D.',
     visual: 'hinged-nets',
+    teaching: {
+      prerequisite: "Paper panels in a net join along edges. Trace which unjoined edges meet after folding.",
+      reasoning: "A net shows every face once. On the closed solid every edge belongs to two faces. Counting every edge around every face therefore counts the total twice.",
+      notation: "E is the number of solid edges. The sum counts the number of sides around each face, not the number of outer sides of the flat net.",
+      conditions: "The shared-edge rule applies to a closed polyhedron. A valid net folds with each face in its own position and without overlapping faces.",
+      misconception: "Six squares are necessary for a cube net, but arranging them in a 2 by 3 rectangle makes faces overlap when folded.",
+      check: {
+        prompt: "A closed triangular prism has two triangular faces and three rectangular faces. Use face side counts to find the number of edges.",
+        solution: "\\((2(3)+3(4))/2=9\\). Each edge was counted from both adjacent faces."
+      }
+    },
+    practicalActivity: {
+      title: "Fold and test a cube net",
+      scenario: "Use squared paper, a pencil and, if available, scissors and tape. Without materials, use the lesson’s folding model and track which labelled faces can meet.",
+      tasks: [
+        "Draw four equal squares in a row labelled A, B, C and D. Add E directly above B and F directly below B. Keep each square attached along its full edge.",
+        "Predict the face opposite B. Cut around the outside, crease shared edges and fold around B. Track the three pairs of opposite faces.",
+        "Sketch a second arrangement of six squares in a 2 by 3 rectangle. Predict where faces will overlap if you try to fold it into a cube."
+      ],
+      reasoning: [
+        "A and C become opposite walls. E and F become another pair of opposite walls. D closes the cube opposite B.",
+        "Each face has four edges. Counting 24 face edges counts each cube edge twice, so the cube has 12 edges.",
+        "At the middle crossings of the 2 by 3 grid, four square corners meet. That cannot fold to a cube corner, which uses three squares."
+      ]
+    },
     formulaCard: {
       title: 'Reading a 3D net',
       primaryFormula: 'E = \\frac{\\sum \\text{sides of all faces}}{2}',
@@ -230,6 +277,17 @@ export const SURFACE_VOLUME_SECTIONS: readonly SurfaceVolumeSection[] = [
     hook: 'One cubic metre holds one million cubic centimetres — not one hundred.',
     visualPrompt: 'Slide the edge length and compare linear, square, cubic and litre conversions.',
     visual: 'unit-ladder',
+    teaching: {
+      prerequisite: "A square centimetre measures a surface. A cubic centimetre is the space in a 1 cm by 1 cm by 1 cm cube.",
+      reasoning: "Converting a volume repeats the length conversion in three directions. A litre is 1 000 millilitres, and a millilitre occupies one cubic centimetre.",
+      notation: "cm³ and m³ measure volume. mL, L and kL measure capacity. The three crossed lengths account for the exponent 3.",
+      conditions: "Use internal dimensions for capacity. Keep every length in a common unit before multiplying.",
+      misconception: "\\(1\\) m equals \\(100\\) cm, so \\(1\\) m³ equals \\(100^3\\) cm³. Multiplying by 100 scales only one dimension.",
+      check: {
+        prompt: "A container has an internal volume of 2 400 cm³. Give its capacity in millilitres and litres.",
+        solution: "2 400 mL, or 2.4 L."
+      }
+    },
     formulaCard: {
       title: 'Square, cubic and capacity bridges',
       primaryFormula: '1\\text{ cm}^3 = 1\\text{ mL}, \\quad 1\\text{ L} = 1\\,000\\text{ cm}^3, \\quad 1\\text{ m}^3 = 1\\,000\\text{ L} = 1\\text{ kL}',
@@ -299,6 +357,17 @@ export const SURFACE_VOLUME_SECTIONS: readonly SurfaceVolumeSection[] = [
     hook: 'Unfold the 3D object into its net — then add every face.',
     visualPrompt: 'Pick a prism or cylinder, slide Unfold, and watch each face add to total SA.',
     visual: 'surface-area-net',
+    teaching: {
+      prerequisite: "Lay out a right prism as a net. Find the two identical ends and count the faces connecting them.",
+      reasoning: "Each side face has area equal to one base edge times the common height. Adding them gives the base perimeter times height. Add both base areas when the prism is closed.",
+      notation: "SA is total surface area, \\(A_{\\text{base}}\\) is one base area, \\(P_{\\text{base}}\\) its perimeter and h the perpendicular distance between the bases.",
+      conditions: "The formula is for a closed right prism. A right circular cylinder uses the same wrap reasoning. Omit any missing face for an open container and report square units.",
+      misconception: "Volume counts the space inside. Surface area counts the faces or covering needed.",
+      check: {
+        prompt: "An open box has a square 4 cm base and height 5 cm. How much surface is present, and which part is omitted?",
+        solution: "\\(4^2+(4\\cdot4)(5)=96\\) cm². There is no top square."
+      }
+    },
     formulaCard: {
       title: 'Total surface area formulae',
       primaryFormula: '\\text{SA} = 2A_{\\text{base}} + P_{\\text{base}} \\cdot h',
@@ -368,6 +437,17 @@ export const SURFACE_VOLUME_SECTIONS: readonly SurfaceVolumeSection[] = [
     hook: 'Every right prism or cylinder stacks identical base slices up to height h.',
     visualPrompt: 'Adjust the base dimensions and height to inspect live volume and litre capacity.',
     visual: 'volume-capacity',
+    teaching: {
+      prerequisite: "Stack identical layers of cubes. Each layer fills the base and the height counts the layers.",
+      reasoning: "A prism or cylinder keeps the same cross-sectional area through its height. Multiplying one cross-section by the height accounts for all the layers.",
+      notation: "V is volume, \\(A_{\\text{base}}\\) is base area and h is perpendicular height. Square length units times length units give cubic units.",
+      conditions: "Use for a constant cross-section parallel to the base. Use inside measurements for capacity and convert units consistently.",
+      misconception: "A pyramid has cross-sections that get smaller. Multiplying its base area by height would overestimate its volume.",
+      check: {
+        prompt: "A right prism has internal base area 45 cm² and height 8 cm. What volume and capacity does it have?",
+        solution: "\\(45(8)=360\\) cm³, equivalent to 360 mL."
+      }
+    },
     formulaCard: {
       title: 'Volume of right prisms and cylinders',
       primaryFormula: 'V = A_{\\text{base}} \\times h',
@@ -437,6 +517,17 @@ export const SURFACE_VOLUME_SECTIONS: readonly SurfaceVolumeSection[] = [
     hook: 'Double every side of a water tank — you get 8 times the water!',
     visualPrompt: 'Slide scale factor k and compare Linear (×k), Surface Area (×k²) and Volume (×k³).',
     visual: 'dimension-scaling',
+    teaching: {
+      prerequisite: "A box doubled in every direction is two boxes wide, two deep and two high.",
+      reasoning: "Uniform scaling applies k once to each edge, twice to each face area and three times to the volume. A photograph of one face cannot show the depth factor.",
+      notation: "k is the dimensionless length scale factor. L, SA and V mean a length, surface area and volume. Primes or new subscripts identify scaled values.",
+      conditions: "Use positive k and the same scale on every dimension. Multiply the actual changed dimensions if the scaling is uneven.",
+      misconception: "Doubling all dimensions multiplies volume by 8. Doubling height alone with the same base area only doubles it.",
+      check: {
+        prompt: "A model box is scaled uniformly by \\(1/2\\). What fraction of its original surface area and volume remain?",
+        solution: "\\((1/2)^2=1/4\\) of the area and \\((1/2)^3=1/8\\) of the volume."
+      }
+    },
     formulaCard: {
       title: '3D scaling laws',
       primaryFormula: 'L_{\\text{new}} = kL, \\quad \\text{SA}_{\\text{new}} = k^2 \\cdot \\text{SA}, \\quad V_{\\text{new}} = k^3 \\cdot V',

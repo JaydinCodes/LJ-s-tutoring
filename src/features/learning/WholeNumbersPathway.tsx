@@ -3,6 +3,8 @@ import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'rea
 import { Link, useSearchParams } from 'react-router-dom';
 import { AssessmentCheckpoint, firstAssessmentRoute } from './LearningMap';
 import { MathEquation, MathText } from './LearnerMath';
+import { grade9YearPlan } from './grade9LearningSubtopics';
+import { independentPracticeLink } from './independentPracticeLinks';
 import { HcfApply, HcfDiscovery, HcfFactorTrees, HcfPractice } from './HcfSnackPacks';
 import type { LearningJourney, LearningJourneyTopic, TopicLearningMap } from './studentLearningRepository';
 import { wholeNumbersPathwayPractice, type PracticeQuestion } from './wholeNumbersPathwayPractice';
@@ -115,13 +117,23 @@ function DiscoveryVisual({ section }: { section: PathwaySection }) {
 }
 
 function ExampleCard({ example, index, challenge }: { example: PathwayExample; index: number; challenge: boolean }) {
-  const [visible, setVisible] = useState(0);
+  const startingSteps = challenge && example.steps.length > 1 ? 1 : 0;
+  const [visible, setVisible] = useState(startingSteps);
   const done = visible >= example.steps.length;
   return <article className="wn-example"><p className="learning-eyebrow">{challenge ? 'Think a little deeper' : `Example ${index + 1}`}</p><h3><MathText value={example.prompt} /></h3>
     {visible === 0 ? <p className="learning-muted">Take a moment to work out how you would start.</p> : null}
     <ol className="wn-reasoning">{example.steps.slice(0, visible).map((step, i) => <li key={i}><span>{i+1}</span><div><h4>{step.title}</h4><p><MathText value={step.text} /></p>{step.math ? <div className="wn-math-line"><MathEquation value={step.math} display /></div> : null}</div></li>)}</ol>
-    {done ? <div className="wn-answer" role="status"><strong>Answer</strong><p><MathText value={example.answer} /></p></div> : <button className="learning-secondary" type="button" onClick={() => setVisible(v=>v+1)}>{visible===0?'Show the first step':'Show the next step'}</button>}
-    {visible > 0 ? <button className="learning-text-link wn-reset" type="button" onClick={() => setVisible(0)}>Start again</button> : null}
+    {startingSteps > 0 && visible === startingSteps && <p className="learning-muted">
+      Use the first step to finish the example in your book, then compare your working.
+    </p>}
+    {done ? <div className="wn-answer" role="status"><strong>Answer</strong><p><MathText value={example.answer} /></p></div> :
+      <button className="learning-secondary" type="button" onClick={() => setVisible(v => v + 1)}>
+        {visible === 0 ? 'Show the first step' : 'Show the next step'}
+      </button>}
+    {index === 0 && !done && <button className="learning-text-link" type="button"
+      onClick={() => setVisible(example.steps.length)}>Show all steps</button>}
+    {visible > startingSteps ? <button className="learning-text-link wn-reset" type="button"
+      onClick={() => setVisible(startingSteps)}>Start again</button> : null}
   </article>;
 }
 
@@ -212,8 +224,11 @@ export function WholeNumbersPathwayLesson({ skillCode, sectionId, topicRoute, av
   useEffect(() => { headingRef.current?.focus({ preventScroll: true }); }, [rawStep, sectionId]);
   const section = selectWholeNumbersSection(skillCode, sectionId);
   if (!section) return <Link to={legacyRoute}>Open reviewed lesson</Link>;
-  const stage = stages.find(({ value }) => value === (rawStep === 'example' ? 'examples' : rawStep)) ?? stages[0];
+  const requestedStage = rawStep === 'example' ? 'examples' : rawStep === 'practise' ? 'independent' : rawStep;
+  const stage = stages.find(({ value }) => value === requestedStage) ?? stages[0];
   const index = WHOLE_NUMBERS_SECTIONS.indexOf(section);
+  const subtopicId = grade9YearPlan.find(({ topicCode }) => topicCode === 'WHOLE-NUMBERS')?.subtopics
+    .find(({ pathwaySections }) => pathwaySections?.includes(index + 1))?.id;
   const previous = WHOLE_NUMBERS_SECTIONS.slice(0, index).reverse().find(({ skillCode }) => availableSkillCodes.includes(skillCode));
   const next = WHOLE_NUMBERS_SECTIONS.slice(index + 1).find(({ skillCode }) => availableSkillCodes.includes(skillCode));
   const nextRoute = next ? pathwayRoute(topicRoute, next, 'discover', next.skillCode === section.skillCode ? context : undefined) : topicRoute;
@@ -295,6 +310,9 @@ export function WholeNumbersPathwayLesson({ skillCode, sectionId, topicRoute, av
         <p className="learning-muted"><strong>CAPS Level 2–3 bridge:</strong> Build reliable routine accuracy before stepping into complex problems.</p>
         <p>Work these out in your exercise book before checking your reasoning.{isHcf && ' List the shared prime factors and explain why no larger number divides every total.'}</p>
         <ol className="wn-practice-list">{tasks.independent.map((question) => <li key={question.prompt}><PracticeCard question={question} /></li>)}</ol>
+        <Link className="learning-secondary" to={independentPracticeLink('WHOLE-NUMBERS', section.skillCode, section.id, subtopicId)}>
+          Start question-bank practice <ArrowRight size={16} aria-hidden="true" />
+        </Link>
         {afterStage('application', 'Try the application problem')}
       </> : null}
       {stage.value === 'application' ? <>
@@ -303,6 +321,10 @@ export function WholeNumbersPathwayLesson({ skillCode, sectionId, topicRoute, av
         </Suspense>
         {isHcf && <HcfApply explanation={explanation} onChange={setExplanation} />}
         <PracticeCard question={tasks.application} />
+        <Link className="learning-secondary"
+          to={independentPracticeLink('WHOLE-NUMBERS', section.skillCode, section.id, subtopicId, 'application')}>
+          Find a bank problem-solving question
+        </Link>
         {recordedPractice && applicationLeadsToPractice
           ? <Link className="learning-primary wn-primary" to={recordedPractice}>Start recorded practice <ArrowRight size={16} aria-hidden="true" /></Link>
           : <Link className="learning-primary wn-primary" to={nextRoute}>{next ? 'Next section' : 'Return to topic and assessments'} <ArrowRight size={16} aria-hidden="true" /></Link>}

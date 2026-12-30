@@ -23,6 +23,17 @@ export const ALG_EQN_SECTIONS: readonly AlgEqnSection[] = [
     hook: 'Whatever you do to the left side of an equation, why must the right side match?',
     visualPrompt: 'Step through the balance scale to see LHS and RHS stay equal at every move.',
     visual: 'balanceScale',
+    teaching: {
+      prerequisite: "A balance is level when both pans have the same weight.",
+      reasoning: "Adding equal quantities or multiplying both pans by the same non-zero amount keeps the pans equal. Each reversible step preserves all solutions, so undo operations until the unknown is isolated.",
+      notation: "A and B name the two sides. k is the amount added or the multiplier. The double arrow means the same solutions work on both sides of the step.",
+      conditions: "Multiplication and division steps must use a non-zero multiplier or divisor. Multiplying by zero would make any two sides appear equal.",
+      misconception: "Moving a term is shorthand. The sign changes because you subtracted or added that term on both sides.",
+      check: {
+        prompt: "Solve \\(3x+4=x+12\\). Name the operation that puts the x terms together.",
+        solution: "Subtract x from both sides to get \\(2x+4=12\\). Then subtract 4 and divide by 2 to get \\(x=4\\)."
+      }
+    },
     formulaCard: {
       title: 'Balance principle',
       primaryFormula: 'A = B \\iff A + k = B + k \\iff kA = kB \\; (k \\neq 0)',
@@ -91,6 +102,17 @@ export const ALG_EQN_SECTIONS: readonly AlgEqnSection[] = [
     hook: 'Why is the minus sign in \\(5 - 2(x - 3) = 9\\) the #1 place learners lose marks?',
     visualPrompt: 'Toggle each step to watch the negative multiplier distribute cleanly.',
     visual: 'bracketEqn',
+    teaching: {
+      prerequisite: "A multiplier outside a bracket acts on every term inside.",
+      reasoning: "Expanding both sides replaces each side by an equivalent expression. Once the brackets are gone, balance operations can gather the unknown terms.",
+      notation: "a and c are outside multipliers, b and d are constants inside brackets, and x is the unknown. The arrow points to an equivalent expanded equation.",
+      conditions: "Expand signs carefully, especially when a multiplier is negative. If the x terms cancel, check whether the remaining equation is always true or impossible.",
+      misconception: "From \\(3(x-4)\\), the second term is −12. It does not stay −4.",
+      check: {
+        prompt: "Solve \\(2(x+4)=5(x-1)\\). Show the expansion and check the answer.",
+        solution: "\\(2x+8=5x-5\\), so \\(13=3x\\). Substituting \\(x=13/3\\) gives \\(50/3\\) on both sides."
+      }
+    },
     formulaCard: {
       title: 'Expand → Collect → Solve',
       primaryFormula: 'a(x + b) = c(x + d) \\Rightarrow ax + ab = cx + cd',
@@ -155,10 +177,46 @@ export const ALG_EQN_SECTIONS: readonly AlgEqnSection[] = [
     group: 'Brackets & fractions',
     skillCode: 'G9.EQN.FRACTIONS',
     title: 'Clearing fractions with the LCD',
-    goal: 'Multiply every term on both sides by the LCD to turn a fractional equation into a linear one.',
+    goal: 'Clear denominators on both sides, then solve and check the original restrictions.',
     hook: 'How can one multiplication step eliminate every denominator in \\(\\dfrac{x}{3} + \\dfrac{x - 1}{2} = 4\\)?',
     visualPrompt: 'Step through multiplying every term by the LCD 6.',
     visual: 'fractionLcd',
+    teaching: {
+      prerequisite: "Multiples of 3 and 4 first meet at 12. That multiple can clear both fixed denominators.",
+      reasoning: "Multiplying the whole equation by a common denominator is a balance operation. Each fractional term contains a divisor of the multiplier, so it becomes a simpler term.",
+      notation: "LCD means lowest common denominator. The multiplier applies to all terms on both sides, including whole-number terms.",
+      conditions: "With variable denominators, first exclude their zeros and check the final candidates. For example, \\(\\frac{x+2}{x}=3\\) requires \\(x\\ne0\\). Multiply by x to get \\(x+2=3x\\), so \\(x=1\\), which gives 3 when substituted.",
+      misconception: "Multiplying \\(x/3+2=5/4\\) by 12 gives \\(4x+24=15\\). The 2 is also multiplied.",
+      check: {
+        prompt: "Clear denominators in \\(x/2+1=(x+3)/4\\), then solve.",
+        solution: "\\(2x+4=x+3\\), so \\(x=-1\\). Both original sides equal \\(1/2\\)."
+      }
+    },
+    extensionExamples: [
+      {
+        levelTag: "Level 3",
+        prompt: "Solve \\(\\frac{x^2+x-12}{x-3}=0\\).",
+        completionPrompt: "Factor the numerator and compare its possible roots with the excluded value.",
+        steps: [
+          {
+            title: "Start with the original denominator",
+            note: "A zero denominator cannot be used. Record the restriction before any cancellation.",
+            math: "x\\ne3"
+          },
+          {
+            title: "Find candidates from the numerator",
+            note: "A fraction is zero only if its numerator is zero while the denominator is non-zero.",
+            math: "x^2+x-12=(x-3)(x+4)=0"
+          },
+          {
+            title: "Reject the excluded candidate",
+            note: "The candidate x=3 gives zero divided by zero. The candidate x=−4 gives a zero numerator over −7.",
+            math: "x=-4"
+          }
+        ],
+        answer: "Only \\(x=-4\\) solves the original equation."
+      }
+    ],
     formulaCard: {
       title: 'LCD clearing method',
       primaryFormula: '\\text{Multiply EVERY term (including whole numbers!) by the LCD}',
@@ -227,6 +285,17 @@ export const ALG_EQN_SECTIONS: readonly AlgEqnSection[] = [
     hook: 'If two mystery numbers multiply to zero, what MUST be true about at least one of them?',
     visualPrompt: 'Toggle each factor to zero to watch why a product only vanishes when a factor is zero.',
     visual: 'zeroProduct',
+    teaching: {
+      prerequisite: "Try to find two non-zero numbers whose product is zero. If one factor is non-zero you can divide by it.",
+      reasoning: "When the product is zero and the first factor is non-zero, dividing by it makes the second factor zero. This leaves two possible cases. Either zero factor is enough.",
+      notation: "A and B are complete factors, possibly brackets. The double arrow means each zero-factor case gives a zero product.",
+      conditions: "Use it only for a product equal to zero. A non-zero product imposes a different constraint.",
+      misconception: "If \\(A+B=0\\), A and B can both be non-zero. If \\(AB=12\\), neither factor is zero.",
+      check: {
+        prompt: "Solve \\((x-4)(2x+6)=0\\) and explain why there are two cases.",
+        solution: "\\(x=4\\) or \\(x=-3\\). Each makes one factor zero and the other factor need not be zero."
+      }
+    },
     formulaCard: {
       title: 'Zero-product property',
       primaryFormula: 'A \\cdot B = 0 \\iff A = 0 \\quad \\text{or} \\quad B = 0',
@@ -295,6 +364,17 @@ export const ALG_EQN_SECTIONS: readonly AlgEqnSection[] = [
     hook: 'If you divide both sides of \\(x^2 = 5x\\) by \\(x\\), which real solution do you accidentally erase?',
     visualPrompt: 'Step through Rearrange → Factorise → Zero-Product → Check.',
     visual: 'quadraticStepper',
+    teaching: {
+      prerequisite: "Expand a pair of brackets and recall how the two constants determine the sum and product.",
+      reasoning: "Put all terms on one side by a balance operation. Factoring expresses that zero side as a product, so either factor may be zero.",
+      notation: "In \\(x^2+bx+c=0\\), b and c are coefficients. In the factored form p and q have \\(p+q=b\\) and \\(pq=c\\).",
+      conditions: "This integer-pair method is for factorisable monic quadratics. If the original equation has denominators, check restrictions before accepting a root.",
+      misconception: "The factors are not the solutions. \\(x+5=0\\) gives \\(x=-5\\).",
+      check: {
+        prompt: "Solve \\(x^2+2x=15\\). Explain why you first subtract 15.",
+        solution: "\\(x^2+2x-15=(x+5)(x-3)=0\\), so \\(x=-5\\) or 3. Subtracting 15 makes a zero-product argument possible."
+      }
+    },
     formulaCard: {
       title: '4-step quadratic workflow',
       primaryFormula: 'x^2 + bx + c = 0 \\Rightarrow (x + p)(x + q) = 0',
@@ -363,6 +443,42 @@ export const ALG_EQN_SECTIONS: readonly AlgEqnSection[] = [
     hook: 'If \\(2^x = 32\\), how do prime powers unlock the exponent without guessing?',
     visualPrompt: 'Choose a target exponential equation and step through matching the bases.',
     visual: 'exponentialBase',
+    teaching: {
+      prerequisite: "Write 8 and 64 using base 2. The exponent tells you how many multiplication steps separate a power from 1.",
+      reasoning: "Distinct exponents at a fixed positive base above 1 give distinct values because each step increases the power. A base between 0 and 1 gives a strictly decreasing sequence. Either way, equal powers with the same base have equal exponents.",
+      notation: "a is the common base, x is the unknown exponent and k is the exponent in the matching power.",
+      conditions: "Require \\(a>0\\) and \\(a\\ne1\\). Isolate the power and match bases before equating exponents.",
+      misconception: "Equal exponents do not follow from equal values with different bases. \\(2^6=4^3\\) has exponents 6 and 3.",
+      check: {
+        prompt: "Solve \\(3\\cdot2^x=96\\), explaining the step before you compare exponents.",
+        solution: "Divide by 3 first to obtain \\(2^x=32=2^5\\). Then \\(x=5\\)."
+      }
+    },
+    extensionExamples: [
+      {
+        levelTag: "Level 3",
+        prompt: "Solve \\(4^{x+1}=8^{x-1}\\).",
+        completionPrompt: "Write 8 as a power of 2. Remember that the outer exponent applies to the whole inner power.",
+        steps: [
+          {
+            title: "Rewrite the left using base 2",
+            note: "Four is 2 squared. A power raised to another power multiplies the exponents.",
+            math: "4^{x+1}=2^{2(x+1)}"
+          },
+          {
+            title: "Match the right-hand base",
+            note: "Eight is 2 cubed, so the right exponent is three times the entire bracket.",
+            math: "8^{x-1}=2^{3(x-1)}"
+          },
+          {
+            title: "Equate the exponents and check",
+            note: "Powers of 2 with different exponents give different values. Substituting x=5 gives 4096 on each side.",
+            math: "2x+2=3x-3\\quad\\Longrightarrow\\quad x=5"
+          }
+        ],
+        answer: "\\(x=5\\)"
+      }
+    ],
     formulaCard: {
       title: 'Matching-base rule',
       primaryFormula: 'a^x = a^k \\implies x = k \\qquad (a > 0,\\; a \\neq 1)',

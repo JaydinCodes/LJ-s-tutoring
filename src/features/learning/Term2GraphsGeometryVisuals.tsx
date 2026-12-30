@@ -9,6 +9,7 @@ import {
   ODYSSEY_GRAPH,
   Plot,
   Point,
+  Polyline,
   Text,
   Vector,
 } from './MathGraphCanvas';
@@ -410,8 +411,39 @@ function TwoPointEquationVisual() {
   );
 }
 
+const journeyStops = [
+  { minute: 0, distance: 0 }, { minute: 3, distance: 150 },
+  { minute: 5, distance: 150 }, { minute: 9, distance: 0 },
+];
+
+function JourneyGraph() {
+  return <details className="int-instruction int-disclosure">
+    <summary>Read a whole journey</summary>
+    <p>Read the axes before describing the route. Look for intervals where distance rises, stays constant or falls.</p>
+    <MathBoard height={220} preserveAspectRatio={false} viewBox={{ x: [-1.4, 10], y: [-65, 220] }}
+      ariaLabel="Distance from home rises from 0 to 150 metres by minute 3, stays at 150 until minute 5, then drops to zero by minute 9."
+      caption="Distance can vary between recorded times. Connecting the points describes one model of the journey.">
+      <Line.Segment point1={[0, 0]} point2={[9.5, 0]} color={ODYSSEY_GRAPH.ink} />
+      <Line.Segment point1={[0, 0]} point2={[0, 180]} color={ODYSSEY_GRAPH.ink} />
+      <Text x={4.5} y={203} color={ODYSSEY_GRAPH.ink}>Distance from home (m)</Text>
+      <Text x={6.8} y={-47} color={ODYSSEY_GRAPH.ink}>Time (min)</Text>
+      <Text x={-0.7} y={150} color={ODYSSEY_GRAPH.ink}>150</Text>
+      <Polyline points={journeyStops.map(({ minute, distance }) => [minute, distance])}
+        color={ODYSSEY_GRAPH.blue} weight={3} />
+      {journeyStops.map(({ minute, distance }) => (
+        <g key={minute}>
+          <Point x={minute} y={distance} color={ODYSSEY_GRAPH.blue} />
+          <Text x={minute} y={-20} color={ODYSSEY_GRAPH.ink}>{minute}</Text>
+        </g>
+      ))}
+    </MathBoard>
+    <p>The maximum distance is 150 m. The highest part is flat from minute 3 to 5, so the model shows no change in distance from home during that interval. A graph of distance from home does not reveal the full route.</p>
+    <p>If this were a count of taxis arriving each hour, use separate points or bars. A line between them would suggest values for times or counts that were not recorded.</p>
+  </details>;
+}
+
 export function GraphsDiscoveryVisual({ kind }: { kind: GraphsVisualKind }) {
-  if (kind === 'cartesianPlotter') return <CartesianPlotterVisual />;
+  if (kind === 'cartesianPlotter') return <><CartesianPlotterVisual /><JourneyGraph /></>;
   if (kind === 'gradientSlope') return <GradientSlopeVisual />;
   if (kind === 'dualIntercept') return <DualInterceptVisual />;
   return <TwoPointEquationVisual />;

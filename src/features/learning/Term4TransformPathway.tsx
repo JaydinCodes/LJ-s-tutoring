@@ -27,7 +27,7 @@ export function TransformationsPathwayMap(props: MapProps) {
     <FormulaPathwayMap
       heading="Explore Transformation Geometry"
       headingId="t4-tr-map-heading"
-      subtitle="6 interactive Mafs coordinate boards covering reflections, translations, rotations, rule identification, and enlargements."
+      subtitle="Use a coordinate grid to move, reflect, rotate and scale shapes."
       topicCode={TRANSFORM_TOPIC}
       sections={TRANSFORM_SECTIONS}
       {...props}

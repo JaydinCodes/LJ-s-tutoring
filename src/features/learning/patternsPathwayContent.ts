@@ -16,6 +16,17 @@ export const PATTERNS_SECTIONS: readonly PatternSection[] = [
     hook: 'How can you tell in two seconds whether a sequence adds, multiplies, or squares?',
     visualPrompt: 'Switch between sequence types and step through the gaps between terms.',
     visual: 'sequenceInspector',
+    teaching: {
+      prerequisite: "Subtract adjacent terms to compare changes. Divide adjacent terms to compare multipliers.",
+      reasoning: "Constant differences describe repeated additions. Constant ratios describe repeated multiplication. Growing gaps can come from another structure, such as consecutive squares.",
+      notation: "\\(T_n\\) is term n and \\(T_{n+1}\\) is the next term. d is the difference in the original units and r is a unitless ratio.",
+      conditions: "Ratios need non-zero earlier terms. A few values suggest a pattern. A description of how it is made can justify it.",
+      misconception: "Doubling produces growing gaps. In 3, 6, 12, 24 the gaps change but the ratio stays 2.",
+      check: {
+        prompt: "Do 4, 7, 13, 25 have constant differences or a constant ratio?",
+        solution: "Neither. The gaps are 3, 6, 12 and the first two ratios are \\(7/4\\) and \\(13/7\\)."
+      }
+    },
     formulaCard: {
       title: 'Testing consecutive terms',
       primaryFormula: 'd = T_{n+1} - T_n \\qquad r = \\dfrac{T_{n+1}}{T_n}',
@@ -84,6 +95,17 @@ export const PATTERNS_SECTIONS: readonly PatternSection[] = [
     hook: 'In a growing tile border, which tiles stay fixed and which tiles grow each step?',
     visualPrompt: 'Slide Step n from 1 to 6 and watch the fixed gold anchor plus 3 new tiles per step.',
     visual: 'growingTiles',
+    teaching: {
+      prerequisite: "In a picture sequence, identify the pieces that stay and the ones added at each stage.",
+      reasoning: "Break the picture into repeated pieces and an unchanging part. Three slats per fence bay plus one end slat give \\(3n+1\\) slats.",
+      notation: "In \\(T_n\\), n is the stage and \\(T_n\\) the count. The multiplier counts added pieces per step.",
+      conditions: "Use a linear rule when the added count is constant. Use positive whole stages unless stage zero makes sense in the design.",
+      misconception: "The fixed part need not be the first picture. \\(3n+1\\) gives four pieces at the first stage.",
+      check: {
+        prompt: "A border uses two tiles per panel plus three special tiles in total. How many tiles for nine panels, and why?",
+        solution: "21. The nine panels each need two tiles, and the three special tiles are counted once."
+      }
+    },
     formulaCard: {
       title: 'Diagram → Table → Formula',
       primaryFormula: 'T_n = (\\text{added per step}) \\cdot n + (\\text{fixed anchor})',
@@ -152,6 +174,17 @@ export const PATTERNS_SECTIONS: readonly PatternSection[] = [
     hook: 'Can the tile pattern \\(T_n = 3n + 1\\) ever have exactly 50 tiles?',
     visualPrompt: 'Adjust d, c, and target value to test distant terms and natural-number feasibility.',
     visual: 'generalRuleTester',
+    teaching: {
+      prerequisite: "From term 1 to term 4 there are three jumps.",
+      reasoning: "With a change of d per jump, term n is the first term plus \\(n-1\\) jumps. Collecting the constants gives a shortcut for a distant term.",
+      notation: "In \\(T_n=dn+c\\), n is the position, d the common difference, c the fixed adjustment and \\(T_n\\) the result.",
+      conditions: "This rule assumes constant first differences. Test the rule at more than one position.",
+      misconception: "c is not term 1 unless d is zero. \\(T_1=d+c\\).",
+      check: {
+        prompt: "Term 1 is 8 and each jump is −3. Find a rule and check term 3.",
+        solution: "\\(T_n=8-3(n-1)=11-3n\\). Term 3 is 2, matching 8, 5, 2."
+      }
+    },
     formulaCard: {
       title: 'Linear general term',
       primaryFormula: 'T_n = dn + c \\qquad (n \\in \\mathbb{N} = \\{1, 2, 3, \\ldots\\})',
