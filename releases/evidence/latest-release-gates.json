@@ -1,11 +1,11 @@
 {
   "schemaVersion": "2.0",
-  "generatedAt": "2026-12-30T08:18:57.056Z",
+  "generatedAt": "2026-12-30T08:31:11.819Z",
   "releaseId": "release-2026-12-30",
   "ci": {
-    "runId": "52709170137",
+    "runId": "52711236147",
     "ref": "main",
-    "sha": "510be6a535bcb9601ef633f43d54072d46c75564",
+    "sha": "dd4f74a52b7332657a15bf13737b529e694f5503",
     "workflow": "Release Gates"
   },
   "gates": [

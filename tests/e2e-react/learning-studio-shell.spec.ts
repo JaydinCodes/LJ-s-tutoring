@@ -63,9 +63,38 @@ test('branded login, authenticated shell and accessible mobile navigation', asyn
   await mobile.getByRole('link', { name: 'Home', exact: true }).click();
   await expect(page.getByTestId('student-primary-action')).toBeVisible();
   await checkLayout(page, info, 'home');
-  await page.getByRole('button', { name: 'Collapse navigation' }).click();
-  await expect(page.getByTestId('student-desktop-sidebar')).toHaveAttribute('aria-hidden', 'true');
-  await page.getByRole('button', { name: 'Expand navigation' }).click();
+  await expect(page.getByRole('button', { name: 'Collapse navigation' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Expand navigation' })).toHaveCount(0);
+  const sidebar = page.getByTestId('student-desktop-sidebar');
+  const reports = sidebar.getByRole('link', { name: 'Reports', exact: true });
+  const main = page.locator('main').first();
+
+  // The viewport sweep may leave the pointer inside the newly visible rail.
+  await page.mouse.move(700, 300);
+  await expect(sidebar).toHaveAttribute('data-rail-expanded', 'false');
+  const mainBounds = await main.boundingBox();
+  const reportBounds = await reports.boundingBox();
+  expect((await sidebar.boundingBox())?.width).toBe(68);
+  expect(reportBounds).not.toBeNull();
+  await sidebar.hover({ position: { x: 30, y: 30 } });
+  await expect(sidebar).toHaveAttribute('data-rail-expanded', 'true');
+  await expect.poll(async () => (await sidebar.boundingBox())?.width).toBe(232);
+  expect(await main.boundingBox()).toEqual(mainBounds);
+  expect((await reports.boundingBox())?.y).toBe(reportBounds?.y);
+  expect((await reports.boundingBox())?.height).toBe(reportBounds?.height);
+  await page.mouse.move(700, 300);
+  await expect(sidebar).toHaveAttribute('data-rail-expanded', 'false');
+
+  await reports.focus();
+  await expect(sidebar).toHaveAttribute('data-rail-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await expect(sidebar).toHaveAttribute('data-rail-expanded', 'false');
+  await expect(reports).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(sidebar.getByRole('link', { name: 'Community', exact: true })).toBeFocused();
+  await expect(sidebar).toHaveAttribute('data-rail-expanded', 'true');
+  await main.getByRole('heading', { level: 1 }).focus();
+  await expect(sidebar).toHaveAttribute('data-rail-expanded', 'false');
   await page.setViewportSize(viewports[2]);
   await expect(mobile.getByRole('link')).toHaveText(['Home', 'Learn', 'Assignments', 'Progress']);
   const more = mobile.getByRole('button', { name: 'More' });
