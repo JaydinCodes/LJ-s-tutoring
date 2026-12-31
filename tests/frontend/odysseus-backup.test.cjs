@@ -53,6 +53,18 @@ test('covers all 7 live private buckets plus pending academic-question-evidence'
   }
 });
 
+test('parseSupabaseDryRunConn extracts pooler connection info safely', () => {
+  const conn = backup.parseSupabaseDryRunConn(
+    '#!/usr/bin/env bash\nexport PGHOST="aws-0-eu-west-1.pooler.supabase.com"\nexport PGPORT="5432"\nexport PGUSER="postgres.jscrgpwyniphagitliuz"\nexport PGDATABASE="postgres"\n',
+  );
+  assert.deepEqual(conn, {
+    host: 'aws-0-eu-west-1.pooler.supabase.com',
+    port: '5432',
+    user: 'postgres.jscrgpwyniphagitliuz',
+    database: 'postgres',
+  });
+});
+
 test('CLI verify and decrypt validate encrypted tar.gz backup with DB, Storage, and Moodle manifests', () => {
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'odysseus-backup-test-'));
   const passphrase = 'synthetic-cli-passphrase-2026!';

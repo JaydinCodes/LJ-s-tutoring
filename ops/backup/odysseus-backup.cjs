@@ -137,25 +137,31 @@ function parseArgs(argv) {
   return { command, opts };
 }
 
-function resolveSupabaseBin(workdir) {
-  const ext = process.platform === 'win32' ? '.cmd' : '';
-  const candidates = [
-    path.join(__dirname, '..', '..', 'node_modules', '.bin', `supabase${ext}`),
-    path.join(workdir, 'node_modules', '.bin', `supabase${ext}`),
-    `supabase${ext}`,
+function resolveSupabaseInvocation(workdir) {
+  const jsCandidates = [
+    path.join(__dirname, '..', '..', 'node_modules', 'supabase', 'dist', 'supabase.js'),
+    path.join(workdir, 'node_modules', 'supabase', 'dist', 'supabase.js'),
   ];
-  for (const candidate of candidates) {
-    if (fs.existsSync(candidate)) return candidate;
+  for (const candidate of jsCandidates) {
+    if (fs.existsSync(candidate)) {
+      return { cmd: process.execPath, prefixArgs: [candidate] };
+    }
   }
-  return 'supabase';
+  const ext = process.platform === 'win32' ? '.cmd' : '';
+  return { cmd: `supabase${ext}`, prefixArgs: [] };
 }
 
 function runCommandChecked(cmd, args, options = {}) {
-  const isWinCmd = process.platform === 'win32' && /\.(cmd|bat)$/i.test(cmd);
-  const res = spawnSync(cmd, args, {
+  let execCmd = cmd;
+  let execArgs = args;
+  if (process.platform === 'win32' && /\.(cmd|bat)$/i.test(cmd)) {
+    execCmd = process.env.ComSpec || 'cmd.exe';
+    execArgs = ['/d', '/c', cmd, ...args];
+  }
+  const res = spawnSync(execCmd, execArgs, {
     stdio: ['ignore', 'pipe', 'pipe'],
     encoding: 'utf8',
-    shell: isWinCmd,
+    shell: false,
     timeout: 180_000,
     ...options,
   });
@@ -172,51 +178,158 @@ function runCommandChecked(cmd, args, options = {}) {
   return res.stdout || '';
 }
 
+function detectDirectPgDump() {
+  const direct = spawnSync('pg_dump', ['--version'], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    encoding: 'utf8',
+    timeout: 5_000,
+  });
+  if (!direct.error && direct.status === 0) {
+    return { mode: 'native', version: (direct.stdout || '').trim() };
+  }
+  if (process.platform === 'win32') {
+    const wsl = spawnSync('wsl', ['-d', 'Ubuntu', '-e', 'pg_dump', '--version'], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      encoding: 'utf8',
+      timeout: 8_000,
+    });
+    if (!wsl.error && wsl.status === 0) {
+      return { mode: 'wsl', version: (wsl.stdout || '').trim() };
+    }
+  }
+  return null;
+}
+
+function parseSupabaseDryRunConn(dryRunScript) {
+  const get = (name) => {
+    const m = new RegExp(`^export\\s+${name}="([^"]+)"`, 'm').exec(dryRunScript);
+    return m ? m[1] : '';
+  };
+  const host = get('PGHOST');
+  const port = get('PGPORT') || '5432';
+  const user = get('PGUSER');
+  const database = get('PGDATABASE') || 'postgres';
+  if (!host || !user) {
+    throw new Error('Could not parse PGHOST/PGUSER from `supabase db dump --dry-run`.');
+  }
+  return { host, port, user, database };
+}
+
 function assertDockerResponsive() {
-  const res = spawnSync('docker', ['info', '--format', '{{.ServerVersion}}'], {
+  const res = spawnSync('docker', ['ps', '-q'], {
     stdio: ['ignore', 'pipe', 'pipe'],
     encoding: 'utf8',
     timeout: 8_000,
   });
   if (res.error || res.status !== 0) {
     throw new Error(
-      'Docker Desktop is not responding (required by `supabase db dump`). Restart Docker Desktop and re-run, or pass --skip-db to back up Storage + Moodle first.',
+      'Docker Desktop container engine is unresponsive (`docker ps` failed/timed out). Install `postgresql-client` in WSL Ubuntu (so backups skip Docker completely), restart Docker Desktop, or pass --skip-db.',
     );
   }
+}
+
+function dumpViaDirectPgDump(dbDir, { mode, conn, dbPassword }) {
+  const schemaFlags = [
+    '--no-owner',
+    '--no-privileges',
+    '--schema=public',
+    '--schema=private',
+    '--schema=auth',
+    '--schema=storage',
+    '--schema=supabase_migrations',
+  ];
+  const jobs = [
+    { file: 'schema.sql', extraArgs: ['--schema-only', ...schemaFlags] },
+    { file: 'data.sql', extraArgs: ['--data-only', ...schemaFlags] },
+  ];
+  const baseEnv = {
+    ...process.env,
+    PGHOST: conn.host,
+    PGPORT: conn.port,
+    PGUSER: conn.user,
+    PGDATABASE: conn.database,
+    PGPASSWORD: dbPassword,
+    PGSSLMODE: 'require',
+  };
+  if (mode === 'wsl') {
+    const existing = process.env.WSLENV ? `${process.env.WSLENV}:` : '';
+    baseEnv.WSLENV = `${existing}PGHOST:PGPORT:PGUSER:PGDATABASE:PGPASSWORD:PGSSLMODE`;
+  }
+
+  const manifest = [];
+  for (const job of jobs) {
+    const outPath = path.join(dbDir, job.file);
+    console.log(`   - dumping ${job.file} directly via ${mode} pg_dump (no Docker)...`);
+    const cmd = mode === 'wsl' ? 'wsl' : 'pg_dump';
+    const args = mode === 'wsl' ? ['-d', 'Ubuntu', '-e', 'pg_dump', ...job.extraArgs] : job.extraArgs;
+    const res = spawnSync(cmd, args, {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      maxBuffer: 256 * 1024 * 1024,
+      env: baseEnv,
+      timeout: 180_000,
+    });
+    if (res.error) {
+      throw new Error(`Direct pg_dump failed (${job.file}): ${res.error.message}`);
+    }
+    if (res.status !== 0) {
+      const stderr = (res.stderr ? res.stderr.toString('utf8') : '').trim().split(/\r?\n/).slice(-6).join(' | ');
+      throw new Error(`Direct pg_dump exited ${res.status} (${job.file}): ${stderr || 'no stderr'}`);
+    }
+    fs.writeFileSync(outPath, res.stdout);
+    const stat = fs.statSync(outPath);
+    console.log(`   - ${job.file} done (${stat.size} bytes)`);
+    manifest.push({
+      file: job.file,
+      bytes: stat.size,
+      sha256: sha256File(outPath),
+    });
+  }
+  return manifest;
 }
 
 function dumpSupabaseDatabase(stageDir, { workdir, dbPassword }) {
   if (!dbPassword) {
     throw new Error('Set SUPABASE_DB_PASSWORD in environment (or pass --skip-db).');
   }
-  assertDockerResponsive();
-  const supabaseBin = resolveSupabaseBin(workdir);
+  const supa = resolveSupabaseInvocation(workdir);
   const dbDir = path.join(stageDir, 'supabase-db');
   fs.mkdirSync(dbDir, { recursive: true });
 
-  const env = { ...process.env, SUPABASE_DB_PASSWORD: dbPassword };
-  const dumps = [
-    { file: 'roles.sql', extraArgs: ['--role-only'] },
-    { file: 'schema.sql', extraArgs: [] },
-    { file: 'data.sql', extraArgs: ['--data-only', '--use-copy'] },
-  ];
-
-  const manifest = [];
-  for (const dump of dumps) {
-    const outPath = path.join(dbDir, dump.file);
-    console.log(`   - dumping ${dump.file}...`);
-    runCommandChecked(
-      supabaseBin,
-      ['--workdir', workdir, 'db', 'dump', '--linked', ...dump.extraArgs, '-f', outPath],
-      { env, timeout: 180_000 },
+  const direct = detectDirectPgDump();
+  let manifest;
+  if (direct) {
+    const dryRunOut = runCommandChecked(
+      supa.cmd,
+      [...supa.prefixArgs, '--workdir', workdir, 'db', 'dump', '--linked', '--role-only', '--dry-run'],
+      { env: { ...process.env, SUPABASE_DB_PASSWORD: 'dry-run-placeholder' }, timeout: 30_000 },
     );
-    const stat = fs.statSync(outPath);
-    console.log(`   - ${dump.file} done (${stat.size} bytes)`);
-    manifest.push({
-      file: dump.file,
-      bytes: stat.size,
-      sha256: sha256File(outPath),
-    });
+    const conn = parseSupabaseDryRunConn(dryRunOut);
+    manifest = dumpViaDirectPgDump(dbDir, { mode: direct.mode, conn, dbPassword });
+  } else {
+    assertDockerResponsive();
+    const env = { ...process.env, SUPABASE_DB_PASSWORD: dbPassword };
+    const dumps = [
+      { file: 'roles.sql', extraArgs: ['--role-only'] },
+      { file: 'schema.sql', extraArgs: [] },
+      { file: 'data.sql', extraArgs: ['--data-only', '--use-copy'] },
+    ];
+    manifest = [];
+    for (const dump of dumps) {
+      const outPath = path.join(dbDir, dump.file);
+      console.log(`   - dumping ${dump.file}...`);
+      runCommandChecked(
+        supa.cmd,
+        [...supa.prefixArgs, '--workdir', workdir, 'db', 'dump', '--linked', ...dump.extraArgs, '-f', outPath],
+        { env, timeout: 180_000 },
+      );
+      const stat = fs.statSync(outPath);
+      console.log(`   - ${dump.file} done (${stat.size} bytes)`);
+      manifest.push({
+        file: dump.file,
+        bytes: stat.size,
+        sha256: sha256File(outPath),
+      });
+    }
   }
 
   fs.writeFileSync(
@@ -581,6 +694,7 @@ module.exports = {
   decryptFile,
   packTarGz,
   unpackTarGz,
+  parseSupabaseDryRunConn,
   verifyExtractedDirectory,
   sha256Buffer,
   sha256File,
