@@ -453,27 +453,23 @@ async function backupPrivateStorage(stageDir, { projectRef, serviceRoleKey, buck
 
 async function backupMoodleData(stageDir, { resourceGroup, webAppName }) {
   const azBin = process.platform === 'win32' ? 'az.cmd' : 'az';
-  const rawCreds = runCommandChecked(azBin, [
-    'webapp',
-    'deployment',
-    'list-publishing-credentials',
-    '-g',
-    resourceGroup,
-    '-n',
-    webAppName,
+  const accessToken = runCommandChecked(azBin, [
+    'account',
+    'get-access-token',
+    '--resource',
+    'https://management.azure.com',
+    '--query',
+    'accessToken',
     '-o',
-    'json',
-  ]);
-  const creds = JSON.parse(rawCreds);
-  const user = creds.publishingUserName;
-  const pass = creds.publishingPassword;
-  if (!user || !pass) {
-    throw new Error('Could not retrieve Azure Kudu publishing credentials.');
+    'tsv',
+  ]).trim();
+  if (!accessToken) {
+    throw new Error('Could not obtain Azure Entra access token via `az account get-access-token`.');
   }
 
-  const kuduUrl = `https://${webAppName}.scm.azurewebsites.net/api/zip/home/odysseus-moodle/`;
-  const authHeader = `Basic ${Buffer.from(`${user}:${pass}`).toString('base64')}`;
-  const res = await fetch(kuduUrl, { headers: { Authorization: authHeader } });
+  // Kudu VFS/ZIP API is rooted at /home, so /home/odysseus-moodle/ maps to /api/zip/odysseus-moodle/.
+  const kuduUrl = `https://${webAppName}.scm.azurewebsites.net/api/zip/odysseus-moodle/`;
+  const res = await fetch(kuduUrl, { headers: { Authorization: `Bearer ${accessToken}` } });
   if (!res.ok) {
     throw new Error(`Azure Kudu download failed (${res.status}) for ${webAppName}`);
   }
