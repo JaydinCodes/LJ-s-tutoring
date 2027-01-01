@@ -157,7 +157,7 @@ export function PayrollStatementDialog({ invoiceId, onClose, onQueuePayout, onSe
                         <tr key={line.id}>
                           <td className="px-3 py-2">{line.description}</td>
                           <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{line.minutes} min</td>
-                          <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{formatZar(Number(line.rate))}/h</td>
+                          <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{formatZar(Number(line.rate))}{line.group_session_flat_rate ? '/session' : '/h'}</td>
                           <td className="whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums">{formatZar(Number(line.amount))}</td>
                         </tr>
                       ))}

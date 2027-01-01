@@ -42,6 +42,7 @@ export interface Tutor {
   subjects: string[];
   grades: string[];
   hourly_rate?: number | null;
+  group_session_rate?: number | null;
   status: RecordStatus;
   created_at: string;
   // Tutor-onboarding/vetting fields (admin + self-tutor views only -- deliberately
@@ -513,6 +514,7 @@ export interface PayPeriodIntegritySnapshot {
     tutor_id: string;
     tutor_name?: string;
     date: string;
+    session_type?: string;
     hourly_rate?: number | null;
     rate_override?: number | null;
   }>;

@@ -19,6 +19,7 @@ import {
   loadPrivacyRequests,
   loadRetentionSummary,
   rejectSession,
+  sessionApprovalError,
   loadAdminAiGradingQueue,
   type AdminSession,
   type AiGradingQueueItem,
@@ -28,14 +29,17 @@ import {
 } from './adminOperationsRepository';
 
 export function AdminApprovalsRoute() {
+  const [searchParams] = useSearchParams();
+  const sessionId = searchParams.get('session');
   const [status, setStatus] = useState('SUBMITTED');
   const [message, setMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const params = useMemo(() => {
     const next = new URLSearchParams({ status, page: '1', pageSize: '25', sort: 'date', order: 'desc' });
+    if (sessionId) next.set('session', sessionId);
     return next;
-  }, [status]);
+  }, [sessionId, status]);
   const { data, loading, error, reload } = useAsyncResource(() => loadApprovalQueue(params), [params]);
 
   async function runAction(sessionId: string, action: 'approve' | 'reject') {
@@ -55,8 +59,8 @@ export function AdminApprovalsRoute() {
         setMessage('Session rejected.');
       }
       await reload();
-    } catch {
-      setActionError('The session decision could not be saved. Refresh the queue before trying again.');
+    } catch (error) {
+      setActionError(sessionApprovalError(error));
     } finally {
       setSaving(false);
     }
@@ -76,6 +80,7 @@ export function AdminApprovalsRoute() {
           </FormField>
           <button className="rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white" type="button" onClick={() => void reload()}>Refresh</button>
         </div>
+        {sessionId ? <Link className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold underline" to="/dashboard/admin/approvals">Show all sessions</Link> : null}
         <StatusLine loading={loading} error={error} message={message} onRetry={reload} />
         {actionError ? <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">{actionError}</p> : null}
         {data ? (
@@ -97,7 +102,8 @@ export function AdminApprovalsRoute() {
                   key: 'actions',
                   label: 'Actions',
                   render: (row) => row.status === 'SUBMITTED' ? (
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {row.date ? <Link className="inline-flex min-h-9 items-center px-2 text-xs font-semibold underline" to={`/dashboard/admin/schedule?${new URLSearchParams({ date: row.date, session: row.id })}`}>Session details</Link> : null}
                       <button className="rounded-lg bg-slate-950 px-3 py-1.5 text-xs font-semibold text-white" disabled={saving} onClick={() => void runAction(row.id, 'approve')}>Approve</button>
                       <button className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-800" disabled={saving} onClick={() => void runAction(row.id, 'reject')}>Reject</button>
                     </div>

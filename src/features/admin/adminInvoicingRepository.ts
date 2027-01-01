@@ -115,6 +115,9 @@ const messages: Record<string, string> = {
   invoice_invalid_lines: 'Add at least one valid line and check the quantities and rates.',
   invoice_session_already_billed: 'A session belongs to another draft or invoice. Refresh the session list.',
   invoice_session_unavailable: 'A selected session changed or is unavailable for billing. Review the draft.',
+  invoice_group_rate_required: 'Set the learner’s hourly rate before billing this group session.',
+  invoice_group_rate_changed: 'The learner’s group billing rate changed. Edit and save the draft before issuing it.',
+  invoice_legacy_group_claim: 'Review the earlier invoice for this group session before adding another charge.',
   invoice_student_unavailable: 'This student is unavailable for invoicing.',
   invoice_stale: 'The invoice changed while you were working. Reopen it before trying again.',
   invoice_request_conflict: 'This request was already used. Refresh before trying again.',
@@ -136,12 +139,16 @@ async function invoiceError(error: unknown) {
 }
 
 export async function saveInvoiceAction(action: 'save' | 'issue' | 'void' | 'settings', input: Json, requestId: string) {
-  const { data, error } = await requireSupabase().functions.invoke<{ id: string }>('admin-invoicing', {
-    body: { action, input, requestId },
+  const { data, error } = await requireSupabase().rpc('apply_student_invoice_action', {
+    p_request_id: requestId, p_action: action, p_input: input,
   });
-  if (error) throw await invoiceError(error);
-  if (!data?.id) throw new Error('The server did not confirm the invoice action.');
-  return data.id;
+  if (error) {
+    const code = error.code === '23505' && error.message !== 'invoice_request_conflict' ? 'invoice_session_already_billed'
+      : error.code === '42501' ? 'invoice_admin_required' : error.message;
+    throw new Error(messages[code] ?? 'The action could not be confirmed. Check your connection and try again.');
+  }
+  if (!data) throw new Error('The server did not confirm the invoice action.');
+  return data;
 }
 
 export async function downloadInvoiceDocument(kind: 'invoice' | 'receipt', id: string, filename: string) {

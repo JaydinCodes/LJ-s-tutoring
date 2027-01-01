@@ -1,14 +1,14 @@
 import type { FormEvent } from 'react';
 import { useMemo, useState } from 'react';
 import { Download, ScrollText, UsersRound } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { DashboardShell } from '../../components/dashboard/DashboardShell';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { FormField, TextInput, inputClassName } from '../../components/ui/FormField';
 import { ErrorState, InlineFeedback, LoadingState } from '../../components/ui/State';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useAsyncResource } from '../../hooks/useAsyncResource';
-import { startOfCalendarWeek } from '../../lib/utils/format';
+import { parseDateKey, startOfCalendarWeek } from '../../lib/utils/format';
 import { financeDate, financeToday, formatZar, loadFinanceEntries } from './adminFinanceRepository';
 import { FinanceActionDialog, financePrimary, financeSecondary, type FinanceDialogTarget } from './FinanceActionDialog';
 import { financePanel } from './FinanceOverview';
@@ -29,10 +29,12 @@ import {
 import { PayrollStatementDialog } from './PayrollStatementDialog';
 
 export function AdminPayrollRoute() {
-  const [weekStart, setWeekStart] = useState(() => startOfCalendarWeek(financeToday()));
+  const [params] = useSearchParams();
+  const statementId = params.get('statement');
+  const [weekStart, setWeekStart] = useState(() => startOfCalendarWeek(parseDateKey(params.get('week')) ?? financeToday()));
   const [revision, setRevision] = useState(0);
   const [target, setTarget] = useState<FinanceDialogTarget>();
-  const [detailInvoiceId, setDetailInvoiceId] = useState<string | null>(null);
+  const [detailInvoiceId, setDetailInvoiceId] = useState(statementId);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -400,6 +402,16 @@ export function AdminPayrollRoute() {
                 <IntegrityTile label="Duplicate sessions" value={String(data.integrity.duplicateSessions?.length || 0)} alert={(data.integrity.duplicateSessions?.length ?? 0) > 0} />
                 <IntegrityTile label="Invoice mismatches" value={String(data.integrity.invoiceTotalMismatches?.length || 0)} alert={(data.integrity.invoiceTotalMismatches?.length ?? 0) > 0} />
               </div>
+              {data.integrity.missingRates.length > 0 ? (
+                <ul className="mt-3 space-y-2 text-sm">
+                  {data.integrity.missingRates.map((item) => (
+                    <li key={item.session_id}>
+                      <Link className="underline" to={`/dashboard/admin/tutors?tutor=${item.tutor_id}`}>{item.tutor_name ?? 'Tutor'}</Link>
+                      {' · '}{financeDate(item.date)}{' · '}{item.session_type === 'group' ? 'Group-session rate required' : 'Hourly rate required'}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </section>
           </div>
 

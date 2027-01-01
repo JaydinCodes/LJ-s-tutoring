@@ -11,6 +11,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { DashboardShell } from '../../components/dashboard/DashboardShell';
 import { FormField, TextInput } from '../../components/ui/FormField';
 import { ErrorState, LoadingState } from '../../components/ui/State';
@@ -52,6 +53,8 @@ const emptyInvite: InviteDraft = {
 };
 
 export function AdminAccountManagementRoute() {
+  const [params] = useSearchParams();
+  const profileId = params.get('profile');
   const auth = useAuth();
   const directory = useAsyncResource(loadManagedAccounts, []);
   const [search, setSearch] = useState('');
@@ -67,6 +70,7 @@ export function AdminAccountManagementRoute() {
   const filteredAccounts = useMemo(() => {
     const query = search.trim().toLowerCase();
     return accounts.filter((account) => {
+      if (profileId && account.profileId !== profileId) return false;
       if (roleFilter !== 'all' && account.role !== roleFilter) return false;
       if (statusFilter !== 'all' && account.accountStatus !== statusFilter) return false;
       if (!query) return true;
@@ -75,7 +79,7 @@ export function AdminAccountManagementRoute() {
         .toLowerCase()
         .includes(query);
     });
-  }, [accounts, roleFilter, search, statusFilter]);
+  }, [accounts, profileId, roleFilter, search, statusFilter]);
 
   const activeCount = accounts.filter((account) => account.accountStatus === 'active' && account.profileId && account.authUserId).length;
   const invitedCount = accounts.filter((account) => account.invitationStatus === 'invited').length;
@@ -233,7 +237,8 @@ export function AdminAccountManagementRoute() {
           </select>
         </div>
 
-        {notice ? <p className="border-b border-emerald-100 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-800">{notice}</p> : null}
+        {profileId ? <Link className="inline-flex min-h-11 items-center text-sm font-semibold underline" to="/dashboard/admin/users">Show all accounts</Link> : null}
+      {notice ? <p className="border-b border-emerald-100 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-800">{notice}</p> : null}
         {actionError ? <p className="border-b border-red-100 bg-red-50 px-4 py-2 text-sm font-medium text-red-800">{actionError}</p> : null}
         {directory.loading ? <div className="p-4"><LoadingState title="Loading accounts" description="Combining profiles and Supabase Auth identities…" /></div> : null}
         {directory.error ? <div className="p-4"><ErrorState title="Accounts unavailable" description={directory.error} onRetry={() => void directory.reload()} dashboardHref="/dashboard/admin" /></div> : null}

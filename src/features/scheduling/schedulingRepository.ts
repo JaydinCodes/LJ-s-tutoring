@@ -127,6 +127,7 @@ export async function loadSchedulingContext(from: string, to: string) {
     allocations,
     sessions,
     participants,
+    learnerNames: new Map(studentIds.map((id) => [id, resolveStudentName(id)])),
     availability: availabilityResult.data || [],
   };
 }
