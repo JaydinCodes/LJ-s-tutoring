@@ -2667,6 +2667,7 @@ export type Database = {
           adjustment_id: string | null
           amount: number
           description: string
+          group_session_flat_rate: boolean
           id: string
           invoice_id: string
           line_type: Database["public"]["Enums"]["invoice_line_type"]
@@ -2678,6 +2679,7 @@ export type Database = {
           adjustment_id?: string | null
           amount: number
           description: string
+          group_session_flat_rate?: boolean
           id?: string
           invoice_id: string
           line_type?: Database["public"]["Enums"]["invoice_line_type"]
@@ -2689,6 +2691,7 @@ export type Database = {
           adjustment_id?: string | null
           amount?: number
           description?: string
+          group_session_flat_rate?: boolean
           id?: string
           invoice_id?: string
           line_type?: Database["public"]["Enums"]["invoice_line_type"]
@@ -7126,6 +7129,7 @@ export type Database = {
         Row: {
           amount: number | null
           description: string
+          group_rate_applied: boolean
           invoice_id: string
           minutes: number | null
           position: number
@@ -7137,6 +7141,7 @@ export type Database = {
         Insert: {
           amount?: number | null
           description: string
+          group_rate_applied?: boolean
           invoice_id: string
           minutes?: number | null
           position: number
@@ -7148,6 +7153,7 @@ export type Database = {
         Update: {
           amount?: number | null
           description?: string
+          group_rate_applied?: boolean
           invoice_id?: string
           minutes?: number | null
           position?: number
@@ -7204,35 +7210,41 @@ export type Database = {
       student_invoice_session_claims: {
         Row: {
           invoice_id: string
+          legacy_group_claim: boolean
           session_id: string
+          student_id: string
         }
         Insert: {
           invoice_id: string
+          legacy_group_claim?: boolean
           session_id: string
+          student_id: string
         }
         Update: {
           invoice_id?: string
+          legacy_group_claim?: boolean
           session_id?: string
+          student_id?: string
         }
         Relationships: [
           {
             foreignKeyName: "student_invoice_session_claims_session_id_fkey"
             columns: ["session_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "invoice_billable_sessions"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "student_invoice_session_claims_session_id_fkey"
             columns: ["session_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "sessions"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "student_invoice_session_claims_session_id_fkey"
             columns: ["session_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "tutoring_calendar_sessions"
             referencedColumns: ["id"]
           },
@@ -9013,6 +9025,7 @@ export type Database = {
           approval_status: string
           created_at: string
           grades: string[]
+          group_session_rate: number | null
           hourly_rate: number | null
           id: string
           profile_id: string
@@ -9029,6 +9042,7 @@ export type Database = {
           approval_status?: string
           created_at?: string
           grades?: string[]
+          group_session_rate?: number | null
           hourly_rate?: number | null
           id?: string
           profile_id: string
@@ -9045,6 +9059,7 @@ export type Database = {
           approval_status?: string
           created_at?: string
           grades?: string[]
+          group_session_rate?: number | null
           hourly_rate?: number | null
           id?: string
           profile_id?: string
@@ -9409,36 +9424,17 @@ export type Database = {
       }
       invoice_billable_sessions: {
         Row: {
+          billing_status: string | null
+          configured_rate: number | null
           date: string | null
           duration_minutes: number | null
           id: string | null
           reserved_by: string | null
+          session_type: string | null
           student_id: string | null
           subject: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "sessions_student_id_fkey"
-            columns: ["student_id"]
-            isOneToOne: false
-            referencedRelation: "communication_clients"
-            referencedColumns: ["student_id"]
-          },
-          {
-            foreignKeyName: "sessions_student_id_fkey"
-            columns: ["student_id"]
-            isOneToOne: false
-            referencedRelation: "student_directory_summary"
-            referencedColumns: ["student_id"]
-          },
-          {
-            foreignKeyName: "sessions_student_id_fkey"
-            columns: ["student_id"]
-            isOneToOne: false
-            referencedRelation: "students"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       student_directory_summary: {
         Row: {

@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react';
 import { useMemo, useState } from 'react';
 import { CalendarClock, Check, Download, Mail, Phone, Plus, Send, Trash2, TrendingUp, UserPlus, UsersRound, WalletCards } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { DashboardShell } from '../../components/dashboard/DashboardShell';
 import { FormField, TextInput, inputClassName } from '../../components/ui/FormField';
 import { ErrorState, LoadingState } from '../../components/ui/State';
@@ -140,7 +140,8 @@ async function loadTutorSessionsAndStatements(tutorId: string) {
 export function AdminTutorsRoute() {
   const [revision, setRevision] = useState(0);
   const { data, loading, error, reload } = useAsyncResource(loadTutorRosterData, [revision]);
-  const [selectedTutorId, setSelectedTutorId] = useState<string | null>(null);
+  const [params] = useSearchParams();
+  const [selectedTutorId, setSelectedTutorId] = useState(() => params.get('tutor'));
   const [inviteOpen, setInviteOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -361,6 +362,7 @@ function TutorProfileTab({ tutor, onSaved }: { tutor: TutorRow; onSaved: () => P
   const [subjects, setSubjects] = useState(tutor.subjects?.join(', ') || '');
   const [grades, setGrades] = useState(tutor.grades?.join(', ') || '');
   const [hourlyRate, setHourlyRate] = useState(tutor.hourly_rate == null ? '' : String(tutor.hourly_rate));
+  const [groupSessionRate, setGroupSessionRate] = useState(tutor.group_session_rate == null ? '' : String(tutor.group_session_rate));
   const [qualificationBand, setQualificationBand] = useState(tutor.qualification_band || '');
   const [status, setStatus] = useState<RecordStatus>(normalizeStatus(tutor.status));
   const [approvalStatus, setApprovalStatus] = useState<TutorApprovalStatus>(normalizeApprovalStatus(tutor.approval_status));
@@ -384,6 +386,7 @@ function TutorProfileTab({ tutor, onSaved }: { tutor: TutorRow; onSaved: () => P
         subjects,
         grades,
         hourlyRate,
+        groupSessionRate,
         status,
         qualificationBand,
         approvalStatus,
@@ -408,6 +411,7 @@ function TutorProfileTab({ tutor, onSaved }: { tutor: TutorRow; onSaved: () => P
           <FormField label="Subjects (comma-separated)"><TextInput value={subjects} onChange={(event) => setSubjects(event.target.value)} placeholder="Mathematics, Physical Sciences" /></FormField>
           <FormField label="Grades (comma-separated)"><TextInput value={grades} onChange={(event) => setGrades(event.target.value)} placeholder="Grade 9, Grade 10" /></FormField>
           <FormField label="Default hourly rate (ZAR/h)"><TextInput type="number" inputMode="decimal" min="0" step="0.01" value={hourlyRate} onChange={(event) => setHourlyRate(event.target.value)} /></FormField>
+          <FormField label="Group-session rate (ZAR per occurrence)"><TextInput type="number" inputMode="decimal" min="0" max="9999999999.99" step="0.01" value={groupSessionRate} onChange={(event) => setGroupSessionRate(event.target.value)} /></FormField>
           <FormField label="Qualification level">
             <select className={inputClassName} value={qualificationBand} onChange={(event) => setQualificationBand(event.target.value)}>
               {qualificationBands.map((band) => <option key={band.value} value={band.value}>{band.label}</option>)}

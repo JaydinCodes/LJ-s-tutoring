@@ -190,6 +190,6 @@ test('admin authenticates through local Supabase and loads the protected operati
   await signIn(page, 'admin.supabase-e2e@projectodysseus.test', /\/dashboard\/admin\/?$/);
   await expect(page.getByText('Local Supabase Admin', { exact: true })).toBeVisible();
   await expect(page.getByText('Active learners & tutors', { exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Actionable notifications' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Action centre' })).toBeVisible();
   expectNoUnexpectedRuntimeFailures(runtimeFailures);
 });

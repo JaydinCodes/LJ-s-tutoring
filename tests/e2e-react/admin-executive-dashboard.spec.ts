@@ -1,6 +1,6 @@
 import { expect as baseExpect, test, type Page } from '@playwright/test';
 
-test.skip(process.env.E2E_SUPABASE_RUNTIME !== 'true', 'requires local Supabase fixtures');
+const realSupabase = process.env.E2E_SUPABASE_RUNTIME === 'true';
 test.describe.configure({ timeout: 120_000 });
 const expect = baseExpect.configure({ timeout: 25_000 });
 
@@ -14,7 +14,8 @@ async function signInAdmin(page: Page) {
   await expect(page).toHaveURL(/\/dashboard\/admin\/?$/);
 }
 
-test('executive admin dashboard integrates all packets with interactive charts, date filters, watchlist tabs, quick actions, and live global search', async ({ page }) => {
+test('executive admin dashboard integrates all packets with interactive charts, date filters, operational queues, quick actions, and live global search', async ({ page }, info) => {
+  test.skip(!realSupabase, 'requires local Supabase fixtures');
   await signInAdmin(page);
 
   // 1. Verify Executive KPI cards and interactive financial chart load real Supabase data
@@ -32,11 +33,12 @@ test('executive admin dashboard integrates all packets with interactive charts, 
   await page.getByRole('button', { name: 'YTD' }).click();
   await expect(page.getByRole('img', { name: 'Monthly revenue, expenses, and net profit chart' })).toBeVisible();
 
-  // 3. Interactive watchlist, schedule, and academic breakdown tabs
-  await page.getByRole('tab', { name: /Pending payroll/ }).click();
-  await expect(page.getByRole('link', { name: /Open payroll/ })).toBeVisible();
-  await page.getByRole('tab', { name: /Overdue invoices/ }).click();
-  await expect(page.getByRole('link', { name: /Manage invoices/ })).toBeVisible();
+  const actions = page.getByRole('region', { name: 'Action centre' });
+  await expect(actions.getByText(/Checking operational records/)).toHaveCount(0);
+  await expect(actions.getByText(/Unavailable workflows|Action centre unavailable/)).toHaveCount(0);
+  await actions.getByLabel('Workflow').selectOption('billing');
+  await expect(actions.getByLabel('Workflow')).toHaveValue('billing');
+  await page.screenshot({ path: info.outputPath('admin-action-centre-desktop.png') });
 
   await page.getByRole('tab', { name: /Upcoming 7d/ }).click();
   await expect(page.getByRole('link', { name: /Open calendar/ })).toBeVisible();
@@ -57,7 +59,75 @@ test('executive admin dashboard integrates all packets with interactive charts, 
   await expect(page).toHaveURL(/\/dashboard\/admin\/students/);
 
   // 5. Return to dashboard and verify Quick Actions navigate to real working modules
-  await page.goto('/dashboard/admin');
+  await page.goto('/dashboard/admin', { waitUntil: 'domcontentloaded' });
   await page.getByRole('link', { name: 'Progress reports', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard\/admin\/reports/);
+});
+
+
+test('admin action centre distinguishes an unavailable source from an empty source on mobile', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  if (!realSupabase) {
+    await page.addInitScript(() => localStorage.setItem('project-odysseus:e2e-auth', JSON.stringify({
+      role: 'admin', email: 'admin.e2e@projectodysseus.test',
+    })));
+    await page.route('**/rest/v1/**', (route) => route.fulfill({ json: [] }));
+  }
+  let unavailable = true;
+  await page.route('**/rest/v1/communication_messages?*', (route) => unavailable
+    ? route.fulfill({ status: 503, json: { message: 'Temporary test outage' } })
+    : route.fulfill({ json: [] }));
+  if (realSupabase) await signInAdmin(page);
+  else await page.goto('/dashboard/admin', { waitUntil: 'domcontentloaded' });
+  const actions = page.getByRole('region', { name: 'Action centre' });
+  await actions.getByLabel('Workflow').selectOption('communications');
+  await expect(actions.getByText(/Unavailable workflows:.*Communications/)).toBeVisible();
+  await expect(actions.getByText(/No open actions/)).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
+  await page.screenshot({ path: info.outputPath('admin-action-centre-mobile.png') });
+
+  unavailable = false;
+  await actions.getByRole('button', { name: 'Refresh actions' }).click();
+  await expect(actions.getByText('No open actions in this view.')).toBeVisible();
+  await expect(actions.getByText(/Unavailable workflows:.*Communications/)).toHaveCount(0);
+});
+
+test('failed delivery opens the existing retry workflow and clears from the action centre', async ({ page }, info) => {
+  test.skip(realSupabase, 'uses a synthetic outbox and does not dispatch messages');
+  await page.addInitScript(() => localStorage.setItem('project-odysseus:e2e-auth', JSON.stringify({
+    role: 'admin', email: 'admin.e2e@projectodysseus.test',
+  })));
+  const messageId = '8970752c-21e9-4d13-aace-18deb0880e18';
+  let status = 'failed';
+  await page.route('**/rest/v1/**', (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/retry_communication_message')) {
+      expect(route.request().postDataJSON()).toEqual({ p_message_id: messageId });
+      status = 'queued';
+      return route.fulfill({ json: null });
+    }
+    if (url.pathname.endsWith('/communication_messages')) {
+      if (url.searchParams.get('status') && status === 'queued') return route.fulfill({ json: [] });
+      return route.fulfill({ json: [{
+        id: messageId, recipient_name: 'Synthetic Guardian', channel: 'email',
+        template_key: 'local-test', status, attempt_count: 1, max_attempts: 3,
+        scheduled_at: '2026-12-28T09:00:00Z', failed_at: '2026-12-28T09:05:00Z',
+      }] });
+    }
+    return route.fulfill({ json: [] });
+  });
+
+  await page.goto('/dashboard/admin', { waitUntil: 'domcontentloaded' });
+  const actions = page.getByRole('region', { name: 'Action centre' });
+  await actions.getByLabel('Workflow').selectOption('communications');
+  const review = actions.getByRole('link', { name: 'Review delivery for Synthetic Guardian' });
+  await expect(review).toBeVisible();
+  await page.screenshot({ path: info.outputPath('admin-action-centre-desktop.png') });
+  await review.click();
+  await expect(page).toHaveURL(/\/dashboard\/admin\/communications\?message=/);
+  await page.getByRole('button', { name: 'Retry', exact: true }).click();
+  await expect(page.getByText('Message queued for retry.')).toBeVisible();
+  await page.goto('/dashboard/admin', { waitUntil: 'domcontentloaded' });
+  await actions.getByLabel('Workflow').selectOption('communications');
+  await expect(actions.getByText('No open actions in this view.')).toBeVisible();
 });

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { createClient } from '@supabase/supabase-js';
 
 const seededPassword = process.env.VITE_E2E_AUTH_PASSWORD ?? '';
 const supabaseUrl = process.env.VITE_SUPABASE_URL || 'http://127.0.0.1:54321';
@@ -95,6 +96,105 @@ async function adminRequest<T = unknown>(
   return data as T;
 }
 
+test('invited learner onboarding reaches allocation, reassignment and tutor access revocation', async () => {
+  test.setTimeout(120_000);
+  const anonKey = process.env.VITE_SUPABASE_ANON_KEY ?? '';
+  const client = (key = anonKey) => createClient(supabaseUrl, key, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  const service = client(serviceRoleKey);
+  const admin = client();
+  const oldTutor = client();
+  const newTutor = client();
+  const learner = client();
+  const suffix = globalThis.crypto.randomUUID();
+  const learnerEmail = `packet-14r-learner-${suffix}@projectodysseus.test`;
+  const tutorEmail = `packet-14r-tutor-${suffix}@projectodysseus.test`;
+
+  const invite = await service.auth.admin.generateLink({ type: 'invite', email: learnerEmail });
+  if (invite.error) throw invite.error;
+  const metadata = await service.auth.admin.updateUserById(invite.data.user.id, {
+    app_metadata: { onboarding_role: 'student' },
+  });
+  if (metadata.error) throw metadata.error;
+  const verified = await learner.auth.verifyOtp({ type: 'invite', token_hash: invite.data.properties.hashed_token });
+  if (verified.error) throw verified.error;
+  const onboarded = await learner.rpc('onboard_current_user', {
+    p_role: 'student', p_full_name: 'Packet 14R invited learner', p_grade: 'Grade 9',
+  });
+  if (onboarded.error) throw onboarded.error;
+  expect(onboarded.data.student.status).toBe('active');
+  const studentId = onboarded.data.student.id;
+
+  const identity = await service.auth.admin.createUser({
+    email: tutorEmail, password: seededPassword, email_confirm: true,
+    app_metadata: { onboarding_role: 'tutor' },
+  });
+  if (identity.error) throw identity.error;
+  const profile = await service.from('profiles').insert({
+    auth_user_id: identity.data.user.id, email: tutorEmail,
+    full_name: 'Packet 14R original tutor', role: 'tutor',
+  }).select('id').single();
+  if (profile.error) throw profile.error;
+  const tutor = await service.from('tutors').insert({
+    profile_id: profile.data.id, status: 'active', approval_status: 'approved', hourly_rate: 200,
+  }).select('id').single();
+  if (tutor.error) throw tutor.error;
+  const vetting = await service.from('tutor_vetting_records').insert({
+    tutor_id: tutor.data.id, status: 'approved', reviewed_at: new Date().toISOString(),
+    expires_at: new Date(Date.now() + 86400000).toISOString(), evidence_reference: 'synthetic-packet-14r',
+  });
+  if (vetting.error) throw vetting.error;
+
+  for (const [account, email] of [
+    [admin, 'admin.supabase-e2e@projectodysseus.test'],
+    [oldTutor, tutorEmail],
+    [newTutor, 'tutor.supabase-e2e@projectodysseus.test'],
+  ] as const) {
+    const signIn = await account.auth.signInWithPassword({ email, password: seededPassword });
+    if (signIn.error) throw signIn.error;
+  }
+
+  const replacement = await admin.from('tutors')
+    .select('id,profiles!tutors_profile_id_fkey!inner(email)').eq('profiles.email', 'tutor.supabase-e2e@projectodysseus.test').single();
+  if (replacement.error) throw replacement.error;
+  const allocation = await admin.rpc('admin_save_tutor_allocation', {
+    p_tutor_id: tutor.data.id, p_student_id: studentId,
+  });
+  if (allocation.error) throw allocation.error;
+
+  async function hasLearner(account: ReturnType<typeof client>) {
+    const scope = await account.rpc('get_tutor_allocated_students');
+    if (scope.error) throw scope.error;
+    return scope.data.some((row: { student_id: string }) => row.student_id === studentId);
+  }
+
+  expect(await hasLearner(oldTutor)).toBe(true);
+  expect(await hasLearner(newTutor)).toBe(false);
+
+  const reassigned = await admin.rpc('admin_save_tutor_allocation', {
+    p_tutor_id: replacement.data.id, p_student_id: studentId,
+    p_allocation_id: allocation.data.id, p_expected_updated_at: allocation.data.updated_at,
+  });
+  if (reassigned.error) throw reassigned.error;
+  expect(reassigned.data.id).not.toBe(allocation.data.id);
+  const history = await admin.from('tutor_student_allocations')
+    .select('tutor_id,status').eq('id', allocation.data.id).single();
+  if (history.error) throw history.error;
+  expect(history.data).toEqual({ tutor_id: tutor.data.id, status: 'inactive' });
+  expect(await hasLearner(oldTutor)).toBe(false);
+  expect(await hasLearner(newTutor)).toBe(true);
+
+  const suspension = await admin.functions.invoke('admin-invite-user', {
+    body: { mode: 'set_status', profileId: profile.data.id, status: 'suspended' },
+  });
+  if (suspension.error) throw suspension.error;
+  expect(suspension.data.status).toBe('suspended');
+  const deniedSignIn = await client().auth.signInWithPassword({ email: tutorEmail, password: seededPassword });
+  expect(deniedSignIn.error?.code).toBe('user_banned');
+  expect(await hasLearner(newTutor)).toBe(true);
+});
+
 for (const viewport of viewports) {
   const isMobile = viewport.name === 'mobile';
 
@@ -126,6 +226,19 @@ for (const viewport of viewports) {
     test('tutor schedules, records attendance, submits session, and admin approves it', async ({ page }) => {
       test.setTimeout(120_000);
       const runtimeFailures = observeRuntimeFailures(page);
+      const group = !isMobile;
+      const secondLearner = 'Grade 9 New Learner';
+      const planningNote = `Packet 13 ${viewport.name} browser session`;
+
+      if (group) {
+        const [learnerProfile] = await adminRequest<{ id: string }[]>('/rest/v1/profiles?select=id&email=eq.grade9-new.supabase-e2e@projectodysseus.test');
+        const [tutorProfile] = await adminRequest<{ id: string }[]>('/rest/v1/profiles?select=id&email=eq.tutor.supabase-e2e@projectodysseus.test');
+        const [learner] = await adminRequest<{ id: string }[]>(`/rest/v1/students?select=id&profile_id=eq.${learnerProfile.id}`);
+        const [tutor] = await adminRequest<{ id: string }[]>(`/rest/v1/tutors?select=id&profile_id=eq.${tutorProfile.id}`);
+        await adminRequest('/rest/v1/tutor_student_allocations', {
+          method: 'POST', body: { student_id: learner.id, tutor_id: tutor.id, status: 'active' },
+        });
+      }
 
       await signIn(page, 'tutor.supabase-e2e@projectodysseus.test', seededPassword, /\/dashboard\/tutor\/?$/);
       await page.goto('/dashboard/tutor/sessions');
@@ -143,11 +256,26 @@ for (const viewport of viewports) {
       await page.getByRole('button', { name: 'New session' }).click();
       await expect(planDialog).toBeVisible();
       await planDialog.getByLabel('Select Local Supabase Learner').check();
+      if (group) {
+        await planDialog.getByLabel(`Select ${secondLearner}`).check();
+        await planDialog.getByLabel('Repeat this session').check();
+        await planDialog.getByLabel('Occurrences').fill('2');
+      }
       await planDialog.getByLabel('Start (SAST)').fill(viewport.startTime);
       await planDialog.getByLabel('End (SAST)').fill(viewport.endTime);
-      await planDialog.getByLabel('Planning notes').fill(`Packet 13 ${viewport.name} browser session`);
-      await planDialog.getByRole('button', { name: 'Schedule session' }).click();
+      await planDialog.getByLabel('Planning notes').fill(planningNote);
+      await planDialog.getByRole('button', { name: group ? 'Create series' : 'Schedule session', exact: true }).click();
       await expect(planDialog).toHaveCount(0, { timeout: 15_000 });
+
+      const sessionRecords = await adminRequest<{ id: string; date: string; series_id: string | null }[]>(
+        `/rest/v1/sessions?select=id,date,series_id&notes=eq.${encodeURIComponent(planningNote)}&order=date`,
+      );
+      expect(sessionRecords).toHaveLength(group ? 2 : 1);
+      const [sessionRecord] = sessionRecords;
+      if (group) {
+        expect(sessionRecord.series_id).toBeTruthy();
+        expect(sessionRecords[1].series_id).toBe(sessionRecord.series_id);
+      }
 
       const sessionButton = page
         .getByRole('button')
@@ -162,6 +290,10 @@ for (const viewport of viewports) {
       await expect(sessionDialog).toBeVisible();
       await sessionDialog.getByRole('button', { name: 'complete', exact: true }).click();
       await expect(sessionDialog.locator('strong').filter({ hasText: 'Local Supabase Learner' })).toBeVisible();
+      if (group) {
+        await sessionDialog.getByLabel(`Attendance for ${secondLearner}`).selectOption('late');
+        await sessionDialog.getByLabel(`Minutes attended by ${secondLearner}`).fill('45');
+      }
       await sessionDialog.getByLabel('Topics and lesson objective').fill(`Packet 13 ${viewport.name} attendance verification`);
       await sessionDialog.getByRole('button', { name: 'Complete session' }).click();
       await expect(sessionDialog).toHaveCount(0, { timeout: 15_000 });
@@ -177,31 +309,49 @@ for (const viewport of viewports) {
 
       // Admin approves the submitted session
       await signIn(page, 'admin.supabase-e2e@projectodysseus.test', seededPassword, /\/dashboard\/admin\/?$/);
-      await page.goto('/dashboard/admin/approvals');
+      const actions = page.getByRole('region', { name: 'Action centre' });
+      await actions.getByLabel('Workflow').selectOption('sessions');
+      const reviewHref = `/dashboard/admin/approvals?session=${sessionRecord.id}`;
+      const review = actions.locator(`a[href="${reviewHref}"]`);
+      await expect(review).toBeVisible();
+      await review.click();
+      await expect(page).toHaveURL(/\/dashboard\/admin\/approvals\?session=/);
       await expect(page.getByRole('heading', { level: 1, name: 'Approvals' })).toBeVisible();
       await assertNoHorizontalOverflow(page);
 
       const itemRole = isMobile ? 'article' : 'row';
-      const submittedRow = page
-        .getByRole(itemRole)
-        .filter({ hasText: 'Local Supabase Tutor' })
-        .filter({ hasText: 'Local Supabase Learner' })
-        .filter({ hasText: viewport.startTime })
-        .first();
-      await expect(submittedRow).toBeVisible({ timeout: 15_000 });
-      await submittedRow.getByRole('button', { name: 'Approve', exact: true }).click();
+      const detailsHref = `/dashboard/admin/schedule?date=${sessionRecord.date}&session=${sessionRecord.id}`;
+      const approvalRow = page.getByRole(itemRole).filter({ has: page.locator(`a[href="${detailsHref}"]`) });
+      await expect(approvalRow).toBeVisible({ timeout: 15_000 });
+      await expect(approvalRow).toContainText('Local Supabase Tutor');
+      if (group) {
+        await approvalRow.getByRole('link', { name: 'Session details' }).click();
+        const attendance = page.getByRole('region', { name: 'Group attendance' });
+        await expect(attendance.getByRole('listitem').filter({ hasText: 'Local Supabase Learner' })).toBeVisible();
+        const partner = attendance.getByRole('listitem').filter({ hasText: secondLearner });
+        await expect(partner).toContainText('45 min');
+        await expect(partner).toContainText(/late/i);
+        await page.goto(reviewHref);
+      }
+      await approvalRow.getByRole('button', { name: 'Approve', exact: true }).click();
       await expect(page.getByText('Session approved.', { exact: true })).toBeVisible({ timeout: 15_000 });
 
       // Verify the session now appears under Approved
       await page.getByLabel('Status').selectOption('APPROVED');
-      const approvedRow = page
-        .getByRole(itemRole)
-        .filter({ hasText: 'Local Supabase Tutor' })
-        .filter({ hasText: 'Local Supabase Learner' })
-        .filter({ hasText: viewport.startTime })
-        .first();
-      await expect(approvedRow).toBeVisible({ timeout: 15_000 });
-      await expect(approvedRow.getByText(/APPROVED/i)).toBeVisible();
+      await expect(page).toHaveURL(/\/dashboard\/admin\/approvals\?session=/);
+      const approvedRow = page.getByRole(itemRole)
+        .filter({ hasText: 'Local Supabase Tutor' }).filter({ hasText: viewport.startTime });
+      await expect(approvedRow.getByText(/APPROVED/i)).toBeVisible({ timeout: 15_000 });
+
+      await page.goto('/dashboard/admin');
+      await actions.getByLabel('Workflow').selectOption('sessions');
+      await expect(actions.getByText(/Checking operational records/)).toHaveCount(0);
+      await expect(actions.getByText(/Unavailable workflows:.*Sessions and attendance/)).toHaveCount(0);
+      await expect(review).toHaveCount(0);
+      await actions.getByLabel('Workflow').selectOption('payroll');
+      const payrollAction = actions.getByRole('listitem').filter({ hasText: 'Local Supabase Tutor' })
+        .filter({ hasText: /approved sessions? (has|have) no payroll statement line/ });
+      await expect(payrollAction.first()).toBeVisible();
 
       expect(runtimeFailures).toEqual([]);
     });

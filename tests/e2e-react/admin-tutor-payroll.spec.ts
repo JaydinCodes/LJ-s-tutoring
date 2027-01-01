@@ -117,7 +117,20 @@ test('tutor management and payroll handles profiles, availability, custom rates,
 
   // The payroll fixture books historical sessions, so date the active allocation
   // to cover them even when a previous test archived and restored the learner.
-  const weekStart = isoDate(pastMonday(5 + Math.floor(Math.random() * 40)));
+  const payrollAdmin = createClient(process.env.VITE_SUPABASE_URL!, process.env.VITE_SUPABASE_ANON_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  expect((await payrollAdmin.auth.signInWithPassword({
+    email: 'admin.supabase-e2e@projectodysseus.test', password,
+  })).error).toBeNull();
+  const existingPeriods = await payrollAdmin.from('pay_periods').select('period_start_date')
+    .gte('period_start_date', isoDate(pastMonday(44)))
+    .lte('period_start_date', isoDate(pastMonday(5)));
+  expect(existingPeriods.error).toBeNull();
+  const usedWeeks = new Set(existingPeriods.data?.map((period) => period.period_start_date));
+  const weekStart = Array.from({ length: 40 }, (_, index) => isoDate(pastMonday(5 + index)))
+    .find((week) => !usedWeeks.has(week));
+  if (!weekStart) throw new Error('The disposable payroll fixture has no unused week.');
   await page.goto('/dashboard/admin/allocations');
   const editAllocation = page.getByRole('row')
     .filter({ hasText: 'Local Supabase Learner' })

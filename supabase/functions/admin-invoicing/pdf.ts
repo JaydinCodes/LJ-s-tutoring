@@ -1,4 +1,7 @@
-import { PDFDocument, StandardFonts, type PDFFont, type PDFPage, rgb } from 'npm:pdf-lib@1.17.1';
+import pdfLib from 'npm:pdf-lib@1.17.1/dist/pdf-lib.min.js';
+import type { PDFFont, PDFPage } from 'npm:pdf-lib@1.17.1';
+
+const { PDFDocument, StandardFonts, rgb } = pdfLib as typeof import('npm:pdf-lib@1.17.1');
 
 export interface InvoiceDocument {
   kind: 'invoice' | 'receipt';

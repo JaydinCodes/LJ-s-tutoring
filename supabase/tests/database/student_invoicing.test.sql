@@ -5,6 +5,10 @@ set local search_path = public, extensions;
 
 select no_plan();
 
+-- Isolate the missing-issuer case even when the disposable stack has been used
+-- for browser testing. The fixture transaction restores the previous setting.
+delete from public.invoice_issuer_settings;
+
 insert into auth.users (id, aud, role, email) values
   ('f2020000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'inv-admin@example.test'),
   ('f2020000-0000-4000-8000-000000000002', 'authenticated', 'authenticated', 'inv-learner@example.test'),

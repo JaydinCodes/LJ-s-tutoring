@@ -58,6 +58,13 @@ export async function loadFinanceAccounts(kind: 'student' | 'tutor', search: str
   return data;
 }
 
+export async function loadFinanceAccount(kind: 'student' | 'tutor', id: string) {
+  const { data, error } = await requireSupabase().from('finance_contacts').select('id,label')
+    .eq('kind', kind).eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
 export async function loadFinancePayroll(week: string) {
   const { data, error } = await requireSupabase().from('finance_payroll_items').select('*')
     .eq('period_start', week).order('tutor_name').order('id');

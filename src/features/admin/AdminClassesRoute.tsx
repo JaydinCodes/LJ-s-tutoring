@@ -1,7 +1,7 @@
 import { BookOpen, ChevronDown, ChevronUp, Plus, Search, Users, X } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { lazy, Suspense, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { DashboardShell } from '../../components/dashboard/DashboardShell';
 import { Card } from '../../components/ui/Card';
 import { FormField, TextInput } from '../../components/ui/FormField';
@@ -30,6 +30,7 @@ const selectClassName =
 export function AdminClassesRoute() {
   const { data, loading, error, reload } = useAsyncResource(loadAdminClassManagement, []);
   const [searchParams, setSearchParams] = useSearchParams();
+  const classId = searchParams.get('class');
   const activeTab = searchParams.get('tab') === 'moodle' ? 'moodle' : 'classes';
   const [createOpen, setCreateOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -62,6 +63,7 @@ export function AdminClassesRoute() {
     const classes = data?.classes ?? [];
     const term = search.trim().toLowerCase();
     return classes.filter((cls) => {
+      if (classId && cls.id !== classId) return false;
       if (statusFilter === 'active' && cls.status !== 'active') return false;
       if (statusFilter === 'inactive' && cls.status === 'active') return false;
       if (!term) return true;
@@ -69,7 +71,7 @@ export function AdminClassesRoute() {
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(term));
     });
-  }, [data, search, statusFilter]);
+  }, [classId, data, search, statusFilter]);
 
   return (
     <DashboardShell
@@ -215,6 +217,7 @@ export function AdminClassesRoute() {
             </select>
           </div>
 
+          {classId ? <Link className="inline-flex min-h-11 items-center text-sm font-semibold underline" to="/dashboard/admin/classes">Show all classes</Link> : null}
           {!filteredClasses.length ? (
             <Card>
               <p className="text-sm text-slate-600 dark:text-slate-300">

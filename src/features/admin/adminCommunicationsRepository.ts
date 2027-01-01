@@ -19,9 +19,10 @@ export async function loadCommunicationClients(search = '') {
   return data;
 }
 
-export async function loadCommunicationMessages(studentId = '', status = '') {
+export async function loadCommunicationMessages(studentId = '', status = '', messageId = '') {
   let query = requireSupabase().from('communication_messages').select('*').order('created_at', { ascending: false }).limit(200);
   if (studentId) query = query.eq('student_id', studentId);
+  if (messageId) query = query.eq('id', messageId);
   if (status) query = query.eq('status', status);
   const { data, error } = await query;
   if (error) throw error;

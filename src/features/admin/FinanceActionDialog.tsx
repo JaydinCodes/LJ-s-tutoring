@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { FormField, TextInput, inputClassName } from '../../components/ui/FormField';
 import { useAsyncResource } from '../../hooks/useAsyncResource';
 import { useModalDialog } from '../../hooks/useModalDialog';
-import { financeToday, formatZar, loadFinanceAccounts, saveFinanceAction, type FinanceAction } from './adminFinanceRepository';
+import { financeToday, formatZar, loadFinanceAccount, loadFinanceAccounts, saveFinanceAction, type FinanceAction } from './adminFinanceRepository';
 
 export const financePrimary = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-academy-navy px-3.5 text-sm font-semibold text-white hover:bg-academy-aegean focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-academy-aegean disabled:opacity-50 dark:bg-academy-gold dark:text-academy-navy';
 export const financeSecondary = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3.5 text-sm font-semibold text-academy-navy hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-academy-aegean disabled:opacity-50 dark:border-white/20 dark:text-white dark:hover:bg-white/10';
@@ -112,29 +112,45 @@ export function FinanceActionDialog({ target, onClose, onSaved }: {
   );
 }
 
-export function FinanceAccountPicker({ kind, onSelect }: { kind: 'student' | 'tutor'; onSelect?: (id: string) => void }) {
+export function FinanceAccountPicker({ kind, selectedId, onSelect }: {
+  kind: 'student' | 'tutor';
+  selectedId?: string;
+  onSelect?: (id: string) => void;
+}) {
   const [search, setSearch] = useState('');
   const [selected, select] = useState('');
   const query = useDeferredValue(search);
   const { data, loading, error, reload } = useAsyncResource(() => loadFinanceAccounts(kind, query), [kind, query]);
+  const current = selectedId ?? selected;
+  const inResults = !loading && !error && Boolean(data?.some((account) => account.id === current));
+  const preselected = useAsyncResource(
+    () => current && !inResults ? loadFinanceAccount(kind, current) : Promise.resolve(null),
+    [kind, current, inResults],
+  );
+  const outsideResults = !inResults && preselected.data?.id === current ? preselected.data : null;
   const label = kind === 'student' ? 'Student' : 'Tutor';
+
+  function changeAccount(id: string) {
+    if (selectedId === undefined) select(id);
+    onSelect?.(id);
+  }
 
   return (
     <div className="space-y-2">
       <FormField label={`Find ${kind}`}>
-        <TextInput value={search} onChange={(event) => { setSearch(event.target.value); select(''); onSelect?.(''); }} maxLength={100} />
+        <TextInput value={search} onChange={(event) => { setSearch(event.target.value); changeAccount(''); }} maxLength={100} />
       </FormField>
       <FormField label={label}>
-        <select aria-label={label} className={inputClassName} name="account_id" required value={selected} onChange={(event) => {
-          select(event.target.value);
-          onSelect?.(event.target.value);
-        }}>
+        <select aria-label={label} className={inputClassName} name="account_id" required
+          value={inResults || outsideResults ? current : ''} onChange={(event) => changeAccount(event.target.value)}>
           <option value="">{loading ? 'Searching…' : `Select a ${kind}`}</option>
+          {outsideResults ? <option value={current}>{outsideResults.label}</option> : null}
           {!loading && !error && data?.map((account) => account.id && <option key={account.id} value={account.id}>{account.label}</option>)}
         </select>
       </FormField>
       {!loading && !error && !data?.length ? <p role="status" className="text-sm text-academy-muted">No matching active {kind}s.</p> : null}
       {error ? <button type="button" className={financeSecondary} onClick={() => void reload()}>Retry account search</button> : null}
+      {preselected.error ? <button type="button" className={financeSecondary} onClick={() => void preselected.reload()}>Retry selected account</button> : null}
     </div>
   );
 }

@@ -102,59 +102,6 @@ jobs:
           doctl apps get "$DIGITALOCEAN_APP_ID" > /dev/null
           npx supabase projects list --output json > /dev/null
 
-      - name: Deploy the tested main commit
-        env:
-          DIGITALOCEAN_APP_ID: ${{ secrets.DIGITAL_APP_ID }}
-          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
-        run: |
-          test -n "$DIGITALOCEAN_APP_ID" || { echo "DIGITALOCEAN_APP_ID is required"; exit 1; }
-          [[ "$DIGITALOCEAN_APP_ID" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]] || {
-            echo "DIGITALOCEAN_APP_ID must be a UUID." >&2
-            exit 1
-          }
-          # `--wait` writes progress text alongside its result, so it cannot be
-          # safely parsed as JSON. Request only the raw deployment ID, then
-          # poll its phase independently.
-          deployment_id="$(doctl apps create-deployment "$DIGITALOCEAN_APP_ID" --format ID --no-header)"
-          test -n "$deployment_id" || {
-            echo 'DigitalOcean did not return a deployment ID.' >&2
-            exit 1
-          }
-
-          for attempt in $(seq 1 90); do
-            deployment="$(doctl apps get-deployment "$DIGITALOCEAN_APP_ID" "$deployment_id" --output json)"
-            deployment_phase="$(jq -r --arg id "$deployment_id" '.[] | select(.id == $id) | .phase // empty' <<< "$deployment")"
-            case "$deployment_phase" in
-              ACTIVE) break ;;
-              ERROR|CANCELED|SUPERSEDED)
-                echo "DigitalOcean deployment entered $deployment_phase." >&2
-                exit 1
-                ;;
-            esac
-            # The app can report its active deployment before the deployment
-            # detail supplies a phase. Match the exact ID from this release.
-            active_id="$(doctl apps get "$DIGITALOCEAN_APP_ID" --output json | jq -r '.[0].active_deployment.id // empty')"
-            if [ "$active_id" = "$deployment_id" ]; then
-              deployment_phase=ACTIVE
-              break
-            fi
-            sleep 5
-          done
-          test "$deployment_phase" = ACTIVE || {
-            echo "Timed out waiting for DigitalOcean deployment $deployment_id (last phase: $deployment_phase)." >&2
-            exit 1
-          }
-
-          deployed_sha="$(jq -r --arg id "$deployment_id" '.[] | select(.id == $id) | .static_sites[]? | select(.name == "website") | .source_commit_hash // empty' <<< "$deployment")"
-          test -n "$deployed_sha" || {
-            echo 'DigitalOcean did not report the website source commit.' >&2
-            exit 1
-          }
-          test "$deployed_sha" = "$TESTED_SHA" || {
-            echo "Deployment source mismatch: expected $TESTED_SHA, got $deployed_sha." >&2
-            exit 1
-          }
-
       - name: Apply Supabase migrations and Edge Functions for this release
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -214,6 +161,66 @@ jobs:
           npx supabase db query --linked 'select private.assert_notification_outbox_schedule_ready();'
           npx supabase db query --linked 'select private.assert_weekly_report_refresh_schedule_ready();'
           npx supabase db query --linked 'select private.assert_communication_schedules_ready();'
+
+      # The portal requests the group finance schema as soon as it loads.
+      # Expose its new bundle only after the matching backend is ready.
+      - name: Deploy the tested main commit
+        env:
+          DIGITALOCEAN_APP_ID: ${{ secrets.DIGITAL_APP_ID }}
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          test -n "$DIGITALOCEAN_APP_ID" || { echo "DIGITALOCEAN_APP_ID is required"; exit 1; }
+          [[ "$DIGITALOCEAN_APP_ID" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]] || {
+            echo "DIGITALOCEAN_APP_ID must be a UUID." >&2
+            exit 1
+          }
+          main_sha="$(git ls-remote --exit-code origin refs/heads/main | cut -f 1)"
+          test "$main_sha" = "$TESTED_SHA" || {
+            echo "Main changed before website deployment: expected $TESTED_SHA, found $main_sha." >&2
+            exit 1
+          }
+          # `--wait` writes progress text alongside its result, so it cannot be
+          # safely parsed as JSON. Request only the raw deployment ID, then
+          # poll its phase independently.
+          deployment_id="$(doctl apps create-deployment "$DIGITALOCEAN_APP_ID" --format ID --no-header)"
+          test -n "$deployment_id" || {
+            echo 'DigitalOcean did not return a deployment ID.' >&2
+            exit 1
+          }
+
+          for attempt in $(seq 1 90); do
+            deployment="$(doctl apps get-deployment "$DIGITALOCEAN_APP_ID" "$deployment_id" --output json)"
+            deployment_phase="$(jq -r --arg id "$deployment_id" '.[] | select(.id == $id) | .phase // empty' <<< "$deployment")"
+            case "$deployment_phase" in
+              ACTIVE) break ;;
+              ERROR|CANCELED|SUPERSEDED)
+                echo "DigitalOcean deployment entered $deployment_phase." >&2
+                exit 1
+                ;;
+            esac
+            # The app can report its active deployment before the deployment
+            # detail supplies a phase. Match the exact ID from this release.
+            active_id="$(doctl apps get "$DIGITALOCEAN_APP_ID" --output json | jq -r '.[0].active_deployment.id // empty')"
+            if [ "$active_id" = "$deployment_id" ]; then
+              deployment_phase=ACTIVE
+              break
+            fi
+            sleep 5
+          done
+          test "$deployment_phase" = ACTIVE || {
+            echo "Timed out waiting for DigitalOcean deployment $deployment_id (last phase: $deployment_phase)." >&2
+            exit 1
+          }
+
+          deployed_sha="$(jq -r --arg id "$deployment_id" '.[] | select(.id == $id) | .static_sites[]? | select(.name == "website") | .source_commit_hash // empty' <<< "$deployment")"
+          test -n "$deployed_sha" || {
+            echo 'DigitalOcean did not report the website source commit.' >&2
+            exit 1
+          }
+          test "$deployed_sha" = "$TESTED_SHA" || {
+            echo "Deployment source mismatch: expected $TESTED_SHA, got $deployed_sha." >&2
+            exit 1
+          }
 
       - name: Deploy Cloudflare security edge
         env:
