@@ -1,7 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { renderInvoiceDocument, type InvoiceDocument } from '../admin-invoicing/pdf.ts';
 import { renderProgressReportDocument, type ProgressReportDocument } from '../progress-report-pdf/pdf.ts';
-import { isTrustedServiceWorkerToken } from '../_shared/trusted-worker.ts';
+import { isTrustedServiceWorkerToken, isTrustedWorkerSecretHeader } from '../_shared/trusted-worker.ts';
 
 // Infer from the configured client instance rather than the generic createClient
 // function, whose unconstrained schema parameters can resolve table results to never.
@@ -303,7 +303,9 @@ Deno.serve(async (request) => {
   const url = Deno.env.get('SUPABASE_URL');
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !serviceRoleKey) return json({ error: 'supabase_admin_not_configured' }, 501);
-  if (!isTrustedServiceWorkerToken(readBearer(request), serviceRoleKey)) return json({ error: 'service_role_required' }, 401);
+  if (!isTrustedServiceWorkerToken(readBearer(request), serviceRoleKey) && !isTrustedWorkerSecretHeader(request)) {
+    return json({ error: 'service_role_required' }, 401);
+  }
   const input = await request.json().catch(() => ({})) as Json;
   const maxJobs = Math.min(100, Math.max(1, Number.isInteger(input.maxJobs) ? Number(input.maxJobs) : 25));
   const admin = createAdminClient(url, serviceRoleKey);

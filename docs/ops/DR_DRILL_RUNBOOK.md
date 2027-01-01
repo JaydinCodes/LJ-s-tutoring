@@ -25,16 +25,20 @@ must not be exercised against the production project.
 3. Run the protected role checks: platform administrator, tutor, student,
    guardian/parent, and an unrelated organisation user. Check database rows
    (including financial ledgers, invoices, payroll, and progress reports),
-   released-result masking, and private Storage access across all seven private
-   buckets (`assignment-files`, `assignment-memos`, `assignment-submissions`, `tutor-documents`,
-   `student-invoice-documents`, `tutor-payslip-documents`, and
-   `student-progress-reports`).
+   released-result masking, and private Storage access across all seven live
+   private buckets (`assignment-files`, `assignment-memos`,
+   `assignment-submissions`, `tutor-documents`, `student-invoice-documents`,
+   `tutor-payslip-documents`, and `student-progress-reports`) — plus
+   `academic-question-evidence` once `20261229130000` is applied.
 4. Verify the tutor safeguarding boundary by attempting an active allocation
    for a pending/unvetted tutor, then for an approved unexpired tutor.
-5. Verify that all cron jobs (recovery schedules, notification outbox,
-   weekly report refresh, and communication outbox/payment reminders), Edge
-   Functions, webhooks, and notification workers are disabled or target only
-   drill-safe endpoints.
+5. Verify that all ten `pg_cron` jobs (including the six jobs with hardcoded
+   production Edge Function URLs and three Vault-routed jobs firing up to every
+   60 seconds), Vault secrets (`ai_grading_service_role_key`,
+   `communication_service_role_key`, `communication_functions_base_url`),
+   `pg_net` queues, inherited `auth.sessions` / `private.moodle_learner_tokens`,
+   Edge Functions, webhooks, and Moodle mail/tokens are neutralised or target
+   only drill-safe endpoints before network egress is enabled.
 6. Record measured recovery time, data gap, object comparison, and all errors.
 
 ## Pass criteria

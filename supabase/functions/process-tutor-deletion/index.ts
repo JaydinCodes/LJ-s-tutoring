@@ -6,7 +6,11 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { z } from 'npm:zod@3';
-import { deletionCorsHeaders, matchesWorkerCredential } from '../_shared/deletion-worker-request.ts';
+import {
+  deletionCorsHeaders,
+  matchesWorkerCredential,
+  matchesWorkerSecretHeader,
+} from '../_shared/deletion-worker-request.ts';
 
 const RequestSchema = z.object({ requestId: z.string().uuid() });
 
@@ -98,7 +102,9 @@ Deno.serve(async (req) => {
   const claimToken = crypto.randomUUID();
 
   try {
-    const isTrustedWorker = matchesWorkerCredential(token, serviceRoleKey);
+    const isTrustedWorker =
+      matchesWorkerCredential(token, serviceRoleKey) ||
+      matchesWorkerSecretHeader(req, Deno.env.get('ODYSSEUS_WORKER_SECRET') ?? '');
     let authenticatedUserId: string | null = null;
 
     if (!isTrustedWorker) {

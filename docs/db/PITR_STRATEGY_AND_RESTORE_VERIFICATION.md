@@ -13,11 +13,16 @@ below has been recorded from an isolated exercise.
 - **Recovery lead:** the production release lead. A separate verifier performs
   the post-restore access checks.
 - **Authoritative sources:** Supabase dashboard backup/PITR controls and the
-  seven private Storage buckets (`assignment-files`, `assignment-memos`,
-  `assignment-submissions`,
-  `tutor-documents`, `student-invoice-documents`, `tutor-payslip-documents`,
-  and `student-progress-reports`). Database PITR does not replace
-  Storage-object recovery.
+  private Storage buckets: seven live buckets (`assignment-files`,
+  `assignment-memos`, `assignment-submissions`, `tutor-documents`,
+  `student-invoice-documents`, `tutor-payslip-documents`, and
+  `student-progress-reports`) plus the pending Packet 20R private bucket
+  `academic-question-evidence` (`20261229130000`). Database PITR covers
+  `storage.objects` metadata only and does not replace Storage-object blob
+  recovery. Combined recovery must also account for Azure Moodle PostgreSQL
+  (`pg-odysseus-northe-050b4c`) and persistent Moodle files
+  (`/home/odysseus-moodle/moodledata` and `.odysseus_sync_version`, which
+  currently lack native backup on Basic `B1` App Service).
 
 Before accepting these objectives, the release lead must record the production
 project's actual backup/PITR entitlement, recovery window, region, and support
@@ -43,10 +48,23 @@ path in the drill evidence. Do not infer those details from this repository.
    selected UTC point. Use Supabase Support if the plan/dashboard lacks
    self-service recovery or if the restore target would start copied cron or
    network jobs before isolation. Confirm the provider can isolate those jobs
-   and inherited secrets before the target starts. Recovery schedules can call
-   production URLs even when the target project has a different hostname.
+   and inherited secrets before the target starts. Nine of ten `pg_cron` jobs
+   invoke `net.http_post` (six hardcode the production Edge Functions hostname
+   `jscrgpwyniphagitliuz.supabase.co` directly in `cron.job.command`, and three
+   fire every 60 seconds using `vault.secrets`: `ai_grading_service_role_key`,
+   `communication_service_role_key`, and `communication_functions_base_url`).
+   Immediately before enabling any network egress or application access on the
+   restored target: unschedule every row in `cron.job`, delete production
+   entries from `vault.secrets`, truncate `net.http_request_queue` and revoke
+   `net` schema execution, truncate `auth.sessions`/`auth.refresh_tokens` and
+   `private.moodle_learner_tokens`, mark inherited Moodle links revoked, cancel
+   queued/retrying `public.communication_messages`, and clear in-flight
+   deletion leases. Confirm zero remaining `cron.job` rows, zero production
+   Vault references, zero inherited sessions, and zero inherited Moodle tokens.
 2. Restrict target project access to the recovery team. Rotate or remove any
-   inherited service keys before application access begins.
+   inherited service keys before application access begins, and keep
+   `MOODLE_BASE_URL`, `MOODLE_ADMIN_TOKEN`, `RESEND_API_KEY`, `WHATSAPP_*`,
+   `GEMINI_API_KEY`, `GROQ_API_KEY`, and `EXTERNAL_ONBOARDING_ENABLED` unset.
 3. Compare the restored target's migration history with the recorded source
    history. Do not run `supabase db push` blindly against a restored target;
    first account for every migration that occurred after the chosen recovery

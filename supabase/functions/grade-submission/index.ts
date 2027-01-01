@@ -8,7 +8,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { z } from 'npm:zod@3';
-import { isTrustedServiceWorkerToken } from '../_shared/trusted-worker.ts';
+import { isTrustedServiceWorkerToken, isTrustedWorkerSecretHeader } from '../_shared/trusted-worker.ts';
 import { getMathProviderConfig, markMathSubmission, type MarkingDocument } from './math-provider.mts';
 
 const STORAGE_FETCH_TIMEOUT_MS = 20_000;
@@ -472,7 +472,9 @@ export default {
     // The platform gateway verifies this function's JWT, but keep an
     // independent in-handler trust boundary for the queue worker. Never
     // promote a caller based on an unverified decoded JWT payload.
-    const isTrustedWorker = isTrustedServiceWorkerToken(token, serviceRoleKey);
+    const isTrustedWorker =
+      isTrustedServiceWorkerToken(token, serviceRoleKey) ||
+      isTrustedWorkerSecretHeader(req);
     const parsedRequest = RequestSchema.safeParse(await req.json().catch(() => null));
     if (!parsedRequest.success) {
       return jsonResponse({ error: 'invalid_request', details: parsedRequest.error.flatten() }, 400, origin);
