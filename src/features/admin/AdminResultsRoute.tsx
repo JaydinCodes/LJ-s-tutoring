@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { DashboardShell } from '../../components/dashboard/DashboardShell';
 import { DataTable } from '../../components/ui/DataTable';
 import { FormField, inputClassName, TextArea, TextInput } from '../../components/ui/FormField';
@@ -18,6 +18,8 @@ import { loadAdminMarkbook, summarizeRows } from './adminMarkbookRepository';
 import { TeachingDialog } from '../assignments/TeachingDialog';
 
 export function AdminResultsRoute() {
+  const [params] = useSearchParams();
+  const submissionId = params.get('submission');
   const { data, loading, error, reload } = useAsyncResource(loadAdminMarkbook, []);
   const [classId, setClassId] = useState('all');
   const [assignmentId, setAssignmentId] = useState('all');
@@ -27,7 +29,8 @@ export function AdminResultsRoute() {
   const [notice, setNotice] = useState('');
   const query = studentSearch.trim().toLowerCase();
   const rows = (data?.rows ?? []).filter((row) =>
-    (classId === 'all' || row.class_ids.includes(classId))
+    (!submissionId || row.id === submissionId)
+    && (classId === 'all' || row.class_ids.includes(classId))
     && (assignmentId === 'all' || row.assignment_id === assignmentId)
     && (status === 'all' || row.status === status)
     && (!query || [row.student_name, row.student_grade, row.student_school].some((value) => value?.toLowerCase().includes(query))),
@@ -68,6 +71,7 @@ export function AdminResultsRoute() {
             </select>
           </FormField>
         </div>
+        {submissionId ? <Link className="inline-flex min-h-11 items-center text-sm font-semibold underline" to="/dashboard/admin/results">Show all results</Link> : null}
         {notice ? <p role="status" className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{notice}</p> : null}
         {loading && !data ? <LoadingState title="Loading results" /> : null}
         {error ? <ErrorState title="Results unavailable" description={error} onRetry={reload} /> : null}

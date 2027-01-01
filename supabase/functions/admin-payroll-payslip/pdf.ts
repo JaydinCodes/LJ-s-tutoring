@@ -1,4 +1,7 @@
-import { PDFDocument, StandardFonts, type PDFFont, type PDFPage, rgb } from 'npm:pdf-lib@1.17.1';
+import pdfLib from 'npm:pdf-lib@1.17.1/dist/pdf-lib.min.js';
+import type { PDFFont, PDFPage } from 'npm:pdf-lib@1.17.1';
+
+const { PDFDocument, StandardFonts, rgb } = pdfLib as typeof import('npm:pdf-lib@1.17.1');
 
 export interface PayslipDocument {
   invoice_id: string;
@@ -22,6 +25,7 @@ export interface PayslipDocument {
     description: string;
     minutes: number;
     rate: number;
+    group_session_flat_rate?: boolean;
     amount: number;
   }>;
 }
@@ -173,7 +177,7 @@ export async function renderPayslipDocument(record: PayslipDocument) {
     }
     paragraph(description, left + 8, y);
     alignRight(line.line_type === 'session' ? `${line.minutes} min` : 'Adjustment', left + 315, y);
-    alignRight(line.line_type === 'session' ? `${money(line.rate)} / h` : '—', left + 410, y);
+    alignRight(line.line_type === 'session' ? `${money(line.rate)} / ${line.group_session_flat_rate ? 'session' : 'h'}` : '—', left + 410, y);
     alignRight(money(line.amount), right - 8, y);
     page.drawLine({ start: { x: left, y: y - height + 9 }, end: { x: right, y: y - height + 9 }, color: pale });
     y -= height;

@@ -122,6 +122,7 @@ export async function loadApprovalQueue(params: URLSearchParams): Promise<AdminS
   const client = requireSupabase();
 
   const status = params.get('status')?.toLowerCase();
+  const sessionId = params.get('session');
   const sessionStatuses = ['draft', 'submitted', 'approved', 'rejected'] as const;
   const page = Math.max(1, Number(params.get('page') || 1));
   const pageSize = Math.min(200, Math.max(1, Number(params.get('pageSize') || 25)));
@@ -135,9 +136,11 @@ export async function loadApprovalQueue(params: URLSearchParams): Promise<AdminS
     .order('date', { ascending })
     .order('start_time', { ascending })
     .range(from, to);
+  if (sessionId) query = query.eq('id', sessionId);
   const selectedSessionStatus = sessionStatuses.find((candidate) => candidate === status);
   if (selectedSessionStatus) {
     query = query.eq('status', selectedSessionStatus);
+    if (selectedSessionStatus === 'submitted') query = query.neq('scheduling_status', 'cancelled');
   }
 
   const sessionsResult = await query;
@@ -187,6 +190,20 @@ export async function loadApprovalQueue(params: URLSearchParams): Promise<AdminS
     page,
     pageSize,
   };
+}
+
+const approvalErrorMessages: Record<string, string> = {
+  effective_tutor_rate_required: 'Set the tutor’s hourly rate or the allocation rate override before approving this session.',
+  tutor_not_active: 'Review the session under Tutors. The tutor must be active and approved before this session can be approved.',
+  pay_period_locked: 'This payroll week is locked. Review the session and any correction with Finance.',
+  only_submitted_approvable: 'This session has changed. Refresh the approval queue to see its latest status.',
+};
+
+export function sessionApprovalError(error: unknown) {
+  const message = error && typeof error === 'object' && 'message' in error ? error.message : undefined;
+  return typeof message === 'string' && Object.hasOwn(approvalErrorMessages, message)
+    ? approvalErrorMessages[message]
+    : 'The session decision could not be saved. Refresh the queue before trying again.';
 }
 
 export async function approveSession(sessionId: string): Promise<{ session: AdminSession }> {

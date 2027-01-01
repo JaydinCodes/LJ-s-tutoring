@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 import { DashboardShell } from '../../components/dashboard/DashboardShell';
 import { FormField, inputClassName, TextArea, TextInput } from '../../components/ui/FormField';
@@ -20,6 +21,8 @@ const pageSize = 25;
 type AllocationAction = 'edit' | 'reassign' | 'remove' | 'view';
 
 export function AdminAllocationsRoute() {
+  const [params] = useSearchParams();
+  const requestedStudent = params.get('student');
   const { data, loading, error, reload } = useAsyncResource(loadAdminAllocationManagement, []);
   const [editor, setEditor] = useState<{ action: AllocationAction; row: AdminTutorStudentAllocation } | null>(null);
   const [notice, setNotice] = useState('');
@@ -37,7 +40,15 @@ export function AdminAllocationsRoute() {
       {error ? <ErrorState title="Could not load allocations" description={error} onRetry={() => void reload()} /> : null}
       {data ? (
         <div className="space-y-4">
-          <CreateAllocationForm students={students} tutors={tutors} subjects={data.subjects} onSaved={saved} />
+          <CreateAllocationForm
+            initialStudentId={students.find((student) => student.id === requestedStudent)?.id}
+            initialTutorId={tutors.find((tutor) => tutor.id === params.get('tutor'))?.id}
+            initialSubjectId={data.subjects.find((subject) => subject.id === params.get('subject'))?.id}
+            students={students}
+            tutors={tutors}
+            subjects={data.subjects}
+            onSaved={saved}
+          />
           {notice ? <p role="status" className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{notice}</p> : null}
           <AllocationsTable rows={data.allocations} onAction={(action, row) => {
             setNotice('');
@@ -73,13 +84,18 @@ function newAllocation(): AllocationInput {
   return { studentId: '', tutorId: '', status: 'active', startDate: financeToday() };
 }
 
-function CreateAllocationForm({ students, tutors, subjects, onSaved }: {
+function CreateAllocationForm({ initialStudentId, initialTutorId, initialSubjectId, students, tutors, subjects, onSaved }: {
+  initialStudentId?: string;
+  initialTutorId?: string;
+  initialSubjectId?: string;
   students: AllocationPerson[];
   tutors: AllocationPerson[];
   subjects: AdminSubjectOption[];
   onSaved: (message: string) => Promise<void>;
 }) {
-  const [input, setInput] = useState(newAllocation);
+  const [input, setInput] = useState<AllocationInput>(() => ({
+    ...newAllocation(), studentId: initialStudentId ?? '', tutorId: initialTutorId ?? '', subjectId: initialSubjectId,
+  }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const details = useRef<HTMLDetailsElement>(null);

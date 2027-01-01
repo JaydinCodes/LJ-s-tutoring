@@ -5,9 +5,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Award,
-  BellRing,
   CalendarDays,
-  CheckCircle2,
   Clock,
   FilePlus2,
   FileText,
@@ -32,6 +30,8 @@ import {
   type AdminExecutiveDashboard,
 } from './adminExecutiveRepository';
 import { CompactDistributionBars, FinancialPerformanceChart } from './AdminDashboardCharts';
+
+import { AdminActionCentre } from './AdminActionCentre';
 
 type DatePreset = 'this_month' | '30d' | '90d' | '6m' | 'ytd' | 'custom';
 
@@ -77,6 +77,8 @@ export function AdminDashboardRoute() {
       subtitle="Business performance, tutoring operations, billing, payroll, and academic progress in one view."
       section="admin"
     >
+      <AdminActionCentre />
+
       {/* Period filter & Quick actions bar */}
       <section className={`${surface} space-y-3.5`} aria-label="Dashboard controls and quick actions">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -164,9 +166,6 @@ export function AdminDashboardRoute() {
 }
 
 function ExecutiveDashboardBody({ data }: { data: AdminExecutiveDashboard }) {
-  const [watchlistTab, setWatchlistTab] = useState<'invoices' | 'payroll'>(
-    data.attention.overdue_invoices_count > 0 ? 'invoices' : data.attention.pending_payroll_count > 0 ? 'payroll' : 'invoices',
-  );
   const [scheduleTab, setScheduleTab] = useState<'today' | 'upcoming'>(
     data.schedule.today_sessions.length > 0 ? 'today' : 'upcoming',
   );
@@ -174,8 +173,6 @@ function ExecutiveDashboardBody({ data }: { data: AdminExecutiveDashboard }) {
     data.academics.subject_averages.length > 0 ? 'subjects' : 'grades',
   );
 
-  const health = data.academics.learner_health;
-  const healthTotal = Math.max(1, health.on_track + health.watch + health.at_risk);
   const activeSessions = scheduleTab === 'today' ? data.schedule.today_sessions : data.schedule.upcoming_sessions;
 
   return (
@@ -220,7 +217,6 @@ function ExecutiveDashboardBody({ data }: { data: AdminExecutiveDashboard }) {
         />
       </section>
 
-      {/* Row 2: Interactive Financial Performance Chart + Actionable Notifications */}
       <section className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(21rem,0.9fr)]">
         <article className={surface} aria-labelledby="exec-finance-chart-title">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -249,154 +245,6 @@ function ExecutiveDashboardBody({ data }: { data: AdminExecutiveDashboard }) {
               <p className="font-semibold tabular-nums text-academy-navy dark:text-white">{data.enrolment.active_allocations}</p>
             </div>
           </div>
-        </article>
-
-        <article className={surface} aria-labelledby="exec-notifications-title" data-testid="admin-attention-queue">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 id="exec-notifications-title" className="flex items-center gap-2 font-display text-lg font-semibold text-academy-navy dark:text-white">
-              <BellRing className="h-4 w-4 text-academy-aegean dark:text-academy-gold" />
-              Actionable notifications
-            </h2>
-            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 dark:bg-white/10 dark:text-slate-200">
-              {data.attention.notifications.length}
-            </span>
-          </div>
-
-          {data.attention.notifications.length > 0 ? (
-            <div className="space-y-2">
-              {data.attention.notifications.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-start justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.03]"
-                >
-                  <div className="flex min-w-0 items-start gap-2.5">
-                    <span
-                      className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                        item.severity === 'high' ? 'bg-red-500' : 'bg-amber-500'
-                      }`}
-                    />
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-academy-navy dark:text-white">{item.title}</p>
-                      <p className="mt-0.5 text-xs text-academy-muted">{item.detail}</p>
-                    </div>
-                  </div>
-                  <Link
-                    to={item.to}
-                    className="shrink-0 rounded-lg border border-academy-aegean/40 px-2.5 py-1.5 text-xs font-semibold text-academy-aegean transition hover:bg-academy-aegean hover:text-white dark:border-academy-gold/40 dark:text-academy-gold dark:hover:bg-academy-gold dark:hover:text-academy-navy"
-                  >
-                    {item.action_label}
-                  </Link>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-emerald-200 bg-emerald-50/40 px-4 py-10 text-center dark:border-emerald-500/20 dark:bg-emerald-500/5">
-              <CheckCircle2 className="h-7 w-7 text-emerald-600 dark:text-emerald-400" />
-              <p className="mt-2 text-sm font-semibold text-academy-navy dark:text-white">All queues are clear</p>
-              <p className="mt-1 text-xs text-academy-muted">No overdue invoices, pending payroll approvals, or blocked deliveries.</p>
-            </div>
-          )}
-        </article>
-      </section>
-
-      {/* Row 3: Overdue Invoices & Pending Payroll + Today's Sessions & Upcoming Appointments */}
-      <section className="grid min-w-0 gap-4 xl:grid-cols-2">
-        <article className={surface} aria-labelledby="exec-watchlist-title">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-white/10">
-            <h2 id="exec-watchlist-title" className="font-display text-lg font-semibold text-academy-navy dark:text-white">
-              Invoices &amp; payroll approvals
-            </h2>
-            <div className="flex gap-1 rounded-lg bg-slate-100 p-0.5 dark:bg-white/5" role="tablist" aria-label="Billing and payroll watchlist">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={watchlistTab === 'invoices'}
-                onClick={() => setWatchlistTab('invoices')}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-                  watchlistTab === 'invoices'
-                    ? 'bg-white text-academy-navy shadow-sm dark:bg-slate-800 dark:text-white'
-                    : 'text-academy-muted hover:text-academy-navy dark:hover:text-white'
-                }`}
-              >
-                Overdue invoices ({data.attention.overdue_invoices_count})
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={watchlistTab === 'payroll'}
-                onClick={() => setWatchlistTab('payroll')}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-                  watchlistTab === 'payroll'
-                    ? 'bg-white text-academy-navy shadow-sm dark:bg-slate-800 dark:text-white'
-                    : 'text-academy-muted hover:text-academy-navy dark:hover:text-white'
-                }`}
-              >
-                Pending payroll ({data.attention.pending_payroll_count})
-              </button>
-            </div>
-          </div>
-
-          {watchlistTab === 'invoices' ? (
-            <div className="mt-3 space-y-2">
-              {data.attention.overdue_invoices.length > 0 ? (
-                data.attention.overdue_invoices.map((inv) => (
-                  <div key={inv.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 px-3 py-2.5 text-xs dark:border-white/10">
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-academy-navy dark:text-white">
-                        {inv.invoice_number} · {inv.student_name}
-                      </p>
-                      <p className="text-academy-muted">Due {financeDate(inv.due_on)}</p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2.5">
-                      <span className="font-semibold tabular-nums text-red-700 dark:text-red-300">{formatZar(inv.balance)}</span>
-                      <StatusBadge value={inv.status} />
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <p className="py-6 text-center text-xs text-academy-muted">No overdue student invoices.</p>
-              )}
-              <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs dark:border-white/10">
-                <span className="text-academy-muted">
-                  Overdue total: <strong className="text-academy-navy dark:text-white">{formatZar(data.attention.overdue_invoices_total)}</strong>
-                </span>
-                <Link to="/dashboard/admin/invoices" className="font-semibold text-academy-aegean hover:underline dark:text-academy-gold">
-                  Manage invoices &rarr;
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <div className="mt-3 space-y-2">
-              {data.attention.pending_payroll.length > 0 ? (
-                data.attention.pending_payroll.map((pay) => (
-                  <div key={pay.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 px-3 py-2.5 text-xs dark:border-white/10">
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-academy-navy dark:text-white">
-                        {pay.tutor_name} · {pay.invoice_number}
-                      </p>
-                      <p className="text-academy-muted">
-                        {financeDate(pay.period_start)} – {financeDate(pay.period_end)}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2.5">
-                      <span className="font-semibold tabular-nums text-academy-navy dark:text-white">{formatZar(pay.amount)}</span>
-                      <StatusBadge value={pay.status} />
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <p className="py-6 text-center text-xs text-academy-muted">No tutor payroll statements awaiting approval or settlement.</p>
-              )}
-              <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs dark:border-white/10">
-                <span className="text-academy-muted">
-                  Pending payroll: <strong className="text-academy-navy dark:text-white">{formatZar(data.attention.pending_payroll_total)}</strong>
-                </span>
-                <Link to="/dashboard/admin/payroll" className="font-semibold text-academy-aegean hover:underline dark:text-academy-gold">
-                  Open payroll &rarr;
-                </Link>
-              </div>
-            </div>
-          )}
         </article>
 
         <article className={surface} aria-labelledby="exec-schedule-title">
@@ -504,60 +352,29 @@ function ExecutiveDashboardBody({ data }: { data: AdminExecutiveDashboard }) {
             <MiniStat label="Objectives met" value={`${data.academics.completed_goals_count}/${data.academics.active_goals_count + data.academics.completed_goals_count}`} />
           </div>
 
-          {/* Learner health bar */}
-          <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.03]">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-academy-navy dark:text-white">Learner academic health</span>
-              <span className="flex flex-wrap gap-3 text-academy-muted">
-                <strong className="text-emerald-700 dark:text-emerald-300">{health.on_track} on track (65%+)</strong>
-                <strong className="text-amber-700 dark:text-academy-gold">{health.watch} watch</strong>
-                <strong className="text-red-700 dark:text-red-300">{health.at_risk} at risk (&lt;50%)</strong>
-              </span>
-            </div>
-            <div
-              className="mt-2 flex h-2.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"
-              role="img"
-              aria-label={`${health.on_track} on track, ${health.watch} watch, ${health.at_risk} at risk`}
-            >
-              <span className="bg-emerald-500" style={{ width: `${(health.on_track / healthTotal) * 100}%` }} />
-              <span className="bg-academy-gold" style={{ width: `${(health.watch / healthTotal) * 100}%` }} />
-              <span className="bg-red-500" style={{ width: `${(health.at_risk / healthTotal) * 100}%` }} />
-            </div>
-          </div>
-
-          {/* Subject averages vs Enrolment by grade toggle */}
-          <div className="mt-4">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <div className="flex gap-1 rounded-lg bg-slate-100 p-0.5 dark:bg-white/5" role="tablist" aria-label="Academic and enrolment breakdown">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={breakdownTab === 'subjects'}
-                  onClick={() => setBreakdownTab('subjects')}
-                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-                    breakdownTab === 'subjects'
-                      ? 'bg-white text-academy-navy shadow-sm dark:bg-slate-800 dark:text-white'
-                      : 'text-academy-muted hover:text-academy-navy dark:hover:text-white'
-                  }`}
-                >
-                  Subject averages
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={breakdownTab === 'grades'}
-                  onClick={() => setBreakdownTab('grades')}
-                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-                    breakdownTab === 'grades'
-                      ? 'bg-white text-academy-navy shadow-sm dark:bg-slate-800 dark:text-white'
-                      : 'text-academy-muted hover:text-academy-navy dark:hover:text-white'
-                  }`}
-                >
-                  Enrolment by grade
-                </button>
+          <div className="mt-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1" role="tablist" aria-label="Academic breakdown">
+                {([
+                  ['subjects', 'Subject averages'],
+                  ['grades', 'Enrolment by grade'],
+                ] as const).map(([tab, label]) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={breakdownTab === tab}
+                    onClick={() => setBreakdownTab(tab)}
+                    className={breakdownTab === tab
+                      ? 'rounded-lg bg-academy-navy px-2.5 py-1.5 text-xs font-semibold text-white dark:bg-academy-gold dark:text-academy-navy'
+                      : 'rounded-lg px-2.5 py-1.5 text-xs font-semibold text-academy-muted hover:bg-slate-100 dark:hover:bg-white/10'}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
               <span className="text-xs text-academy-muted">
-                {data.enrolment.total_students} total learners · {data.enrolment.pending_students} pending
+                {data.enrolment.total_students} total learners {'\u00b7'} {data.enrolment.pending_students} pending
               </span>
             </div>
 

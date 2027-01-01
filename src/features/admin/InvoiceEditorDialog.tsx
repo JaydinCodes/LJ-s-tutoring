@@ -22,6 +22,7 @@ interface SelectedSessionLine {
   subject: string;
   minutes: number;
   unitPrice: string;
+  configuredGroupRate: boolean;
 }
 
 interface ManualLineDraft {
@@ -54,8 +55,9 @@ function manualAmount(quantity: string, unitPrice: string) {
   return roundMoney(qty * rate);
 }
 
-export function InvoiceEditorDialog({ invoiceId, onClose, onSaved }: {
+export function InvoiceEditorDialog({ invoiceId, initialStudentId, onClose, onSaved }: {
   invoiceId: string | null;
+  initialStudentId?: string;
   onClose: () => void;
   onSaved: (id: string, message: string) => void;
 }) {
@@ -65,7 +67,7 @@ export function InvoiceEditorDialog({ invoiceId, onClose, onSaved }: {
   const hydrated = useRef(false);
   const isEdit = Boolean(invoiceId);
 
-  const [studentId, setStudentId] = useState('');
+  const [studentId, setStudentId] = useState(initialStudentId ?? '');
   const [studentName, setStudentName] = useState('');
   const [revision, setRevision] = useState<number | null>(null);
   const [dueOn, setDueOn] = useState(defaultDueDate);
@@ -82,14 +84,24 @@ export function InvoiceEditorDialog({ invoiceId, onClose, onSaved }: {
   useModalDialog({ dialogRef: dialog, onClose: close, open: true });
 
   const existing = useAsyncResource(
-    () => (invoiceId ? loadInvoiceDetail(invoiceId) : Promise.resolve(null)),
+    async () => {
+      if (!invoiceId) return null;
+      const detail = await loadInvoiceDetail(invoiceId);
+      if (!detail.lines.some((line) => line.group_rate_applied)) return { ...detail, groupRates: new Map<string, number>() };
+      const { data, error } = await requireSupabase().from('invoice_billable_sessions')
+        .select('id, configured_rate').eq('reserved_by', invoiceId).eq('session_type', 'group');
+      if (error) throw error;
+      const groupRates = new Map(data.flatMap((row) =>
+        row.id && row.configured_rate != null ? [[row.id, row.configured_rate] as const] : []));
+      return { ...detail, groupRates };
+    },
     [invoiceId],
   );
 
   useEffect(() => {
     if (!existing.data || hydrated.current) return;
     hydrated.current = true;
-    const { invoice, lines } = existing.data;
+    const { invoice, lines, groupRates } = existing.data;
     setStudentId(invoice.student_id ?? '');
     setStudentName(invoice.student_name ?? '');
     setRevision(invoice.revision ?? null);
@@ -105,7 +117,8 @@ export function InvoiceEditorDialog({ invoiceId, onClose, onSaved }: {
           date: line.session_date ?? '',
           subject,
           minutes: line.minutes ?? 60,
-          unitPrice: Number(line.unit_price).toFixed(2),
+          unitPrice: Number(groupRates.get(line.session_id) ?? line.unit_price).toFixed(2),
+          configuredGroupRate: line.group_rate_applied,
         };
       } else {
         manuals.push({
@@ -181,12 +194,14 @@ export function InvoiceEditorDialog({ invoiceId, onClose, onSaved }: {
   function toggleSession(session: BillableSession) {
     if (!session.id) return;
     const id = session.id;
+    const group = session.session_type === 'group';
     setSelectedSessions((current) => {
       if (current[id]) {
         const next = { ...current };
         delete next[id];
         return next;
       }
+      if (group && (session.billing_status !== 'ready' || session.configured_rate == null)) return current;
       return {
         ...current,
         [id]: {
@@ -194,7 +209,8 @@ export function InvoiceEditorDialog({ invoiceId, onClose, onSaved }: {
           date: session.date ?? '',
           subject: session.subject ?? 'Tutoring',
           minutes: session.duration_minutes ?? 60,
-          unitPrice: defaultRate || '350.00',
+          unitPrice: group ? String(session.configured_rate) : defaultRate || '350.00',
+          configuredGroupRate: group,
         },
       };
     });
@@ -204,7 +220,7 @@ export function InvoiceEditorDialog({ invoiceId, onClose, onSaved }: {
     setSelectedSessions((current) => {
       const next: Record<string, SelectedSessionLine> = {};
       for (const [id, item] of Object.entries(current)) {
-        next[id] = { ...item, unitPrice: defaultRate || '0.00' };
+        next[id] = item.configuredGroupRate ? item : { ...item, unitPrice: defaultRate || '0.00' };
       }
       return next;
     });
@@ -307,7 +323,7 @@ export function InvoiceEditorDialog({ invoiceId, onClose, onSaved }: {
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <FinanceAccountPicker kind="student" onSelect={handleStudentChange} />
+                  <FinanceAccountPicker kind="student" selectedId={studentId} onSelect={handleStudentChange} />
                   {studentRateHint ? (
                     <p className="rounded-lg border border-academy-aegean/25 bg-academy-mist/40 px-3 py-1.5 text-xs font-medium text-academy-navy dark:border-academy-gold/25 dark:bg-white/5 dark:text-slate-200">
                       {studentRateHint}
@@ -355,6 +371,9 @@ export function InvoiceEditorDialog({ invoiceId, onClose, onSaved }: {
                         const id = session.id;
                         const selected = selectedSessions[id];
                         const minutes = session.duration_minutes ?? 60;
+                        const group = session.session_type === 'group';
+                        const billingIssue = session.billing_status === 'legacy_review' ? 'Earlier group invoice requires review'
+                          : session.billing_status === 'missing_rate' ? 'Set the learner’s hourly rate to bill this session' : null;
                         return (
                           <div key={id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 text-sm">
                             <label htmlFor={`session-check-${id}`} className="flex min-w-44 flex-1 cursor-pointer items-center gap-2.5">
@@ -363,11 +382,13 @@ export function InvoiceEditorDialog({ invoiceId, onClose, onSaved }: {
                                 type="checkbox"
                                 className="h-4 w-4 rounded border-slate-300 text-academy-navy focus:ring-academy-aegean"
                                 checked={Boolean(selected)}
+                                disabled={!selected && Boolean(billingIssue)}
                                 onChange={() => toggleSession(session)}
                               />
                               <span className="min-w-0">
-                                {session.subject || 'Tutoring'}
+                                {session.subject || 'Tutoring'}{group ? ' · Group session' : ''}
                                 <span className="block text-xs font-normal text-academy-muted">{financeDate(session.date)} · {minutes} min</span>
+                                {billingIssue ? <span className="block text-xs font-normal text-amber-800 dark:text-amber-300">{billingIssue}</span> : null}
                               </span>
                             </label>
                             {selected ? (
@@ -385,6 +406,7 @@ export function InvoiceEditorDialog({ invoiceId, onClose, onSaved }: {
                                   max="9999999999.99"
                                   step="0.01"
                                   required
+                                  readOnly={group}
                                   value={selected.unitPrice}
                                   onChange={(event) => {
                                     const value = event.target.value;

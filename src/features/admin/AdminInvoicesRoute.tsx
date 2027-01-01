@@ -36,8 +36,8 @@ export function AdminInvoicesRoute() {
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   const [issuerOpen, setIssuerOpen] = useState(false);
-  const [editorInvoiceId, setEditorInvoiceId] = useState<string | null | undefined>(undefined);
-  const [detailInvoiceId, setDetailInvoiceId] = useState<string | null>(null);
+  const [editorInvoiceId, setEditorInvoiceId] = useState<string | null | undefined>(() => params.get('draft') ?? (params.has('student') ? null : undefined));
+  const [detailInvoiceId, setDetailInvoiceId] = useState(() => params.get('invoice'));
   const [paymentTarget, setPaymentTarget] = useState<FinanceDialogTarget>();
 
   const register = useAsyncResource(
@@ -239,6 +239,7 @@ export function AdminInvoicesRoute() {
       {editorInvoiceId !== undefined ? (
         <InvoiceEditorDialog
           invoiceId={editorInvoiceId}
+          initialStudentId={params.get('student') ?? undefined}
           onClose={() => setEditorInvoiceId(undefined)}
           onSaved={(savedId, feedback) => {
             setEditorInvoiceId(undefined);

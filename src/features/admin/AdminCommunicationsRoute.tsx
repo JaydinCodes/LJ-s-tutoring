@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Ban, Check, Mail, MessageSquareText, RefreshCcw, Save, Send, Settings2 } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { DashboardShell } from '../../components/dashboard/DashboardShell';
 import { FormField, TextInput, inputClassName } from '../../components/ui/FormField';
 import { ErrorState, LoadingState } from '../../components/ui/State';
@@ -38,6 +39,8 @@ function statusActions(message: CommunicationMessage) {
 }
 
 export function AdminCommunicationsRoute() {
+  const [params] = useSearchParams();
+  const messageId = params.get('message') ?? '';
   const [revision, setRevision] = useState(0);
   const [feedback, setFeedback] = useState('');
   const [actionError, setActionError] = useState('');
@@ -48,7 +51,7 @@ export function AdminCommunicationsRoute() {
 
   const clients = useAsyncResource(() => loadCommunicationClients(), [revision]);
   const templates = useAsyncResource(loadCommunicationTemplates, [revision]);
-  const messages = useAsyncResource(() => loadCommunicationMessages(clientFilter, statusFilter), [clientFilter, statusFilter, revision]);
+  const messages = useAsyncResource(() => loadCommunicationMessages(clientFilter, statusFilter, messageId), [clientFilter, statusFilter, messageId, revision]);
   const events = useAsyncResource(() => selectedMessage ? loadCommunicationEvents(selectedMessage.id) : Promise.resolve([]), [selectedMessage?.id, revision]);
   const clientRows = (clients.data ?? []).filter((client): client is CommunicationClient & { student_id: string; student_name: string } => Boolean(client.student_id && client.student_name));
   const templateRows = templates.data ?? [];
@@ -80,6 +83,8 @@ export function AdminCommunicationsRoute() {
       {feedback ? <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800">{feedback}</p> : null}
       {actionError ? <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800">{actionError}</p> : null}
 
+      {messageId ? <Link className={financeSecondary} to="/dashboard/admin/communications">Show all communications</Link> : null}
+      {!messageId ? <>
       <section className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <ManualCommunicationPanel
           clients={clientRows}
@@ -126,6 +131,7 @@ export function AdminCommunicationsRoute() {
         ) : null}
       </section>
 
+      </> : null}
       <section className={`${financePanel} p-4 sm:p-5`}>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>

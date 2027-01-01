@@ -27,13 +27,13 @@ export function AdminReportsRoute() {
       <AdminEducationalQuality />
     </Suspense>;
   }
-  return <ProgressReports />;
+  return <ProgressReports initialStudentId={params.get('student') ?? ''} />;
 }
 
-function ProgressReports() {
+function ProgressReports({ initialStudentId }: { initialStudentId: string }) {
   const { data, loading, error, reload } = useAsyncResource(loadAdminProgressReports, []);
   const learning = useAsyncResource(loadAdminLearningAggregate, []);
-  const [studentId, setStudentId] = useState('');
+  const [studentId, setStudentId] = useState(initialStudentId);
   const [studentSearch, setStudentSearch] = useState('');
 
   const filteredStudents = useMemo(() => {

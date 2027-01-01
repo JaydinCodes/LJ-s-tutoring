@@ -105,12 +105,14 @@ select lives_ok(
   'void an accidental adjustment before period lock'
 );
 select is(
-  (select count(*) from public.audit_log where action = 'finance.payroll.adjustment_created'),
+  (select count(*) from public.audit_log where action = 'finance.payroll.adjustment_created'
+    and actor_user_id = 'f4040000-0000-4000-8000-000000000001'),
   4::bigint,
   'all adjustment creations logged to financial audit log'
 );
 select is(
-  (select count(*) from public.audit_log where action = 'finance.payroll.adjustment_voided'),
+  (select count(*) from public.audit_log where action = 'finance.payroll.adjustment_voided'
+    and actor_user_id = 'f4040000-0000-4000-8000-000000000001'),
   1::bigint,
   'adjustment void logged to financial audit log'
 );

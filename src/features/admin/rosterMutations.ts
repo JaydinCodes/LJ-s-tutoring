@@ -55,6 +55,7 @@ export interface UpdateTutorInput extends Omit<CreateTutorInput, 'authUserId' | 
   qualificationBand?: string;
   approvalStatus?: TutorApprovalStatus;
   approvalNote?: string;
+  groupSessionRate?: string;
 }
 
 export type TutorVettingStatus = 'pending' | 'approved' | 'rejected' | 'expired';
@@ -362,6 +363,10 @@ export async function createTutorRecord(input: CreateTutorInput) {
 export async function updateTutorRecord(input: UpdateTutorInput) {
   const client = requireSupabase();
   await requireAdminProfile();
+  const groupRate = input.groupSessionRate?.trim();
+  if (groupRate && !/^\d{1,10}(?:\.\d{1,2})?$/.test(groupRate)) {
+    throw new Error('Enter a non-negative group-session rate with up to two decimal places.');
+  }
 
   const profilePayload = {
     full_name: required(input.fullName, 'Tutor name'),
@@ -391,6 +396,9 @@ export async function updateTutorRecord(input: UpdateTutorInput) {
     hourly_rate: parseHourlyRate(input.hourlyRate),
     status: input.status,
   };
+  if (input.groupSessionRate !== undefined) {
+    tutorPayload.group_session_rate = groupRate ? Number(groupRate) : null;
+  }
   if (input.qualificationBand !== undefined) {
     tutorPayload.qualification_band = optional(input.qualificationBand);
   }
@@ -427,6 +435,7 @@ export async function updateTutorRecord(input: UpdateTutorInput) {
       subjects: tutor.subjects,
       grades: tutor.grades,
       hourly_rate: tutor.hourly_rate,
+      group_session_rate: tutor.group_session_rate,
       qualification_band: input.qualificationBand ?? null,
     },
   });

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Archive,
   ArchiveRestore,
@@ -96,7 +96,8 @@ export function AdminStudentsRoute() {
   const { data, loading, error, reload } = useAsyncResource(loadStudentDirectory, []);
 
   const [view, setView] = useState<DirectoryView>('students');
-  const [selectedStudentId, setSelectedStudentId] = useState<string>('');
+  const [params] = useSearchParams();
+  const [selectedStudentId, setSelectedStudentId] = useState(() => params.get('student') ?? '');
   const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>('profile');
   const [showCreateGuardian, setShowCreateGuardian] = useState(false);
 

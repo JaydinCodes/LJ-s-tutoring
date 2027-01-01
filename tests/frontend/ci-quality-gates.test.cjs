@@ -266,6 +266,7 @@ test('production deployment is gated by the tested main SHA and workflow actions
   assert.match(deploymentWorkflow, /select\(\.id == \$id\) \| \.phase/);
   assert.match(deploymentWorkflow, /\[ "\$active_id" = "\$deployment_id" \]/);
   assert.match(deploymentWorkflow, /select\(\.id == \$id\) \| \.static_sites\[\]\? \| select\(\.name == "website"\)/);
+  assert.match(deploymentWorkflow, /git ls-remote --exit-code origin refs\/heads\/main[\s\S]*?test "\$main_sha" = "\$TESTED_SHA"[\s\S]*?doctl apps create-deployment/);
   assert.match(deploymentWorkflow, /Apply Supabase migrations and Edge Functions/);
   assert.match(deploymentWorkflow, /SUPABASE_ACCESS_TOKEN/);
   assert.match(deploymentWorkflow, /SUPABASE_PRODUCTION_PROJECT_REF/);
@@ -279,11 +280,12 @@ test('production deployment is gated by the tested main SHA and workflow actions
   assert.match(deploymentWorkflow, /supabase db query --linked/);
   assert.match(deploymentWorkflow, /private\.ensure_recovery_schedules/);
   assert.match(deploymentWorkflow, /private\.assert_recovery_schedules_ready/);
-  assert.ok(
-    deploymentWorkflow.indexOf('Deploy the tested main commit')
-      < deploymentWorkflow.indexOf('Apply Supabase migrations and Edge Functions'),
-    'the website must deploy before Supabase changes',
-  );
+  const preflight = deploymentWorkflow.indexOf('Preflight production deployment configuration');
+  const backend = deploymentWorkflow.indexOf('Apply Supabase migrations and Edge Functions');
+  const recovery = deploymentWorkflow.indexOf('Bootstrap and verify recovery schedules');
+  const website = deploymentWorkflow.indexOf('Deploy the tested main commit');
+  assert.ok(preflight >= 0 && preflight < backend, 'provider preflight must precede production mutations');
+  assert.ok(backend < recovery && recovery < website, 'the portal must deploy after the matching Supabase schema, functions and schedule checks');
 
   for (const filename of fs.readdirSync(workflowDirectory).filter((name) => name.endsWith('.yml'))) {
     const workflow = read(path.join('.github', 'workflows', filename));

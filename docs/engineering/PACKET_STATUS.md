@@ -1,6 +1,6 @@
 # Project Odysseus — Development Packet Status Register
 
-**Last Updated:** 2026-12-29
+**Last Updated:** 2026-12-30
 
 **Authoritative Production Commit:** `main` @ `d6e7560` (deployed `2026-12-28T01:10:40Z`, GitHub Actions run `52200277216`, tree `a66f4a66...` = `feat/packet-09-educational-quality` `eb2d462`)
 
@@ -76,6 +76,21 @@ Recovery uses the current `main` schema. The original `feature/whole-numbers-pat
 ## 3. Current packet
 
 **Packet 20R Release Closure: NO-GO, open.** PR #169 merged as 510be6a. The exact-main Release Gates failed, production deployment was skipped, and d6e7560 remains the last confirmed production revision. PR #170 merged the browser and dependency fixes. The operational-readiness follow-up records interim owner decisions, install hardening, and the Moodle rollback safeguard. Independent review, clean hosted gates on the final revision, security and operations gates plus production verification remain open. The finance and privacy owners approved interim preservation and synthetic-only verification. See the [Packet 20R evidence and release decision](../../releases/evidence/PACKET_20R_RELEASE_CLOSURE.md).
+
+### Packet 14R | Admin operational integration
+
+- **Base** Current `origin/main` at `e396414`. Isolated feature worktree preserves the earlier local work and Packet 20R release evidence.
+- **Reused** Executive KPI reporting, accounts, learner and guardian records, tutor vetting, class rosters, allocations, scheduling and approval, invoices and receipts, payroll, communications, progress reports and Results.
+- **Integrated** Prioritised Action centre with record links from pending enrolment and staffing through attendance, billing, payroll, communications, assignment review and academic follow-up. Source failures are visible alongside available workflows. Existing mutation and history owners remain in place.
+- **Group billing and payroll** Implemented learner-specific invoice claims and one flat tutor payment per approved group occurrence. The existing invoice editor and payroll flows handle approval, payments and correction. The Action centre exposes missing configuration and earlier session-wide claims that need review. Founder compensation stays separate. See the [approved policy and configuration](ADMIN_OPERATIONS_14R.md#approved-group-billing-policy).
+- **Database and Edge changes** Forward migration `20261231193000_packet14r_group_finance.sql` preserves earlier claims, adds tutor rate configuration and records the rate basis on group payroll lines. Portal invoice mutations call the existing authorised database function directly. Invoice and payslip generation use the bundled entry point of the existing PDF library to reduce cold-start work.
+- **Local verification** Type checking, changed-file ESLint and the production React build passed. Focused frontend checks passed 72 tests across scheduling, allocations, class management, markbook, accounts, onboarding, payroll and frontend performance contracts. The disposable database applied all 177 migrations. The six operational pgTAP suites passed 242 assertions, and the RLS role matrix passed 280.
+- **Local browser boot** Vite now selects the React runtime that matches its JSX transform for development and production.
+- **Chromium** Three tests passed with synthetic API responses. They covered allocation, reassignment and removal, partial source failure and recovery at 390 px, and retrying a delivery from its exact action until it cleared. Desktop and mobile screenshots were inspected.
+- **Real-auth verification** The executive dashboard, mobile individual attendance approval, and invited learner onboarding through allocation, reassignment, history preservation and tutor suspension passed. The desktop group journey was verified across the initial run and a follow-up on the same records. It scheduled two occurrences, recorded separate attendance, opened the exact approval from the Action centre, approved the session, preserved the attendance history and cleared the approval action. The regression identifies the submitted session by its link because either group learner can be the primary learner.
+- **Finance handoff** Both real-auth invoice and payroll browser regressions passed with the updated PDFs. They covered invoice issue, receipts and voids, payroll generation and period lock, duplicate rejection, payout settlement and reconciliation. Authenticated Edge checks also validated a newly issued group learner invoice, an individual invoice, a receipt and a paid payslip.
+- **Group finance regression** The new group finance suite and five existing database suites passed 218 assertions on the migrated disposable stack. The real-auth browser run saved a tutor group rate, issued two learner invoices from the Action centre for the same approved session, and generated one flat-rate payroll line. The 26 focused frontend tests, React type check, Edge type check and production React build passed.
+- **Release** The production workflow applies the matching Supabase migration and Edge Functions, then verifies schedules before publishing the portal. The production rollout depends on the exact revision passing the Release Gates and the existing production approval.
 
 ### Remediation implementation history
 

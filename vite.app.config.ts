@@ -100,7 +100,8 @@ export default defineConfig(({ command, mode }) => {
       ...(command === 'serve' ? [localSupabaseCsp(process.env.VITE_SUPABASE_URL || env.VITE_SUPABASE_URL || ''), localRuntimeConfig(env.FORMSPREE_ENDPOINT || '')] : []),
     ],
   define: {
-    'process.env.NODE_ENV': JSON.stringify('production'),
+    // Keep the React runtime aligned with Vite's JSX transform.
+    'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV ?? (command === 'build' ? 'production' : 'development')),
   },
   build: {
     outDir: path.resolve(rootDir, 'react-app-dist'),

@@ -120,9 +120,8 @@ test('admin invoicing generates session invoices, branded PDFs, receipts, duplic
   await expect(dialog).toBeHidden();
 
   // Create draft invoice from completed session (custom hourly rate) + manual item + discount
-  await page.getByRole('button', { name: 'New invoice' }).click();
-  await dialog.getByLabel('Find student').fill('Local Supabase Learner');
-  await dialog.getByLabel('Student', { exact: true }).selectOption({ label: 'Local Supabase Learner' });
+  await page.goto(`/dashboard/admin/invoices?student=${sessionA.studentId}`);
+  await expect(dialog.getByLabel('Student', { exact: true })).toHaveValue(sessionA.studentId);
   const sessionCheckbox = dialog.locator(`#session-check-${sessionA.sessionId}`);
   await expect(sessionCheckbox).toBeVisible();
   await sessionCheckbox.check();
