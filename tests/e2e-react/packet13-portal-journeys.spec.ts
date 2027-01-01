@@ -349,10 +349,9 @@ for (const viewport of viewports) {
       await expect(actions.getByText(/Unavailable workflows:.*Sessions and attendance/)).toHaveCount(0);
       await expect(review).toHaveCount(0);
       await actions.getByLabel('Workflow').selectOption('payroll');
-      const payrollReason = group
-        ? /Group tutoring rate missing|approved sessions? (has|have) no payroll statement line/
-        : /approved sessions? (has|have) no payroll statement line/;
-      await expect(actions.getByText(payrollReason).first()).toBeVisible();
+      const payrollAction = actions.getByRole('listitem').filter({ hasText: 'Local Supabase Tutor' })
+        .filter({ hasText: /approved sessions? (has|have) no payroll statement line/ });
+      await expect(payrollAction.first()).toBeVisible();
 
       expect(runtimeFailures).toEqual([]);
     });

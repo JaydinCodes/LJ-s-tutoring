@@ -306,8 +306,9 @@ async function payrollActions(client: Client): Promise<OperationalAction[]> {
   }
   const missingActions = Array.from(missingByTutorWeek, ([key, row]): OperationalAction => ({
     id: `payroll-missing-${key}`, context: row.name, date: row.week, dateLabel: 'Week of', urgent: row.groupRateMissing,
-    reason: row.groupRateMissing ? 'Set the tutor’s rate per group occurrence before generating this week’s payroll.'
-      : `${row.count} approved ${row.count === 1 ? 'session has' : 'sessions have'} no payroll statement line. Review the week’s integrity checks before generating payroll.`,
+    reason: `${row.count} approved ${row.count === 1 ? 'session has' : 'sessions have'} no payroll statement line. ${row.groupRateMissing
+      ? 'Set the tutor’s rate per group occurrence before generating this week’s payroll.'
+      : 'Review the week’s integrity checks before generating payroll.'}`,
     status: row.groupRateMissing ? 'Group tutoring rate missing' : 'Payroll generation required',
     to: row.groupRateMissing ? link('tutors', { tutor: row.tutorId }) : link('payroll', { week: row.week }),
     label: row.groupRateMissing ? 'Set group tutoring rate' : 'Review payroll week',
