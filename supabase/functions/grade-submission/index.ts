@@ -365,7 +365,6 @@ async function markFailure(
   if (result.error) {
     console.error('grade_submission_fail_update_failed', {
       submission_id: submission.id,
-      message: result.error.message,
     });
   }
 
@@ -412,7 +411,6 @@ async function markSuccess(
   if (result.error) {
     console.error('grade_submission_complete_update_failed', {
       submission_id: submission.id,
-      message: result.error.message,
     });
   }
 
@@ -832,7 +830,7 @@ export default {
         const message = error instanceof Error ? error.message : 'grade_submission_failed';
         console.error('grade_submission_unhandled_error', {
           submission_id: claimed.id,
-          message,
+          status: statusForError(message),
         });
         await markFailure(
           admin,
@@ -863,9 +861,7 @@ export default {
           }).rpc('claim_next_ai_grading_job');
 
         if (claimed.error) {
-          console.error('claim_ai_grading_job_failed', {
-            message: claimed.error.message,
-          });
+          console.error('claim_ai_grading_job_failed');
           return jsonResponse({ error: 'grade_submission_failed' }, 500, origin);
         }
 
@@ -913,7 +909,6 @@ export default {
     if (claimResult.error) {
       console.error('claim_ai_grading_job_failed', {
         submission_id: submissionId,
-        message: claimResult.error.message,
       });
       return jsonResponse({ error: 'grade_submission_failed' }, 500, origin);
     }

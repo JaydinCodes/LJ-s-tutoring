@@ -1,3 +1,4 @@
+import { withOperationTelemetry } from '../_shared/operation-telemetry.mts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { z } from 'npm:zod@3';
 import { isTrustedServiceWorkerToken, isTrustedWorkerSecretHeader } from '../_shared/trusted-worker.ts';
@@ -19,7 +20,7 @@ function safeErrorCode(error: unknown) {
   return 'dispatch_failed';
 }
 
-Deno.serve(async (request) => {
+Deno.serve(withOperationTelemetry('dispatch-notification-outbox', Deno.env.get('DENO_DEPLOYMENT_ID'), async (request, setJobCounts) => {
   if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
   const url = Deno.env.get('SUPABASE_URL');
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
@@ -40,6 +41,7 @@ Deno.serve(async (request) => {
     const { data, error } = await admin.rpc('claim_next_notification_outbox_event');
     if (error) {
       console.error('notification_outbox_claim_failed', { code: error.code });
+      setJobCounts({ dispatched, failed });
       return json({ error: 'outbox_unavailable', dispatched, failed }, 503);
     }
     const claim = (Array.isArray(data) ? data[0] : data) as ClaimedEvent | null;
@@ -63,5 +65,6 @@ Deno.serve(async (request) => {
     if (failure.error) console.error('notification_outbox_failure_record_failed', { code: failure.error.code });
   }
 
+  setJobCounts({ dispatched, failed });
   return json({ dispatched, failed });
-});
+}));

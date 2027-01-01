@@ -23,6 +23,14 @@ vm.runInNewContext(compile('_shared/deletion-worker-request.ts'), { exports: sha
 
 function worker(name, overrides = {}) {
   const calls = [];
+  const telemetryEvents = [];
+  const telemetry = {};
+  vm.runInNewContext(compile('_shared/operation-telemetry.mts'), {
+    exports: telemetry,
+    crypto: globalThis.crypto,
+    performance,
+    console: { log: (entry) => telemetryEvents.push(JSON.parse(entry)) },
+  });
   let handler;
   const admin = {
     rpc: async (rpc, args) => {
@@ -52,6 +60,7 @@ function worker(name, overrides = {}) {
     'npm:@supabase/supabase-js@2': { createClient: () => admin },
     'npm:zod@3': zod,
     '../_shared/deletion-worker-request.ts': shared,
+    '../_shared/operation-telemetry.mts': telemetry,
     '../_shared/moodle-revocation.ts': {
       revokeMoodleLearner: async (input) => {
         calls.push(['revokeMoodleLearner', input]);
@@ -73,6 +82,7 @@ function worker(name, overrides = {}) {
   });
   return {
     calls,
+    telemetryEvents,
     request: (token = serviceKey, body = JSON.stringify({ requestId }), method = 'POST', origin = 'https://admin.projectodysseus.live') =>
       handler(new Request('http://localhost/deletion', {
         method,
@@ -92,8 +102,12 @@ function claimedStudent(rpc) {
 }
 
 test('student worker completes Moodle suspension before data erasure and uses one claim through completion', async () => {
-  const { calls, request } = worker('process-privacy-deletion', { rpc: claimedStudent });
+  const { calls, request, telemetryEvents } = worker('process-privacy-deletion', { rpc: claimedStudent });
   assert.equal((await request()).status, 200);
+  assert.equal(telemetryEvents.length, 1);
+  assert.equal(telemetryEvents[0].operation, 'process-privacy-deletion');
+  assert.equal(telemetryEvents[0].category, 'completed');
+  assert.equal(telemetryEvents[0].http_status, 200);
 
   const names = calls.map(([name]) => name);
   assert.ok(names.includes('revokeMoodleLearner'));
@@ -110,13 +124,16 @@ test('student worker completes Moodle suspension before data erasure and uses on
 });
 
 test('failed Moodle suspension leaves erasure pending and records the error against the worker claim', async () => {
-  const { calls, request } = worker('process-privacy-deletion', {
+  const { calls, request, telemetryEvents } = worker('process-privacy-deletion', {
     rpc: claimedStudent,
     revocation: { status: 'failed', error: 'moodle_remote_revocation_failed' },
   });
   const response = await request();
   assert.equal(response.status, 503);
   assert.equal((await response.json()).stage, 'moodle_revocation');
+  assert.equal(telemetryEvents.length, 1);
+  assert.equal(telemetryEvents[0].category, 'service_failure');
+  assert.equal(telemetryEvents[0].http_status, 503);
   assert.ok(!calls.some(([name]) => name === 'erase_student_privacy_data' || name === 'finalize_student_privacy_deletion'));
   const failure = calls.find(([name]) => name === 'record_student_privacy_deletion_error')[1];
   assert.equal(failure.p_claim_token, calls[0][1].p_claim_token);
@@ -161,12 +178,18 @@ test('a failed draft payslip removal leaves the tutor deletion retryable', async
 
 for (const name of ['process-tutor-deletion', 'process-privacy-deletion']) {
   test(`${name} rejects suspended administrators and malformed JSON`, async () => {
-    const { calls, request } = worker(name, { profile: { role: 'admin', account_status: 'suspended' } });
+    const { calls, request, telemetryEvents } = worker(name, { profile: { role: 'admin', account_status: 'suspended' } });
     assert.equal((await request('user-token')).status, 403);
     assert.equal((await request(serviceKey, '{')).status, 400);
     const preflight = await request(serviceKey, '', 'OPTIONS', 'https://example.com');
     assert.equal(preflight.status, 204);
     assert.equal(preflight.headers.get('access-control-allow-origin'), null);
     assert.equal(calls.length, 0);
+    if (name === 'process-privacy-deletion') {
+      assert.deepEqual(telemetryEvents.map(({ http_status, category }) => [http_status, category]), [
+        [403, 'access_denied'],
+        [400, 'request_rejected'],
+      ]);
+    }
   });
 }

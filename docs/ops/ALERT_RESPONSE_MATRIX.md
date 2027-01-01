@@ -1,5 +1,7 @@
 # Alert Response Matrix
 
+Use the [current incident runbook](../operations/INCIDENT_RUNBOOK.md) for Packet 19R routing, scope and recovery. The original launch matrix follows.
+
 ## Purpose
 
 Define first-response actions for the signals the current static React +

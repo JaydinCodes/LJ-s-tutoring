@@ -58,15 +58,21 @@ mustNotInclude(
   /^\s*environment:\s*production\s*$/m,
   'protected production environment on scheduled uptime job',
 );
+const probes = read('scripts/probe-production-health.cjs');
+const alerts = read('scripts/route-production-health-alert.cjs');
+mustInclude(uptime, /node scripts\/probe-production-health\.cjs/, 'scheduled probe runner');
+mustInclude(uptime, /route-production-health-alert\.cjs/, 'scheduled alert router');
+mustInclude(uptime, /github\.event\.repository\.default_branch/, 'default-branch alert guard');
 for (const [endpointPattern, description] of [
   [/\/health\.json/, '/health.json probe'],
   [/\/auth\/v1\/health/, '/auth/v1/health probe'],
   [/\/rest\/v1\/rpc\/monitoring_health_probe/, '/rest/v1/rpc/monitoring_health_probe probe'],
 ]) {
-  mustInclude(uptime, endpointPattern, description);
+  mustInclude(probes, endpointPattern, description);
 }
-mustInclude(uptime, /content-type:.*application\/json/i, 'web JSON content-type assertion');
-mustInclude(uptime, /if: failure\(\)/, 'failed-probe notification step');
+mustInclude(probes, /content-type.*application\/json/i, 'JSON content-type assertion');
+mustInclude(alerts, /issues\.create/, 'incident notification');
+mustInclude(alerts, /state: 'closed'/, 'recovery closure');
 
 const reporting = read('src/lib/monitoring/errorReporting.ts');
 for (const [pattern, description] of [

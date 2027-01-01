@@ -1,3 +1,4 @@
+import { withOperationTelemetry } from '../_shared/operation-telemetry.mts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { renderInvoiceDocument, type InvoiceDocument } from '../admin-invoicing/pdf.ts';
 import { renderProgressReportDocument, type ProgressReportDocument } from '../progress-report-pdf/pdf.ts';
@@ -455,7 +456,7 @@ async function sendWhatsApp(message: ClaimedMessage, recipient: ReturnType<typeo
   return id;
 }
 
-Deno.serve(async (request) => {
+Deno.serve(withOperationTelemetry('dispatch-communications', Deno.env.get('DENO_DEPLOYMENT_ID'), async (request, setJobCounts) => {
   if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
   const url = Deno.env.get('SUPABASE_URL');
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
@@ -496,6 +497,7 @@ Deno.serve(async (request) => {
     const claimResult = await admin.rpc('claim_next_communication_message');
     if (claimResult.error) {
       console.error('communication_claim_failed', claimResult.error.code);
+      setJobCounts({ scheduled, dispatched, failed, unknown });
       return json({ error: 'outbox_unavailable', scheduled, dispatched, failed, unknown }, 503);
     }
     const message = (Array.isArray(claimResult.data) ? claimResult.data[0] : claimResult.data) as ClaimedMessage | null;
@@ -538,5 +540,6 @@ Deno.serve(async (request) => {
       if (failure.error) console.error('communication_failure_record_failed', failure.error.code);
     }
   }
+  setJobCounts({ scheduled, dispatched, failed, unknown });
   return json({ scheduled, dispatched, failed, unknown });
-});
+}));

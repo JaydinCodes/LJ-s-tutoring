@@ -13,6 +13,10 @@ function compile(relativePath) {
 
 const evaluator = {};
 vm.runInNewContext(compile('src/features/learning/learningResponseEvaluator.ts'), { exports: evaluator });
+const telemetry = {};
+vm.runInNewContext(compile('supabase/functions/_shared/operation-telemetry.mts'), {
+  exports: telemetry, performance, crypto: globalThis.crypto, console: { log: () => {} },
+});
 const worker = compile('supabase/functions/evaluate-learning-attempt/index.ts');
 const fixtureId = '10000000-0000-4000-8000-000000000001';
 const body = {
@@ -63,6 +67,7 @@ function setup(initialStatus = 'submitted', allowed = true) {
     'npm:zod@3': zod,
     '../../../src/features/learning/learningResponseEvaluator.ts': evaluator,
     './masteryEvidence.ts': { updateSkillMastery: async () => {} },
+    '../_shared/operation-telemetry.mts': telemetry,
   };
   vm.runInNewContext(worker, {
     exports: {}, require: (name) => imports[name], Response, TextDecoder, console,

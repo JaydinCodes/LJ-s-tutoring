@@ -80,20 +80,6 @@ function extractOpenAiCompatibleDelta(payload: string): string {
   }
 }
 
-async function readAssistantError(response: Response): Promise<string> {
-  const text = await response.text();
-  if (!text) return response.statusText || 'request_failed';
-  try {
-    const parsed = JSON.parse(text) as { error?: { message?: string } | string; message?: string };
-    if (typeof parsed.error === 'string') return parsed.error;
-    if (parsed.error && typeof parsed.error === 'object' && parsed.error.message) return parsed.error.message;
-    if (parsed.message) return parsed.message;
-  } catch {
-    return text.slice(0, 300);
-  }
-  return response.statusText || 'request_failed';
-}
-
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -232,8 +218,8 @@ Deno.serve(async (req) => {
   if (!upstream.ok || !upstream.body) {
     clearTimeout(timeoutId);
     req.signal.removeEventListener('abort', abortUpstream);
-    const providerMessage = upstream.body ? await readAssistantError(upstream) : 'groq_stream_unavailable';
-    console.error('groq_upstream_failed', { status: upstream.status, message: providerMessage });
+    await upstream.body?.cancel().catch(() => {});
+    console.error('groq_upstream_failed', { status: upstream.status });
     return json({ error: 'assistant_provider_error', providerStatus: upstream.status }, 502);
   }
 
