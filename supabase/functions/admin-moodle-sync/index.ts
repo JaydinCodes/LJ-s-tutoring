@@ -9,6 +9,7 @@
 // - MOODLE_BASE_URL (HTTPS origin, e.g. https://moodle.projectodysseus.live)
 // - MOODLE_ADMIN_TOKEN (server-side-only token for Moodle's `odysseus_admin_sync` service)
 
+import { withOperationTelemetry } from '../_shared/operation-telemetry.mts';
 import { createAdminMoodleSyncHandler } from './handler.ts';
 
 const handler = createAdminMoodleSyncHandler({
@@ -18,4 +19,4 @@ const handler = createAdminMoodleSyncHandler({
   moodleAdminToken: Deno.env.get('MOODLE_ADMIN_TOKEN') ?? '',
 });
 
-Deno.serve(handler);
+Deno.serve(withOperationTelemetry('admin-moodle-sync', Deno.env.get('DENO_DEPLOYMENT_ID'), handler));

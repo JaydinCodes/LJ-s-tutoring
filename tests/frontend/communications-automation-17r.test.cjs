@@ -22,6 +22,7 @@ const compile = (src) => ts.transpileModule(src, {
 const compiledDispatcher = compile(dispatcherSource);
 const compiledWebhook = compile(webhookSource);
 const compiledTrustedWorker = compile(trustedWorkerSource);
+const compiledTelemetry = compile(read('supabase/functions/_shared/operation-telemetry.mts'));
 
 function createDispatcherHarness({
   env = {},
@@ -33,6 +34,7 @@ function createDispatcherHarness({
   const rpcCalls = [];
   const fetchCalls = [];
   const queue = [...claimedMessages];
+  const telemetry = [];
 
   const baseEnv = {
     SUPABASE_URL: 'https://fixture.test',
@@ -53,6 +55,14 @@ function createDispatcherHarness({
   vm.runInNewContext(compiledTrustedWorker, {
     exports: trustedExports,
     Deno: { env: { get: (k) => baseEnv[k] } },
+  });
+
+  const telemetryExports = {};
+  vm.runInNewContext(compiledTelemetry, {
+    exports: telemetryExports,
+    performance,
+    crypto: globalThis.crypto,
+    console: { log: (entry) => telemetry.push(JSON.parse(entry)) },
   });
 
   const sandbox = {
@@ -97,6 +107,7 @@ function createDispatcherHarness({
         };
       }
       if (id.includes('trusted-worker')) return trustedExports;
+      if (id === '../_shared/operation-telemetry.mts') return telemetryExports;
       if (id.includes('pdf.ts')) return { renderInvoiceDocument: async () => new Uint8Array(), renderProgressReportDocument: async () => new Uint8Array() };
       throw new Error(`Unexpected import: ${id}`);
     },
@@ -107,7 +118,7 @@ function createDispatcherHarness({
   };
 
   vm.runInNewContext(compiledDispatcher, sandbox);
-  return { handler, rpcCalls, fetchCalls, env: baseEnv };
+  return { handler, rpcCalls, fetchCalls, telemetry, env: baseEnv };
 }
 
 function createWebhookHarness({ env = {}, rpcImpl } = {}) {
@@ -245,7 +256,7 @@ test('Resend timeout schedules retry with provider_timeout and recovers with sta
 
 test('WhatsApp timeout records unknown delivery outcome instead of auto-retrying', async () => {
   const msg = sampleWhatsAppMessage();
-  const { handler, rpcCalls, fetchCalls, env } = createDispatcherHarness({
+  const { handler, rpcCalls, fetchCalls, telemetry, env } = createDispatcherHarness({
     claimedMessages: [msg],
     fetchImpl: async () => {
       throw new DOMException('Provider request timed out', 'TimeoutError');
@@ -259,6 +270,8 @@ test('WhatsApp timeout records unknown delivery outcome instead of auto-retrying
   }));
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { scheduled: 0, dispatched: 0, failed: 0, unknown: 1 });
+  assert.equal(telemetry[0].category, 'job_outcomes_unknown');
+  assert.equal(telemetry[0].unknown, 1);
 
   const failCall = rpcCalls.find((c) => c.name === 'fail_communication_message');
   assert.equal(failCall.args.p_retryable, false);

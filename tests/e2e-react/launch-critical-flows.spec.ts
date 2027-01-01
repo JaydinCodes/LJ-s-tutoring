@@ -43,6 +43,30 @@ async function loginAs(page: Page, role: SmokeRole) {
 test.use({ viewport: { width: 390, height: 900 } });
 
 for (const width of [390, 1440]) {
+  test('admin can reach production health guidance at ' + width + 'px', async ({ page, baseURL }) => {
+    if (!baseURL) throw new Error('Playwright baseURL is required');
+    const appOrigin = new URL(baseURL).origin;
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width, height: 900 });
+    await page.addInitScript((email) => {
+      window.localStorage.setItem('project-odysseus:e2e-auth', JSON.stringify({ role: 'admin', email }));
+    }, mockEmail('admin'));
+    await page.route('**/*', (route) => {
+      const url = new URL(route.request().url());
+      return url.origin === appOrigin ? route.continue() : route.abort();
+    });
+    await page.goto('/dashboard/admin/ops-runbook', { waitUntil: 'domcontentloaded' });
+
+    await expect(page.getByRole('heading', { name: 'Production service health' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('link', { name: 'Latest uptime checks' })).toHaveAttribute('href', /\/actions\/workflows\/uptime-check\.yml$/);
+    await expect(page.getByRole('link', { name: 'Open uptime incidents' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Incident response and recovery' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
+
+for (const width of [390, 1440]) {
   test(`admin batch release previews and gates reviewed content at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 960 });
     await page.addInitScript((email) => window.localStorage.setItem('project-odysseus:e2e-auth', JSON.stringify({ role: 'admin', email })), mockEmail('admin'));

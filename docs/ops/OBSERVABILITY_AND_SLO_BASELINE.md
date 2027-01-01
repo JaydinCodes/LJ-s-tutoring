@@ -1,5 +1,7 @@
 # Observability And SLO Baseline
 
+Current production checks and measurements are in [Production observability](../operations/OBSERVABILITY.md). The original launch baseline follows.
+
 This baseline applies to the current static React + Supabase architecture. The
 retired Fastify Prometheus counters, Grafana dashboard, `/metrics`, and `/ready`
 probe were removed because validating unused telemetry produced misleading

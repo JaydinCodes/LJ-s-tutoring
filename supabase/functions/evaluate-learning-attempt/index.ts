@@ -1,3 +1,4 @@
+import { withOperationTelemetry } from '../_shared/operation-telemetry.mts';
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { z } from 'npm:zod@3';
 import { evaluateLearningResponse, type EvaluationResult } from '../../../src/features/learning/learningResponseEvaluator.ts';
@@ -152,7 +153,7 @@ function rejectedRpc(error: { code: string }, safeCode: string) {
   return error.code === '42501' ? json({ error: 'not_authorized' }, 403) : json({ error: safeCode }, 400);
 }
 
-Deno.serve(async (request) => {
+Deno.serve(withOperationTelemetry('evaluate-learning-attempt', Deno.env.get('DENO_DEPLOYMENT_ID'), async (request) => {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
 
@@ -248,4 +249,4 @@ Deno.serve(async (request) => {
 
   return json({ attempt_id: attemptId, attempt_status: attempt.status,
     evaluation: review ? null : evaluationPayload(attempt, computed) });
-});
+}));

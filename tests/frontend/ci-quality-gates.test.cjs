@@ -233,14 +233,10 @@ test('uptime monitoring validates the exact web and Supabase health contracts', 
   assert.match(workflow, /vars\.SUPABASE_URL/);
   assert.match(workflow, /secrets\.SUPABASE_ANON_KEY/);
   assert.match(workflow, /permissions:[\s\S]*contents: read[\s\S]*issues: write/);
-  assert.match(workflow, /content-type:\.\*application\/json/);
-  assert.match(workflow, /keys == \["service", "status", "version"\]/);
-  assert.match(workflow, /\.version == "1"/);
-  assert.match(workflow, /\/auth\/v1\/health/);
-  assert.match(workflow, /\/rest\/v1\/rpc\/monitoring_health_probe/);
-  assert.match(workflow, /type == "array" and length == 1 and \.\[0\]\.status == "ok"/);
-  assert.match(workflow, /issues\.listForRepo/);
-  assert.match(workflow, /issues\.createComment/);
+  assert.match(workflow, /node scripts\/probe-production-health\.cjs/);
+  assert.match(workflow, /route-production-health-alert\.cjs/);
+  assert.match(workflow, /steps\.health\.outcome/);
+  assert.match(workflow, /github\.event\.repository\.default_branch/);
   assert.doesNotMatch(workflow, /skipping/i);
 });
 

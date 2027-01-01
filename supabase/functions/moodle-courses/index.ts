@@ -11,6 +11,7 @@
 // - MOODLE_BASE_URL (optional HTTPS origin, e.g. https://moodle.projectodysseus.live;
 //   when unset, the function fails closed with 503 retry_later after caller checks).
 
+import { withOperationTelemetry } from '../_shared/operation-telemetry.mts';
 import { createProductionMoodleHandler } from './handler.ts';
 
 const handler = createProductionMoodleHandler({
@@ -20,4 +21,4 @@ const handler = createProductionMoodleHandler({
   moodleBaseUrl: Deno.env.get('MOODLE_BASE_URL') ?? '',
 });
 
-Deno.serve(handler);
+Deno.serve(withOperationTelemetry('moodle-courses', Deno.env.get('DENO_DEPLOYMENT_ID'), handler));

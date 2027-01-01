@@ -5,6 +5,7 @@
 // cross-service transaction. The privacy request becomes approved only after
 // Auth ban, Storage deletion, DB erasure, Auth hard-delete, and receipt creation.
 
+import { withOperationTelemetry } from '../_shared/operation-telemetry.mts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { z } from 'npm:zod@3';
 import {
@@ -102,7 +103,7 @@ function chunks<T>(items: T[], size: number): T[][] {
   return result;
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withOperationTelemetry('process-privacy-deletion', Deno.env.get('DENO_DEPLOYMENT_ID'), async (req) => {
   const url = Deno.env.get('SUPABASE_URL') ?? '';
   const corsHeaders = deletionCorsHeaders(req, url);
   const json = (body: unknown, status = 200) =>
@@ -402,4 +403,4 @@ Deno.serve(async (req) => {
       statusForError(message),
     );
   }
-});
+}));

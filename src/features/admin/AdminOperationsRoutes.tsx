@@ -332,6 +332,17 @@ const governanceWorkflows = [
 export function AdminOpsRunbookRoute() {
   return (
     <DashboardShell title="Operations runbook" subtitle="Choose the workflow for the task you need to complete." section="admin">
+      <Card className="mb-4 space-y-2">
+        <h2 className="text-lg font-semibold">Production service health</h2>
+        <p className="text-sm text-slate-600 dark:text-slate-300">
+          Check the latest public service probes and open incidents. Use the incident runbook to verify signed-in workflows and worker queues.
+        </p>
+        <ul className="flex flex-wrap gap-x-5 text-sm">
+          <li><a className="inline-flex min-h-11 items-center underline" href="https://github.com/JaydinCodes/LJ-s-tutoring/actions/workflows/uptime-check.yml">Latest uptime checks</a></li>
+          <li><a className="inline-flex min-h-11 items-center underline" href="https://github.com/JaydinCodes/LJ-s-tutoring/issues?q=is%3Aissue+is%3Aopen+%22Uptime+check+failed%22+in%3Atitle">Open uptime incidents</a></li>
+          <li><a className="inline-flex min-h-11 items-center underline" href="https://github.com/JaydinCodes/LJ-s-tutoring/blob/main/docs/operations/INCIDENT_RUNBOOK.md">Incident response and recovery</a></li>
+        </ul>
+      </Card>
       <Card>
         <ul className="grid gap-3 md:grid-cols-3">
           {governanceWorkflows.map(({ to, label, description }) => (
