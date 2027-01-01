@@ -11,6 +11,7 @@ function createAdminClient(url: string, serviceRoleKey: string) {
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 type Json = Record<string, unknown>;
+type FailureOutcome = 'failed' | 'unknown';
 type ClaimedMessage = {
   id: string;
   claim_token: string;
@@ -30,7 +31,12 @@ type ClaimedMessage = {
 };
 
 class DispatchError extends Error {
-  constructor(public code: string, public retryable = false) {
+  constructor(
+    public code: string,
+    public retryable = false,
+    public failureCategory = 'provider_rejected',
+    public outcome: FailureOutcome = 'failed',
+  ) {
     super(code);
   }
 }
@@ -43,11 +49,52 @@ function readBearer(request: Request) {
   return (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
 }
 
+function providerTimeoutMs() {
+  const configured = Number(Deno.env.get('COMMUNICATION_PROVIDER_TIMEOUT_MS') || '15000');
+  if (!Number.isFinite(configured)) return 15000;
+  return Math.min(45000, Math.max(1000, Math.trunc(configured)));
+}
+
 function safeProviderError(prefix: string, response: Response, body: unknown) {
   const detail = body && typeof body === 'object' && 'error' in body
     ? (typeof (body as Json).error === 'string' ? (body as Json).error : JSON.stringify((body as Json).error).slice(0, 120))
     : `${response.status}`;
   return `${prefix}_${String(detail).replace(/[^a-zA-Z0-9_.:-]+/g, '_').slice(0, 180)}`;
+}
+
+function isValidEmail(value: string | null | undefined): value is string {
+  if (!value) return false;
+  const trimmed = value.trim().toLowerCase();
+  return trimmed.length >= 5
+    && trimmed.length <= 254
+    && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed)
+    && !trimmed.endsWith('.invalid');
+}
+
+function normalizeWhatsAppNumber(value: string | null | undefined) {
+  if (!value) return '';
+  let digits = value.replace(/\D/g, '');
+  if (!digits || /^0+$/.test(digits)) return '';
+  if (/^0[1-9]\d{8}$/.test(digits)) {
+    digits = `27${digits.slice(1)}`;
+  }
+  return /^[1-9]\d{9,14}$/.test(digits) ? digits : '';
+}
+
+function isTimeoutError(error: unknown) {
+  if (!error || typeof error !== 'object') return false;
+  const name = 'name' in error ? String((error as { name?: unknown }).name || '') : '';
+  return name === 'TimeoutError' || name === 'AbortError';
+}
+
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new DOMException('Provider request timed out', 'TimeoutError')), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function effectiveRecipient(message: ClaimedMessage) {
@@ -60,8 +107,12 @@ function effectiveRecipient(message: ClaimedMessage) {
   }
   const email = Deno.env.get('COMMUNICATION_TEST_EMAIL');
   const phone = Deno.env.get('COMMUNICATION_TEST_WHATSAPP');
-  if (message.channel === 'email' && !email) throw new DispatchError('test_email_required', false);
-  if (message.channel === 'whatsapp' && !phone) throw new DispatchError('test_whatsapp_required', false);
+  if (message.channel === 'email' && !email) {
+    throw new DispatchError('test_email_required', false, 'test_recipient_missing', 'failed');
+  }
+  if (message.channel === 'whatsapp' && !phone) {
+    throw new DispatchError('test_whatsapp_required', false, 'test_recipient_missing', 'failed');
+  }
   return { email, phone };
 }
 
@@ -71,9 +122,13 @@ function escapeHtml(value: string) {
   })[character] || character);
 }
 
-function renderText(template: string, variables: Json) {
+function portalLoginUrl() {
   const publicUrl = (Deno.env.get('COMMUNICATION_PUBLIC_APP_URL') || 'http://localhost:5173').replace(/\/$/, '');
-  let rendered = template.replaceAll('{{portal_url}}', `${publicUrl}/dashboard/login`);
+  return `${publicUrl}/dashboard/login`;
+}
+
+function renderText(template: string, variables: Json) {
+  let rendered = template.replaceAll('{{portal_url}}', portalLoginUrl());
   for (const [key, value] of Object.entries(variables)) {
     rendered = rendered.replaceAll(`{{${key}}}`, String(value ?? ''));
   }
@@ -101,7 +156,9 @@ async function buildDocument(admin: AdminClient, message: ClaimedMessage) {
 
   if (message.document_kind === 'progress_report') {
     const reportRes = await admin.from('student_progress_reports').select('*').eq('id', message.document_id).single();
-    if (reportRes.error || !reportRes.data) throw new DispatchError('document_progress_report_not_found', false);
+    if (reportRes.error || !reportRes.data) {
+      throw new DispatchError('document_progress_report_not_found', false, 'document_unavailable', 'failed');
+    }
     const report = reportRes.data;
     const [studentRes, issuerRes, guardiansRes] = await Promise.all([
       admin.from('students').select('id,grade,school,subjects,profile_id').eq('id', report.student_id).single(),
@@ -109,9 +166,13 @@ async function buildDocument(admin: AdminClient, message: ClaimedMessage) {
       admin.from('student_guardians').select('relationship_type,is_primary,guardians(full_name,status,archived_at)')
         .eq('student_id', report.student_id).eq('status', 'active').eq('can_receive_reports', true),
     ]);
-    if (studentRes.error || !studentRes.data) throw new DispatchError('document_context_unavailable', false);
+    if (studentRes.error || !studentRes.data) {
+      throw new DispatchError('document_context_unavailable', false, 'document_unavailable', 'failed');
+    }
     const profileRes = await admin.from('profiles').select('full_name').eq('id', studentRes.data.profile_id).single();
-    if (profileRes.error || !profileRes.data) throw new DispatchError('document_client_unavailable', false);
+    if (profileRes.error || !profileRes.data) {
+      throw new DispatchError('document_client_unavailable', false, 'document_unavailable', 'failed');
+    }
 
     const filename = `${report.report_number}-Progress-Report.pdf`;
     const path = report.pdf_storage_path || `${report.student_id}/${report.report_number}.pdf`;
@@ -161,10 +222,14 @@ async function buildDocument(admin: AdminClient, message: ClaimedMessage) {
   if (message.document_kind === 'receipt') {
     const result = await admin.from('payment_receipts').select('id,payment_id,amount,received_on,reversal_of')
       .eq('id', message.document_id).single();
-    if (result.error) throw new DispatchError('document_receipt_not_found', false);
+    if (result.error) {
+      throw new DispatchError('document_receipt_not_found', false, 'document_unavailable', 'failed');
+    }
     receipt = result.data as unknown as Json;
     const invoice = await admin.from('student_invoices').select('id').eq('payment_id', result.data.payment_id).single();
-    if (invoice.error) throw new DispatchError('document_invoice_not_found', false);
+    if (invoice.error) {
+      throw new DispatchError('document_invoice_not_found', false, 'document_unavailable', 'failed');
+    }
     invoiceId = invoice.data.id;
   }
 
@@ -172,15 +237,19 @@ async function buildDocument(admin: AdminClient, message: ClaimedMessage) {
     id,student_id,invoice_number,state,issued_on,due_on,issuer,subtotal,discount,total
   `).eq('id', invoiceId).single();
   if (invoiceResult.error || !invoiceResult.data.invoice_number || !invoiceResult.data.issued_on) {
-    throw new DispatchError('document_invoice_not_found', false);
+    throw new DispatchError('document_invoice_not_found', false, 'document_unavailable', 'failed');
   }
   const [studentResult, linesResult] = await Promise.all([
     admin.from('students').select('profile_id').eq('id', invoiceResult.data.student_id).single(),
     admin.from('student_invoice_lines').select('description,quantity,minutes,unit_price,amount').eq('invoice_id', invoiceId).order('position'),
   ]);
-  if (studentResult.error || linesResult.error) throw new DispatchError('document_context_unavailable', false);
+  if (studentResult.error || linesResult.error) {
+    throw new DispatchError('document_context_unavailable', false, 'document_unavailable', 'failed');
+  }
   const profileResult = await admin.from('profiles').select('full_name').eq('id', studentResult.data.profile_id).single();
-  if (profileResult.error) throw new DispatchError('document_client_unavailable', false);
+  if (profileResult.error) {
+    throw new DispatchError('document_client_unavailable', false, 'document_unavailable', 'failed');
+  }
   const invoice = invoiceResult.data;
   const receiptNumber = receipt ? `RCPT-${String(receipt.id).replaceAll('-', '').toUpperCase()}` : invoice.invoice_number;
   const state = receipt
@@ -211,7 +280,9 @@ async function buildDocument(admin: AdminClient, message: ClaimedMessage) {
     const pdf = new Blob([new Uint8Array(bytes)], { type: 'application/pdf' });
     const upload = await storage.upload(path, pdf, { contentType: 'application/pdf', upsert: false });
     cached = upload.error ? await storage.download(path) : { data: pdf, error: null };
-    if (!cached.data) throw new DispatchError('document_storage_unavailable', true);
+    if (!cached.data) {
+      throw new DispatchError('document_storage_unavailable', true, 'document_unavailable', 'failed');
+    }
   }
   const bytes = new Uint8Array(await cached.data.arrayBuffer());
   return { filename, bytes };
@@ -220,54 +291,87 @@ async function buildDocument(admin: AdminClient, message: ClaimedMessage) {
 async function sendEmail(admin: AdminClient, message: ClaimedMessage, recipient: ReturnType<typeof effectiveRecipient>) {
   const apiKey = Deno.env.get('RESEND_API_KEY');
   const from = Deno.env.get('COMMUNICATION_FROM_EMAIL');
-  if (!apiKey || !from) throw new DispatchError('email_provider_not_configured', false);
-  if (!recipient.email) throw new DispatchError('email_recipient_missing', false);
+  if (!apiKey || !from) {
+    throw new DispatchError('email_provider_not_configured', false, 'provider_not_configured', 'failed');
+  }
+  if (!recipient.email) {
+    throw new DispatchError('email_recipient_missing', false, 'recipient_invalid', 'failed');
+  }
+  if (!isValidEmail(recipient.email)) {
+    throw new DispatchError('email_recipient_invalid', false, 'recipient_invalid', 'failed');
+  }
   const body = renderText(message.body_snapshot, message.variables_json);
   const subject = renderText(message.subject_snapshot || 'Project Odysseus', message.variables_json);
   const document = await buildDocument(admin, message);
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-      'Idempotency-Key': `odysseus-communication-${message.id}`,
-    },
-    body: JSON.stringify({
-      from,
-      to: [recipient.email],
-      subject,
-      html: emailHtml(message, body),
-      text: body,
-      ...(Deno.env.get('COMMUNICATION_REPLY_TO') ? { reply_to: Deno.env.get('COMMUNICATION_REPLY_TO') } : {}),
-      ...(document ? { attachments: [{ filename: document.filename, content: base64(document.bytes) }] } : {}),
-    }),
-  });
+
+  let response: Response;
+  try {
+    response = await fetchWithTimeout('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        // Resend honors Idempotency-Key for 24h, allowing safe timeout/5xx retry without duplication.
+        'Idempotency-Key': `odysseus-communication-${message.id}`,
+      },
+      body: JSON.stringify({
+        from,
+        to: [recipient.email.trim().toLowerCase()],
+        subject,
+        html: emailHtml(message, body),
+        text: body,
+        ...(Deno.env.get('COMMUNICATION_REPLY_TO') ? { reply_to: Deno.env.get('COMMUNICATION_REPLY_TO') } : {}),
+        ...(document ? { attachments: [{ filename: document.filename, content: base64(document.bytes) }] } : {}),
+      }),
+    }, providerTimeoutMs());
+  } catch (error) {
+    if (isTimeoutError(error)) {
+      throw new DispatchError('resend_request_timeout', true, 'provider_timeout', 'failed');
+    }
+    throw new DispatchError('resend_network_error', true, 'ambiguous_network_error', 'failed');
+  }
+
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new DispatchError(safeProviderError('resend', response, payload), response.status === 429 || response.status >= 500);
+    const category = response.status === 429
+      ? 'provider_rate_limit'
+      : response.status >= 500
+        ? 'provider_server_error'
+        : 'provider_rejected';
+    throw new DispatchError(
+      safeProviderError('resend', response, payload),
+      response.status === 429 || response.status >= 500,
+      category,
+      'failed',
+    );
   }
   const id = payload && typeof payload === 'object' ? String((payload as Json).id || '') : '';
-  if (!id) throw new DispatchError('resend_message_id_missing', false);
+  if (!id) {
+    throw new DispatchError('resend_message_id_missing', false, 'ambiguous_provider_response', 'unknown');
+  }
   return id;
-}
-
-function normalizeWhatsAppNumber(value: string) {
-  return value.replace(/\D/g, '');
 }
 
 async function sendWhatsApp(message: ClaimedMessage, recipient: ReturnType<typeof effectiveRecipient>) {
   const accessToken = Deno.env.get('WHATSAPP_ACCESS_TOKEN');
   const phoneNumberId = Deno.env.get('WHATSAPP_PHONE_NUMBER_ID');
   const graphVersion = Deno.env.get('WHATSAPP_GRAPH_VERSION') || 'v23.0';
-  if (!accessToken || !phoneNumberId) throw new DispatchError('whatsapp_provider_not_configured', false);
-  if (!recipient.phone) throw new DispatchError('whatsapp_recipient_missing', false);
+  if (!accessToken || !phoneNumberId) {
+    throw new DispatchError('whatsapp_provider_not_configured', false, 'provider_not_configured', 'failed');
+  }
+  if (!recipient.phone) {
+    throw new DispatchError('whatsapp_recipient_missing', false, 'recipient_invalid', 'failed');
+  }
   const to = normalizeWhatsAppNumber(recipient.phone);
-  if (!to) throw new DispatchError('whatsapp_recipient_invalid', false);
+  if (!to) {
+    throw new DispatchError('whatsapp_recipient_invalid', false, 'recipient_invalid', 'failed');
+  }
   const templateName = message.provider_template_name_snapshot;
   const variables = Array.isArray(message.variable_names_snapshot)
     ? message.variable_names_snapshot as string[]
     : [];
   const messageBody = renderText(message.body_snapshot, message.variables_json);
+  const loginUrl = portalLoginUrl();
   const payload = templateName ? {
     messaging_product: 'whatsapp',
     recipient_type: 'individual',
@@ -278,23 +382,76 @@ async function sendWhatsApp(message: ClaimedMessage, recipient: ReturnType<typeo
       language: { code: message.provider_language_snapshot || 'en_ZA' },
       components: variables.length ? [{
         type: 'body',
-        parameters: variables.map((name) => ({ type: 'text', text: String(message.variables_json[name] ?? '').slice(0, 2000) })),
+        parameters: variables.map((name) => {
+          const raw = name === 'portal_url' && !message.variables_json[name]
+            ? loginUrl
+            : message.variables_json[name];
+          return { type: 'text', text: String(raw ?? '').slice(0, 2000) || '-' };
+        }),
       }] : [],
     },
     biz_opaque_callback_data: message.id,
   } : {
     messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'text', text: { preview_url: false, body: messageBody },
   };
-  const response = await fetch(`https://graph.facebook.com/${graphVersion}/${phoneNumberId}/messages`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
+
+  let response: Response;
+  try {
+    response = await fetchWithTimeout(`https://graph.facebook.com/${graphVersion}/${phoneNumberId}/messages`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }, providerTimeoutMs());
+  } catch (error) {
+    // Meta WhatsApp Cloud API does not provide an HTTP idempotency key.
+    // Record ambiguous/timed-out requests as `unknown` instead of auto-retrying
+    // so webhook reconciliation (via biz_opaque_callback_data) or admin review
+    // resolves the outcome without duplicate messages.
+    if (isTimeoutError(error)) {
+      throw new DispatchError('whatsapp_request_timeout', false, 'provider_timeout', 'unknown');
+    }
+    throw new DispatchError('whatsapp_network_ambiguous', false, 'ambiguous_network_error', 'unknown');
+  }
+
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new DispatchError(safeProviderError('whatsapp', response, result), response.status === 429 || response.status >= 500);
+  if (!response.ok) {
+    const metaError = result && typeof result === 'object' && typeof (result as Json).error === 'object' && (result as Json).error !== null
+      ? (result as Json).error as Json
+      : null;
+    const metaCode = metaError && metaError.code !== undefined ? Number(metaError.code) : null;
+    if (metaCode === 132001 || metaCode === 132015 || metaCode === 132016) {
+      throw new DispatchError(
+        `whatsapp_template_not_approved_${metaCode}`,
+        false,
+        'template_not_approved',
+        'failed',
+      );
+    }
+    if (metaCode === 131026 || metaCode === 131047 || metaCode === 131051) {
+      throw new DispatchError(
+        `whatsapp_recipient_rejected_${metaCode}`,
+        false,
+        'recipient_rejected',
+        'failed',
+      );
+    }
+    const category = response.status === 429
+      ? 'provider_rate_limit'
+      : response.status >= 500
+        ? 'provider_server_error'
+        : 'provider_rejected';
+    throw new DispatchError(
+      safeProviderError('whatsapp', response, result),
+      response.status === 429 || response.status >= 500,
+      category,
+      'failed',
+    );
+  }
   const id = result && typeof result === 'object' && Array.isArray((result as Json).messages)
     ? String((((result as Json).messages as Json[])[0]?.id || '')) : '';
-  if (!id) throw new DispatchError('whatsapp_message_id_missing', false);
+  if (!id) {
+    throw new DispatchError('whatsapp_message_id_missing', false, 'ambiguous_provider_response', 'unknown');
+  }
   return id;
 }
 
@@ -312,14 +469,26 @@ Deno.serve(async (request) => {
   let scheduled = 0;
   let dispatched = 0;
   let failed = 0;
+  let unknown = 0;
+
   if (input.enqueueReminders === true) {
     const result = await admin.rpc('enqueue_overdue_payment_reminders');
     if (result.error) return json({ error: 'reminder_schedule_unavailable' }, 503);
-    scheduled = Number(result.data || 0);
+    scheduled += Number(result.data || 0);
   }
   if (input.enqueueSessionReminders === true) {
     const result = await admin.rpc('enqueue_upcoming_session_reminders');
     if (result.error) return json({ error: 'session_reminder_schedule_unavailable' }, 503);
+    scheduled += Number(result.data || 0);
+  }
+  if (input.enqueueAssignmentReminders === true) {
+    const result = await admin.rpc('enqueue_upcoming_assignment_reminders');
+    if (result.error) return json({ error: 'assignment_reminder_schedule_unavailable' }, 503);
+    scheduled += Number(result.data || 0);
+  }
+  if (input.enqueueOperationalAlerts === true) {
+    const result = await admin.rpc('enqueue_operational_exception_alerts');
+    if (result.error) return json({ error: 'operational_alert_schedule_unavailable' }, 503);
     scheduled += Number(result.data || 0);
   }
 
@@ -327,7 +496,7 @@ Deno.serve(async (request) => {
     const claimResult = await admin.rpc('claim_next_communication_message');
     if (claimResult.error) {
       console.error('communication_claim_failed', claimResult.error.code);
-      return json({ error: 'outbox_unavailable', scheduled, dispatched, failed }, 503);
+      return json({ error: 'outbox_unavailable', scheduled, dispatched, failed, unknown }, 503);
     }
     const message = (Array.isArray(claimResult.data) ? claimResult.data[0] : claimResult.data) as ClaimedMessage | null;
     if (!message) break;
@@ -342,20 +511,32 @@ Deno.serve(async (request) => {
         p_provider: message.channel === 'email' ? 'resend' : 'whatsapp',
         p_provider_message_id: providerMessageId,
       });
-      if (completed.error) throw new DispatchError('completion_failed', false);
+      if (completed.error) {
+        throw new DispatchError('completion_failed', false, 'completion_record_failed', 'unknown');
+      }
       dispatched += 1;
     } catch (error) {
-      failed += 1;
-      const dispatchError = error instanceof DispatchError ? error : new DispatchError('ambiguous_provider_failure', false);
-      console.error('communication_dispatch_failed', { message_id: message.id, code: dispatchError.code });
+      const dispatchError = error instanceof DispatchError
+        ? error
+        : new DispatchError('ambiguous_provider_failure', false, 'ambiguous_network_error', 'unknown');
+      if (dispatchError.outcome === 'unknown') unknown += 1;
+      else failed += 1;
+      console.error('communication_dispatch_failed', {
+        message_id: message.id,
+        code: dispatchError.code,
+        category: dispatchError.failureCategory,
+        outcome: dispatchError.outcome,
+      });
       const failure = await admin.rpc('fail_communication_message', {
         p_message_id: message.id,
         p_claim_token: message.claim_token,
         p_error_code: dispatchError.code,
         p_retryable: dispatchError.retryable,
+        p_failure_category: dispatchError.failureCategory,
+        p_outcome: dispatchError.outcome,
       });
       if (failure.error) console.error('communication_failure_record_failed', failure.error.code);
     }
   }
-  return json({ scheduled, dispatched, failed });
+  return json({ scheduled, dispatched, failed, unknown });
 });

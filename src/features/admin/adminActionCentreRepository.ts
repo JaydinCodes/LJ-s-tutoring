@@ -331,17 +331,84 @@ async function payrollActions(client: Client): Promise<OperationalAction[]> {
 }
 
 async function communicationActions(client: Client): Promise<OperationalAction[]> {
-  const rows = await readRows((from, to) => client.from('communication_messages')
-    .select('id, recipient_name, channel, status, failed_at, updated_at')
-    .in('status', ['failed', 'dead_lettered', 'blocked']).order('id').range(from, to));
-  return rows.map((row) => ({
-    id: `message-${row.id}`, context: row.recipient_name ?? 'Client communication',
-    date: row.failed_at ?? row.updated_at, dateLabel: row.failed_at ? 'Failed' : 'Updated',
-    urgent: row.status === 'dead_lettered' || row.status === 'blocked',
-    status: row.status === 'blocked' ? 'Delivery blocked' : row.status === 'dead_lettered' ? 'Retries exhausted' : 'Delivery failed',
-    reason: `Review the ${row.channel === 'whatsapp' ? 'WhatsApp' : 'email'} delivery and retry when the issue is resolved.`,
-    to: link('communications', { message: row.id }), label: 'Review delivery',
+  type ActionMessageRow = {
+    id: string;
+    recipient_name: string | null;
+    channel: string;
+    status: string;
+    trigger_event?: string | null;
+    failure_category?: string | null;
+    last_error?: string | null;
+    failed_at: string | null;
+    unknown_at?: string | null;
+    updated_at: string | null;
+  };
+  type DeadOutboxRow = {
+    id: string;
+    event_key: string;
+    last_error: string | null;
+    updated_at: string;
+  };
+  const [messages, outboxFailures] = await Promise.all([
+    readRows<ActionMessageRow>((from, to) => client.from('communication_messages')
+      .select('id, recipient_name, channel, status, failed_at, updated_at, last_error, trigger_event, failure_category, unknown_at')
+      .in('status', ['failed', 'dead_lettered', 'blocked', 'unknown'])
+      .order('id')
+      .range(from, to) as PromiseLike<{ data: ActionMessageRow[] | null; error: unknown }>),
+    readRows<DeadOutboxRow>((from, to) => client.from('notification_outbox_events')
+      .select('id, event_key, last_error, updated_at')
+      .eq('status', 'dead_lettered')
+      .order('id')
+      .range(from, to) as PromiseLike<{ data: DeadOutboxRow[] | null; error: unknown }>),
+  ]);
+
+  const messageItems = messages.map((row): OperationalAction => {
+    const channelLabel = row.channel === 'whatsapp' ? 'WhatsApp' : 'email';
+    const triggerLabel = row.trigger_event && row.trigger_event !== 'manual'
+      ? ` (${row.trigger_event.replace(/[._]/g, ' ')})`
+      : '';
+    const categoryLabel = row.failure_category
+      ? ` Failure category: ${row.failure_category.replace(/_/g, ' ')}.`
+      : '';
+    const isUnknown = row.status === 'unknown';
+    const isBlocked = row.status === 'blocked';
+    const isExhausted = row.status === 'dead_lettered';
+    return {
+      id: `message-${row.id}`,
+      context: row.recipient_name ?? 'Client communication',
+      date: isUnknown ? (row.unknown_at ?? row.updated_at) : (row.failed_at ?? row.updated_at),
+      dateLabel: isUnknown ? 'Outcome unknown since' : row.failed_at ? 'Failed' : 'Updated',
+      urgent: isExhausted || isBlocked || isUnknown || row.status === 'failed',
+      status: isUnknown
+        ? 'Delivery outcome unknown'
+        : isBlocked
+          ? 'Delivery blocked'
+          : isExhausted
+            ? 'Retries exhausted'
+            : 'Delivery failed',
+      reason: isUnknown
+        ? `The ${channelLabel} provider response${triggerLabel} was ambiguous or timed out. Verify delivery status before confirming a manual retry.${categoryLabel}`
+        : isBlocked
+          ? `The ${channelLabel} message${triggerLabel} was blocked by recipient preferences or permissions.${categoryLabel}`
+          : `Review the ${channelLabel} delivery${triggerLabel} and retry once the underlying issue is resolved.${categoryLabel}`,
+      to: link('communications', { message: row.id }),
+      label: 'Review delivery',
+    };
+  });
+
+  const outboxItems = outboxFailures.map((row): OperationalAction => ({
+    id: `outbox-${row.id}`,
+    context: 'In-app learner notification',
+    date: row.updated_at,
+    dateLabel: 'Updated',
+    urgent: true,
+    status: 'In-app notification failed',
+    reason: `Notification event ${row.event_key.split(':')[0]?.replace(/_/g, ' ') || 'update'} exhausted retries (${row.last_error || 'worker_failed'}). Review and retry in Communications.`,
+    to: link('communications', { tab: 'in-app', outbox: row.id }),
+    label: 'Review outbox',
   }));
+
+  return [...messageItems, ...outboxItems];
 }
 
 async function academicActions(

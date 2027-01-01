@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "graph_version_default": "v23.0",
+  "language": "en_ZA",
+  "category": "UTILITY",
+  "notes": "Declarative Meta WhatsApp Business Cloud API template definitions matching public.communication_templates variable_names order. Examples are synthetic placeholders with zero learner or guardian PII.",
+  "templates": [
+    {
+      "db_key": "invoice.whatsapp",
+      "name": "project_odysseus_invoice",
+      "language": "en_ZA",
+      "category": "UTILITY",
+      "initial_status": "approved",
+      "variable_names": ["recipient_name", "invoice_number", "client_name", "total", "due_on", "issuer_name"],
+      "body_text": "Hello {{1}}, invoice {{2}} for {{3}} is ready. Amount due: R{{4}} by {{5}}. Thank you, {{6}}.",
+      "body_examples": ["Alex Guardian", "ODO-2027-000101", "Sam Learner", "500.00", "15 Feb 2027", "Project Odysseus"]
+    },
+    {
+      "db_key": "receipt.whatsapp",
+      "name": "project_odysseus_receipt",
+      "language": "en_ZA",
+      "category": "UTILITY",
+      "initial_status": "approved",
+      "variable_names": ["recipient_name", "amount", "client_name", "paid_on", "receipt_number", "issuer_name"],
+      "body_text": "Hello {{1}}, payment of R{{2}} for {{3}} was received on {{4}}. Receipt {{5}} is ready. Thank you, {{6}}.",
+      "body_examples": ["Alex Guardian", "500.00", "Sam Learner", "10 Feb 2027", "RCPT-20270210", "Project Odysseus"]
+    },
+    {
+      "db_key": "payment-reminder.whatsapp",
+      "name": "project_odysseus_payment_reminder",
+      "language": "en_ZA",
+      "category": "UTILITY",
+      "initial_status": "approved",
+      "variable_names": ["recipient_name", "invoice_number", "client_name", "balance", "due_on", "issuer_name"],
+      "body_text": "Hello {{1}}, invoice {{2}} for {{3}} has an outstanding balance of R{{4}} and was due on {{5}}. Payment reference: {{2}}. Thank you, {{6}}.",
+      "body_examples": ["Alex Guardian", "ODO-2027-000101", "Sam Learner", "500.00", "01 Feb 2027", "Project Odysseus"]
+    },
+    {
+      "db_key": "general.whatsapp",
+      "name": "project_odysseus_general",
+      "language": "en_ZA",
+      "category": "UTILITY",
+      "initial_status": "approved",
+      "variable_names": ["recipient_name", "message"],
+      "body_text": "Hello {{1}}, {{2}}",
+      "body_examples": ["Alex Guardian", "Please check the Project Odysseus portal for an update regarding this term."]
+    },
+    {
+      "db_key": "session-reminder.whatsapp",
+      "name": "project_odysseus_session_reminder",
+      "language": "en_ZA",
+      "category": "UTILITY",
+      "initial_status": "approved",
+      "variable_names": ["recipient_name", "client_name", "tutor_name", "session_date", "start_time", "mode", "location"],
+      "body_text": "Hello {{1}}, reminder: {{2}} has tutoring with {{3}} on {{4}} at {{5}} (SA time). Mode: {{6}}. {{7}}",
+      "body_examples": ["Alex Guardian", "Sam Learner", "Thabo Tutor", "12 Feb 2027", "15:00", "online", "Portal link available"]
+    },
+    {
+      "db_key": "progress-report.whatsapp",
+      "name": "odysseus_progress_report_ready",
+      "language": "en_ZA",
+      "category": "UTILITY",
+      "initial_status": "approved",
+      "variable_names": ["recipient_name", "student_name", "report_number", "period_label", "average_mark", "attendance_rate", "portal_url"],
+      "body_text": "Hi {{1}}, {{2}}'s progress report ({{3}}, {{4}}) is now ready. Average: {{5}} | Attendance: {{6}}. View it in the parent portal: {{7}}",
+      "body_examples": ["Alex Guardian", "Sam Learner", "RPT-2027-001", "Term 1", "78%", "95%", "https://projectodysseus.live/dashboard/login"]
+    },
+    {
+      "db_key": "allocation-changed.whatsapp",
+      "name": "project_odysseus_allocation_changed",
+      "language": "en_ZA",
+      "category": "UTILITY",
+      "initial_status": "pending_approval",
+      "variable_names": ["recipient_name", "client_name", "tutor_name", "subject_name", "effective_from"],
+      "body_text": "Hello {{1}}, {{2}} has been allocated to tutor {{3}} for {{4}} from {{5}}. View details in Project Odysseus.",
+      "body_examples": ["Alex Guardian", "Sam Learner", "Thabo Tutor", "Grade 9 Mathematics", "effective immediately"]
+    },
+    {
+      "db_key": "class-changed.whatsapp",
+      "name": "project_odysseus_class_changed",
+      "language": "en_ZA",
+      "category": "UTILITY",
+      "initial_status": "pending_approval",
+      "variable_names": ["recipient_name", "client_name", "class_name", "subject_name", "tutor_name"],
+      "body_text": "Hello {{1}}, {{2}} is enrolled in {{3}} ({{4}}) with tutor {{5}}. View details in Project Odysseus.",
+      "body_examples": ["Alex Guardian", "Sam Learner", "Grade 9 Maths Group A", "Mathematics", "Thabo Tutor"]
+    },
+    {
+      "db_key": "session-rescheduled.whatsapp",
+      "name": "project_odysseus_session_rescheduled",
+      "language": "en_ZA",
+      "category": "UTILITY",
+      "initial_status": "pending_approval",
+      "variable_names": ["recipient_name", "client_name", "tutor_name", "previous_slot", "session_date", "start_time", "mode"],
+      "body_text": "Hello {{1}}, tutoring for {{2}} with {{3}} moved from {{4}} to {{5}} at {{6}} (SA time). Mode: {{7}}.",
+      "body_examples": ["Alex Guardian", "Sam Learner", "Thabo Tutor", "12 Feb 2027 at 15:00", "14 Feb 2027", "16:00", "online"]
+    },
+    {
+      "db_key": "session-cancelled.whatsapp",
+      "name": "project_odysseus_session_cancelled",
+      "language": "en_ZA",
+      "category": "UTILITY",
+      "initial_status": "pending_approval",
+      "variable_names": ["recipient_name", "client_name", "tutor_name", "session_date", "start_time"],
+      "body_text": "Hello {{1}}, the tutoring session for {{2}} with {{3}} on {{4}} at {{5}} (SA time) has been cancelled. Contact your coordinator to reschedule.",
+      "body_examples": ["Alex Guardian", "Sam Learner", "Thabo Tutor", "12 Feb 2027", "15:00"]
+    },
+    {
+      "db_key": "assignment-published.whatsapp",
+      "name": "project_odysseus_assignment_published",
+      "language": "en_ZA",
+      "category": "UTILITY",
+      "initial_status": "pending_approval",
+      "variable_names": ["recipient_name", "client_name", "work_type", "assignment_title", "subject_name", "due_at"],
+      "body_text": "Hello {{1}}, new {{3}} \"{{4}}\" ({{5}}) is available for {{2}}. Due: {{6}}. Open it in Project Odysseus.",
+      "body_examples": ["Alex Guardian", "Sam Learner", "assignment", "Term 1 Fractions Practice", "Mathematics", "18 Feb 2027 15:00"]
+    },
+    {
+      "db_key": "assignment-reminder.whatsapp",
+      "name": "project_odysseus_assignment_reminder",
+      "language": "en_ZA",
+      "category": "UTILITY",
+      "initial_status": "pending_approval",
+      "variable_names": ["recipient_name", "client_name", "work_type", "assignment_title", "subject_name", "due_at"],
+      "body_text": "Hello {{1}}, reminder: {{2}}'s {{3}} \"{{4}}\" ({{5}}) is due {{6}} (SA time).",
+      "body_examples": ["Alex Guardian", "Sam Learner", "assignment", "Term 1 Fractions Practice", "Mathematics", "18 Feb 2027 15:00"]
+    }
+  ]
+}

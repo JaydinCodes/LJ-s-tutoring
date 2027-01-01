@@ -1,42 +1,44 @@
 # Client communications setup
 
-Project Odysseus uses a database outbox plus Supabase Edge Functions. The browser only queues approved requests; provider credentials remain in Edge Function secrets.
+Project Odysseus uses a database outbox (`communication_messages`) plus an in-app notification outbox (`notification_outbox_events`) processed by Supabase Edge Functions. The browser only queues approved requests; provider credentials remain in Edge Function secrets.
+
+See [COMMUNICATIONS_AUTOMATION_17R.md](../engineering/COMMUNICATIONS_AUTOMATION_17R.md) for the full trigger inventory, retry policy, governance controls, and delivery state machine.
 
 ## Providers
 
-### WhatsApp Business Cloud API
+### Email provider — Resend (Active primary channel)
 
+Project Odysseus runs all automated communications and operational notifications through **Email via Resend** (plus in-app notifications in `notification_outbox_events`).
+
+1. Verify your sender domain in Resend and configure SPF/DKIM DNS records.
+2. Create a sending-only API key limited to this domain (`RESEND_API_KEY`).
+3. Configure a Resend webhook pointing to `https://<project-ref>.supabase.co/functions/v1/communication-webhook`, subscribed to `email.sent`, `email.delivered`, `email.opened`, `email.bounced`, `email.complained`, and `email.delivery_delayed`, and save the signing secret (`whsec_...`) as `COMMUNICATION_EMAIL_WEBHOOK_SECRET`.
+
+### WhatsApp Business Cloud API (Paused / Optional)
+
+WhatsApp is **paused by default** across all automation rules (`channel_strategy = 'email_only'`) and is not required for staging or production operation. Leave all `WHATSAPP_*` secrets unset unless you choose to activate WhatsApp later.
+
+If re-enabled in the future:
 1. Create or select a Meta Business app and WhatsApp Business account.
 2. Register a business phone number and obtain its phone-number ID.
-3. Create and submit these approved templates, matching the variable order in `communication_templates`:
-   - `project_odysseus_invoice`
-   - `project_odysseus_receipt`
-   - `project_odysseus_payment_reminder`
-   - `project_odysseus_general`
-4. Configure this public webhook URL: `https://<project-ref>.supabase.co/functions/v1/communication-webhook`.
-5. Subscribe to WhatsApp message status events. Save the verify token, app secret and permanent access token in Supabase secrets.
-
-Meta requires approved templates for messages outside an active 24-hour customer-service window. Template names can be edited by an admin, but a changed name must already be approved in Meta.
-
-### Email provider
-
-The implemented provider is Resend. Verify the sender domain, configure SPF/DKIM, and create an API key limited to this project. Configure the Resend webhook to the same `communication-webhook` URL and subscribe to sent, delivered, opened, bounced, complained and delivery-delayed events.
+3. Submit and verify the 12 templates in [ops/communications/meta-whatsapp-templates.json](../../ops/communications/meta-whatsapp-templates.json) using [scripts/sync-meta-whatsapp-templates.cjs](../../scripts/sync-meta-whatsapp-templates.cjs).
+4. Configure the webhook URL `https://<project-ref>.supabase.co/functions/v1/communication-webhook` subscribed to `messages`.
 
 ## Supabase Edge Function secrets
 
-Set these with `supabase secrets set` for the linked production project:
+Set these with `supabase secrets set` for the linked project (only the Email / Resend secrets are required):
 
-- `COMMUNICATION_ENVIRONMENT=production`
+- `COMMUNICATION_ENVIRONMENT=production` (use `development` while testing with `COMMUNICATION_TEST_EMAIL`)
 - `COMMUNICATION_PUBLIC_APP_URL=https://<portal-domain>`
-- `COMMUNICATION_FROM_EMAIL=Project Odysseus <billing@verified-domain>`
-- `COMMUNICATION_REPLY_TO=billing@verified-domain`
+- `COMMUNICATION_FROM_EMAIL=Project Odysseus <notifications@verified-domain>`
+- `COMMUNICATION_REPLY_TO=support@verified-domain`
+- `COMMUNICATION_PROVIDER_TIMEOUT_MS=15000` (optional; bounded `1000`–`45000`)
 - `RESEND_API_KEY`
-- `COMMUNICATION_EMAIL_WEBHOOK_SECRET` (Resend/Svix signing secret)
-- `WHATSAPP_ACCESS_TOKEN`
-- `WHATSAPP_PHONE_NUMBER_ID`
-- `WHATSAPP_GRAPH_VERSION=v23.0`
-- `WHATSAPP_APP_SECRET`
-- `WHATSAPP_WEBHOOK_VERIFY_TOKEN`
+- `COMMUNICATION_EMAIL_WEBHOOK_SECRET` (Resend/Svix signing secret `whsec_...`)
+- `ODYSSEUS_WORKER_SECRET` (matching Vault secret `odysseus_worker_secret`)
+
+Optional (only if WhatsApp is later enabled):
+- `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_GRAPH_VERSION=v23.0`, `WHATSAPP_APP_SECRET`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN`
 
 Never place these values in `VITE_*`, browser configuration, GitHub variables, SQL, or client code. Supabase injects `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` into hosted functions.
 
@@ -51,15 +53,19 @@ Outside production, the dispatcher refuses to call a provider unless the relevan
 
 ## Scheduled jobs
 
-Create two Vault secrets in the production database before running the deployment bootstrap:
+Create these Vault secrets in the production database before running the deployment bootstrap:
 
 - `communication_service_role_key`: the production service-role key.
 - `communication_functions_base_url`: `https://<project-ref>.supabase.co/functions/v1`
+- `odysseus_worker_secret`: matching `ODYSSEUS_WORKER_SECRET` (at least 32 characters).
 
-The bootstrap schedules:
+The bootstrap schedules five jobs:
 
 - `communication-outbox-dispatcher` every minute.
-- `communication-payment-reminders` daily at 06:00 UTC for overdue invoices; one reminder per invoice/channel/ISO week is inserted because of the unique idempotency key.
+- `communication-payment-reminders` daily at 06:00 UTC (08:00 SAST) for overdue invoices; SAST send-window, weekly ISO key, cooldown, and cap enforced.
+- `communication-session-reminders` every 15 minutes for upcoming confirmed sessions within the configured SAST lead window.
+- `communication-assignment-reminders` hourly at :15 for published assignments with upcoming SAST deadlines (skipping learners who already submitted).
+- `communication-ops-exception-alerts` hourly at :30 to alert active administrators with sanitised counts when outbox or privacy jobs fail.
 
 After deployment, run:
 
@@ -72,18 +78,19 @@ The release workflow performs both calls.
 
 ## Operational controls
 
-- Invoices and positive receipts are automatically queued after a successful finance transaction.
-- Weekly overdue reminders are preference-aware and idempotent.
-- Admins can compose, schedule, cancel or retry from `/dashboard/admin/communications`.
-- Preference changes are enforced at enqueue time and again immediately before provider dispatch.
-- Provider acceptance, delivery/read events, failures, backoff and dead-letter state are retained in communication tables.
-- Network responses that make delivery ambiguous are not automatically retried, preventing a known provider call from being duplicated. Known retryable 429/5xx responses use bounded exponential backoff.
-- Configure webhook signature secrets before exposing provider webhook callbacks publicly.
+- Authoritative committed events queue communications for onboarding, tutor/class allocations, session reminders/reschedules/cancellations, assignment publication/deadlines, invoices, receipts, overdue reminders, released progress reports, and internal operational exceptions.
+- Outdated reminders and confirmations are automatically cancelled when a session is rescheduled/cancelled, an assignment is submitted/unpublished, an invoice is settled/voided, a payment receipt is reversed, a progress report is hidden, or an account is deactivated.
+- Routine notifications default to a single preferred channel (`preferred_single`) to avoid redundant multi-channel messages unless an approved rule explicitly enables both channels.
+- Provider acceptance (`sent`) is never presented as confirmed recipient delivery (`delivered` / `read`).
+- Permanent email bounces and complaints mark messages `failed` (`recipient_bounce` / `recipient_complaint`) without re-queue loops.
+- Ambiguous provider timeouts or expired WhatsApp leases enter `unknown`, reconcile automatically via webhooks when possible, and require explicit operator confirmation before manual retry.
+- Sensitive escalations (`learner_risk.escalation`, `disciplinary.notice`, `financial.escalation`) remain locked behind human approval.
+- All failures (`failed`, `dead_lettered`, `unknown`, `blocked`, and dead-lettered in-app notifications) surface in the Admin Action Centre and deep-link directly to `/dashboard/admin/communications`.
 
 ## Production verification
 
 1. Confirm both test recipient overrides are absent and `COMMUNICATION_ENVIRONMENT=production` is set.
-2. Send one low-value test invoice to a consenting internal test client through both configured channels.
-3. Verify provider acceptance, delivery webhook, attached branded PDF email, and admin history.
+2. Send one low-value test invoice to a consenting internal test client through configured channels.
+3. Verify provider acceptance (`sent`), delivery webhook (`delivered`), attached branded PDF email, template version history, and admin history.
 4. Disable one channel on the client and verify a later queue is marked `blocked` rather than sent.
 5. Repeat the same request and confirm the idempotency key creates no duplicate message.
