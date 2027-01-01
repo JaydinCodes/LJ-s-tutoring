@@ -547,6 +547,13 @@ async function cmdBackup(opts) {
   }
 
   const outDir = path.resolve(opts.out || path.join(os.homedir(), 'odysseus-backups'));
+  try {
+    fs.mkdirSync(outDir, { recursive: true });
+  } catch (err) {
+    throw new Error(
+      `Destination folder "${outDir}" is not accessible (${err.message}). Mount Google Drive or use a local folder like --out "${path.join(os.homedir(), 'odysseus-backups')}" and upload the encrypted .tar.gz.enc file to Google Drive.`,
+    );
+  }
   const workdir = path.resolve(opts.workdir || process.cwd());
   const projectRef = opts['project-ref'] || 'jscrgpwyniphagitliuz';
   const resourceGroup = opts.rg || 'rg-odysseus-moodle';
