@@ -3,6 +3,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 type Json = Record<string, unknown>;
 const encoder = new TextEncoder();
 const maximumWebhookBytes = 256 * 1024;
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function isRecord(value: unknown): value is Json {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -73,6 +74,16 @@ async function verifyResendSignature(request: Request, body: string) {
   return signatures.split(' ').some((item) => item.startsWith('v1,') && constantTimeEqual(item.slice(3), expected));
 }
 
+function parseMetaFailureCategory(status: Json): { category: string | null; code: string | null } {
+  const errors = Array.isArray(status.errors) ? status.errors.filter(isRecord) : [];
+  if (!errors.length) return { category: null, code: null };
+  const rawCode = errors[0].code != null ? String(errors[0].code).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) : '';
+  return {
+    category: rawCode ? `whatsapp_error_${rawCode}` : 'provider_delivery_failed',
+    code: rawCode || null,
+  };
+}
+
 Deno.serve(async (request) => {
   if (request.method === 'GET') {
     const url = new URL(request.url);
@@ -118,16 +129,31 @@ Deno.serve(async (request) => {
         for (const status of statuses) {
           const providerId = typeof status.id === 'string' ? status.id : '';
           if (!providerId) continue;
-          const eventType = String(status.status || 'sent');
-          const mapped = ['read', 'delivered', 'sent'].includes(eventType) ? eventType : 'failed';
+          const eventType = String(status.status || 'unknown');
+          const mapped = ['read', 'delivered', 'sent', 'failed'].includes(eventType) ? eventType : 'unknown';
           const occurredAt = status.timestamp ? new Date(Number(status.timestamp) * 1000) : new Date();
           if (!Number.isFinite(occurredAt.getTime())) return json({ error: 'invalid_timestamp' }, 400);
+          const metaErr = parseMetaFailureCategory(status);
+          const opaqueId = typeof status.biz_opaque_callback_data === 'string' && uuidPattern.test(status.biz_opaque_callback_data)
+            ? status.biz_opaque_callback_data
+            : null;
           const result = await admin.rpc('record_communication_delivery', {
-            p_provider: 'whatsapp', p_provider_message_id: providerId,
+            p_provider: 'whatsapp',
+            p_provider_message_id: providerId,
             p_provider_event_id: `whatsapp:${providerId}:${eventType}:${String(status.timestamp || '')}`,
-            p_event_type: eventType, p_status: mapped,
+            p_event_type: eventType,
+            p_status: mapped,
             p_occurred_at: occurredAt.toISOString(),
-            p_payload: { event: eventType },
+            p_payload: {
+              event: eventType,
+              ...(metaErr.code ? { provider_error_code: metaErr.code } : {}),
+            },
+            p_failure_category: mapped === 'failed'
+              ? (metaErr.category || 'provider_delivery_failed')
+              : mapped === 'unknown'
+                ? 'provider_status_unknown'
+                : null,
+            p_message_id: opaqueId,
           });
           if (result.error) return json({ error: 'delivery_record_unavailable' }, 503);
           processed += 1;
@@ -138,19 +164,30 @@ Deno.serve(async (request) => {
     const type = String(payload.type || 'email.unknown');
     const data = isRecord(payload.data) ? payload.data : {};
     const providerId = typeof data.email_id === 'string' ? data.email_id : '';
-    const mapped: Record<string, string> = {
-      'email.sent': 'sent', 'email.delivered': 'delivered', 'email.opened': 'read',
-      'email.bounced': 'failed', 'email.complained': 'failed', 'email.delivery_delayed': 'sent',
+    const mapped: Record<string, { status: string; category: string | null }> = {
+      'email.sent': { status: 'sent', category: null },
+      'email.delivered': { status: 'delivered', category: null },
+      'email.opened': { status: 'read', category: null },
+      'email.bounced': { status: 'failed', category: 'recipient_bounce' },
+      'email.complained': { status: 'failed', category: 'recipient_complaint' },
+      'email.delivery_delayed': { status: 'sent', category: 'provider_delivery_delayed' },
     };
-    if (providerId && Object.hasOwn(mapped, type)) {
+    if (providerId) {
+      const resolved = Object.hasOwn(mapped, type)
+        ? mapped[type]
+        : { status: 'unknown', category: 'provider_status_unknown' };
       const occurredAt = typeof data.created_at === 'string' ? new Date(data.created_at) : new Date();
       if (!Number.isFinite(occurredAt.getTime())) return json({ error: 'invalid_timestamp' }, 400);
       const result = await admin.rpc('record_communication_delivery', {
-        p_provider: 'resend', p_provider_message_id: providerId,
+        p_provider: 'resend',
+        p_provider_message_id: providerId,
         p_provider_event_id: String(request.headers.get('svix-id') || `resend:${providerId}:${type}`),
-        p_event_type: type, p_status: mapped[type],
+        p_event_type: type,
+        p_status: resolved.status,
         p_occurred_at: occurredAt.toISOString(),
         p_payload: { event: type },
+        p_failure_category: resolved.category,
+        p_message_id: null,
       });
       if (result.error) return json({ error: 'delivery_record_unavailable' }, 503);
       processed += 1;

@@ -365,6 +365,15 @@ Deno.serve(async (request) => {
       const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({ type: 'magiclink', email: authData.user.email, options: { redirectTo: getInviteRedirectUrl(role.data) } });
       if (linkError || !linkData.properties.action_link) throw new Error(linkError?.message || 'invite_link_generation_failed');
       await recordAccountAudit(admin, callerData.user.id, 'account.invitation_resent', profile.id, { role: role.data });
+      const onboardingNotice = await admin.rpc('enqueue_account_onboarding_communication', {
+        p_profile_id: profile.id,
+        p_event_type: 'account.invitation_resent',
+        p_role: role.data,
+        p_request_id: crypto.randomUUID(),
+      });
+      if (onboardingNotice.error) {
+        console.error('account_onboarding_notice_failed', { event: 'account.invitation_resent', code: onboardingNotice.error.code });
+      }
       return json({ ok: true, mode: 'resend_invite', role: role.data, profileId: profile.id, userId: authUserId, inviteUrl: linkData.properties.action_link });
     }
 
@@ -512,6 +521,16 @@ Deno.serve(async (request) => {
       }
 
       await recordAccountAudit(admin, callerData.user.id, input.mode === 'invite' ? 'account.invited' : 'account.created', profileId, { role: input.role, mode: input.mode, auth_user_id: userId });
+      const onboardingEvent = input.mode === 'invite' ? 'account.invited' : 'account.created';
+      const onboardingNotice = await admin.rpc('enqueue_account_onboarding_communication', {
+        p_profile_id: profileId,
+        p_event_type: onboardingEvent,
+        p_role: input.role,
+        p_request_id: crypto.randomUUID(),
+      });
+      if (onboardingNotice.error) {
+        console.error('account_onboarding_notice_failed', { event: onboardingEvent, code: onboardingNotice.error.code });
+      }
       return json({ ok: true, mode: input.mode, role: input.role, userId, profileId, ...(studentId ? { studentId } : {}) });
     } catch (error) {
       if (existingProfile) {

@@ -950,6 +950,77 @@ export type Database = {
           },
         ]
       }
+      communication_automation_rules: {
+        Row: {
+          category: string
+          channel_strategy: string
+          cooldown_hours: number
+          description: string
+          enabled: boolean
+          governance_policy_approved: boolean
+          lead_hours: number | null
+          max_reminders_per_entity: number | null
+          message_class: string
+          name: string
+          requires_human_approval: boolean
+          rule_key: string
+          send_window_end_hour: number
+          send_window_start_hour: number
+          timezone: string
+          updated_at: string
+          updated_by: string | null
+          window_tolerance_hours: number | null
+        }
+        Insert: {
+          category: string
+          channel_strategy?: string
+          cooldown_hours?: number
+          description: string
+          enabled?: boolean
+          governance_policy_approved?: boolean
+          lead_hours?: number | null
+          max_reminders_per_entity?: number | null
+          message_class?: string
+          name: string
+          requires_human_approval?: boolean
+          rule_key: string
+          send_window_end_hour?: number
+          send_window_start_hour?: number
+          timezone?: string
+          updated_at?: string
+          updated_by?: string | null
+          window_tolerance_hours?: number | null
+        }
+        Update: {
+          category?: string
+          channel_strategy?: string
+          cooldown_hours?: number
+          description?: string
+          enabled?: boolean
+          governance_policy_approved?: boolean
+          lead_hours?: number | null
+          max_reminders_per_entity?: number | null
+          message_class?: string
+          name?: string
+          requires_human_approval?: boolean
+          rule_key?: string
+          send_window_end_hour?: number
+          send_window_start_hour?: number
+          timezone?: string
+          updated_at?: string
+          updated_by?: string | null
+          window_tolerance_hours?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "communication_automation_rules_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       communication_delivery_events: {
         Row: {
           created_at: string
@@ -999,6 +1070,8 @@ export type Database = {
           attempt_count: number
           blocked_reason: string | null
           body_snapshot: string
+          cancellation_reason: string | null
+          cancelled_at: string | null
           category: string
           channel: string
           claim_token: string | null
@@ -1008,14 +1081,19 @@ export type Database = {
           document_id: string | null
           document_kind: string | null
           failed_at: string | null
+          failure_category: string | null
           guardian_id: string | null
           id: string
           idempotency_key: string
+          last_attempted_at: string | null
           last_error: string | null
           lease_expires_at: string | null
+          manual_retry_count: number
           max_attempts: number
+          message_class: string
           next_attempt_at: string
-          organization_id: string
+          organization_id: string | null
+          processing_started_at: string | null
           provider: string | null
           provider_language_snapshot: string
           provider_message_id: string | null
@@ -1024,16 +1102,20 @@ export type Database = {
           recipient_email: string | null
           recipient_name: string
           recipient_phone: string | null
+          recipient_profile_id: string | null
+          recipient_role: string
           related_id: string | null
           related_type: string | null
           scheduled_at: string
           sent_at: string | null
           status: string
-          student_id: string
+          student_id: string | null
           subject_snapshot: string | null
           template_id: string | null
           template_key: string
           template_version: number
+          trigger_event: string
+          unknown_at: string | null
           updated_at: string
           variable_names_snapshot: Json
           variables_json: Json
@@ -1042,6 +1124,8 @@ export type Database = {
           attempt_count?: number
           blocked_reason?: string | null
           body_snapshot: string
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
           category: string
           channel: string
           claim_token?: string | null
@@ -1051,14 +1135,19 @@ export type Database = {
           document_id?: string | null
           document_kind?: string | null
           failed_at?: string | null
+          failure_category?: string | null
           guardian_id?: string | null
           id?: string
           idempotency_key: string
+          last_attempted_at?: string | null
           last_error?: string | null
           lease_expires_at?: string | null
+          manual_retry_count?: number
           max_attempts?: number
+          message_class?: string
           next_attempt_at?: string
-          organization_id: string
+          organization_id?: string | null
+          processing_started_at?: string | null
           provider?: string | null
           provider_language_snapshot?: string
           provider_message_id?: string | null
@@ -1067,16 +1156,20 @@ export type Database = {
           recipient_email?: string | null
           recipient_name: string
           recipient_phone?: string | null
+          recipient_profile_id?: string | null
+          recipient_role?: string
           related_id?: string | null
           related_type?: string | null
           scheduled_at?: string
           sent_at?: string | null
           status?: string
-          student_id: string
+          student_id?: string | null
           subject_snapshot?: string | null
           template_id?: string | null
           template_key: string
           template_version: number
+          trigger_event?: string
+          unknown_at?: string | null
           updated_at?: string
           variable_names_snapshot?: Json
           variables_json?: Json
@@ -1085,6 +1178,8 @@ export type Database = {
           attempt_count?: number
           blocked_reason?: string | null
           body_snapshot?: string
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
           category?: string
           channel?: string
           claim_token?: string | null
@@ -1094,14 +1189,19 @@ export type Database = {
           document_id?: string | null
           document_kind?: string | null
           failed_at?: string | null
+          failure_category?: string | null
           guardian_id?: string | null
           id?: string
           idempotency_key?: string
+          last_attempted_at?: string | null
           last_error?: string | null
           lease_expires_at?: string | null
+          manual_retry_count?: number
           max_attempts?: number
+          message_class?: string
           next_attempt_at?: string
-          organization_id?: string
+          organization_id?: string | null
+          processing_started_at?: string | null
           provider?: string | null
           provider_language_snapshot?: string
           provider_message_id?: string | null
@@ -1110,16 +1210,20 @@ export type Database = {
           recipient_email?: string | null
           recipient_name?: string
           recipient_phone?: string | null
+          recipient_profile_id?: string | null
+          recipient_role?: string
           related_id?: string | null
           related_type?: string | null
           scheduled_at?: string
           sent_at?: string | null
           status?: string
-          student_id?: string
+          student_id?: string | null
           subject_snapshot?: string | null
           template_id?: string | null
           template_key?: string
           template_version?: number
+          trigger_event?: string
+          unknown_at?: string | null
           updated_at?: string
           variable_names_snapshot?: Json
           variables_json?: Json
@@ -1161,6 +1265,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "communication_messages_recipient_profile_id_fkey"
+            columns: ["recipient_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "communication_messages_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
@@ -1192,30 +1303,39 @@ export type Database = {
       }
       communication_preferences: {
         Row: {
+          academic_updates_enabled: boolean
           created_at: string
           email_enabled: boolean
+          marketing_opt_in: boolean
           notes: string | null
           payment_reminders_enabled: boolean
+          session_reminders_enabled: boolean
           student_id: string
           updated_at: string
           updated_by: string | null
           whatsapp_enabled: boolean
         }
         Insert: {
+          academic_updates_enabled?: boolean
           created_at?: string
           email_enabled?: boolean
+          marketing_opt_in?: boolean
           notes?: string | null
           payment_reminders_enabled?: boolean
+          session_reminders_enabled?: boolean
           student_id: string
           updated_at?: string
           updated_by?: string | null
           whatsapp_enabled?: boolean
         }
         Update: {
+          academic_updates_enabled?: boolean
           created_at?: string
           email_enabled?: boolean
+          marketing_opt_in?: boolean
           notes?: string | null
           payment_reminders_enabled?: boolean
+          session_reminders_enabled?: boolean
           student_id?: string
           updated_at?: string
           updated_by?: string | null
@@ -1252,6 +1372,87 @@ export type Database = {
           },
         ]
       }
+      communication_template_versions: {
+        Row: {
+          active: boolean
+          body: string
+          category: string
+          change_summary: string | null
+          channel: string
+          created_at: string
+          created_by: string | null
+          id: string
+          message_class: string
+          name: string
+          provider_language: string
+          provider_template_name: string | null
+          provider_template_status: string
+          requires_human_approval: boolean
+          subject: string | null
+          template_id: string
+          template_key: string
+          variable_names: Json
+          version: number
+        }
+        Insert: {
+          active?: boolean
+          body: string
+          category: string
+          change_summary?: string | null
+          channel: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          message_class?: string
+          name: string
+          provider_language?: string
+          provider_template_name?: string | null
+          provider_template_status?: string
+          requires_human_approval?: boolean
+          subject?: string | null
+          template_id: string
+          template_key: string
+          variable_names?: Json
+          version: number
+        }
+        Update: {
+          active?: boolean
+          body?: string
+          category?: string
+          change_summary?: string | null
+          channel?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          message_class?: string
+          name?: string
+          provider_language?: string
+          provider_template_name?: string | null
+          provider_template_status?: string
+          requires_human_approval?: boolean
+          subject?: string | null
+          template_id?: string
+          template_key?: string
+          variable_names?: Json
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "communication_template_versions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "communication_template_versions_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "communication_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       communication_templates: {
         Row: {
           active: boolean
@@ -1262,9 +1463,12 @@ export type Database = {
           created_by: string | null
           id: string
           key: string
+          message_class: string
           name: string
           provider_language: string
           provider_template_name: string | null
+          provider_template_status: string
+          requires_human_approval: boolean
           subject: string | null
           updated_at: string
           variable_names: Json
@@ -1279,9 +1483,12 @@ export type Database = {
           created_by?: string | null
           id?: string
           key: string
+          message_class?: string
           name: string
           provider_language?: string
           provider_template_name?: string | null
+          provider_template_status?: string
+          requires_human_approval?: boolean
           subject?: string | null
           updated_at?: string
           variable_names?: Json
@@ -1296,9 +1503,12 @@ export type Database = {
           created_by?: string | null
           id?: string
           key?: string
+          message_class?: string
           name?: string
           provider_language?: string
           provider_template_name?: string | null
+          provider_template_status?: string
+          requires_human_approval?: boolean
           subject?: string | null
           updated_at?: string
           variable_names?: Json
@@ -5366,6 +5576,8 @@ export type Database = {
         Row: {
           attempt_count: number
           available_at: string
+          cancellation_reason: string | null
+          cancelled_at: string | null
           claim_token: string | null
           created_at: string
           dispatched_at: string | null
@@ -5374,6 +5586,8 @@ export type Database = {
           last_error: string | null
           lease_expires_at: string | null
           payload_json: Json
+          related_id: string | null
+          related_type: string | null
           status: string
           student_id: string
           updated_at: string
@@ -5381,6 +5595,8 @@ export type Database = {
         Insert: {
           attempt_count?: number
           available_at?: string
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
           claim_token?: string | null
           created_at?: string
           dispatched_at?: string | null
@@ -5389,6 +5605,8 @@ export type Database = {
           last_error?: string | null
           lease_expires_at?: string | null
           payload_json: Json
+          related_id?: string | null
+          related_type?: string | null
           status?: string
           student_id: string
           updated_at?: string
@@ -5396,6 +5614,8 @@ export type Database = {
         Update: {
           attempt_count?: number
           available_at?: string
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
           claim_token?: string | null
           created_at?: string
           dispatched_at?: string | null
@@ -5404,6 +5624,8 @@ export type Database = {
           last_error?: string | null
           lease_expires_at?: string | null
           payload_json?: Json
+          related_id?: string | null
+          related_type?: string | null
           status?: string
           student_id?: string
           updated_at?: string
@@ -9298,15 +9520,21 @@ export type Database = {
     Views: {
       communication_clients: {
         Row: {
+          academic_updates_enabled: boolean | null
           email: string | null
           email_enabled: boolean | null
+          email_valid: boolean | null
           guardian_id: string | null
+          has_authorized_guardian: boolean | null
+          marketing_opt_in: boolean | null
           organization_id: string | null
           payment_reminders_enabled: boolean | null
           phone: string | null
+          phone_valid: boolean | null
           preferences_updated_at: string | null
           profile_id: string | null
           recipient_name: string | null
+          session_reminders_enabled: boolean | null
           student_id: string | null
           student_name: string | null
           whatsapp_enabled: boolean | null
@@ -10140,7 +10368,7 @@ export type Database = {
         Returns: boolean
       }
       cancel_scheduled_communication: {
-        Args: { p_message_id: string }
+        Args: { p_message_id: string; p_reason?: string }
         Returns: string
       }
       cancel_tutoring_session: {
@@ -10264,6 +10492,8 @@ export type Database = {
           attempt_count: number
           blocked_reason: string | null
           body_snapshot: string
+          cancellation_reason: string | null
+          cancelled_at: string | null
           category: string
           channel: string
           claim_token: string | null
@@ -10273,14 +10503,19 @@ export type Database = {
           document_id: string | null
           document_kind: string | null
           failed_at: string | null
+          failure_category: string | null
           guardian_id: string | null
           id: string
           idempotency_key: string
+          last_attempted_at: string | null
           last_error: string | null
           lease_expires_at: string | null
+          manual_retry_count: number
           max_attempts: number
+          message_class: string
           next_attempt_at: string
-          organization_id: string
+          organization_id: string | null
+          processing_started_at: string | null
           provider: string | null
           provider_language_snapshot: string
           provider_message_id: string | null
@@ -10289,16 +10524,20 @@ export type Database = {
           recipient_email: string | null
           recipient_name: string
           recipient_phone: string | null
+          recipient_profile_id: string | null
+          recipient_role: string
           related_id: string | null
           related_type: string | null
           scheduled_at: string
           sent_at: string | null
           status: string
-          student_id: string
+          student_id: string | null
           subject_snapshot: string | null
           template_id: string | null
           template_key: string
           template_version: number
+          trigger_event: string
+          unknown_at: string | null
           updated_at: string
           variable_names_snapshot: Json
           variables_json: Json
@@ -10917,6 +11156,15 @@ export type Database = {
         Args: { p_claim_token: string; p_event_id: string }
         Returns: string
       }
+      enqueue_account_onboarding_communication: {
+        Args: {
+          p_event_type: string
+          p_profile_id: string
+          p_request_id?: string
+          p_role: string
+        }
+        Returns: string
+      }
       enqueue_ai_grading: {
         Args: { p_submission_id: string }
         Returns: boolean
@@ -10934,8 +11182,22 @@ export type Database = {
         }
         Returns: string
       }
-      enqueue_overdue_payment_reminders: { Args: never; Returns: number }
-      enqueue_upcoming_session_reminders: { Args: never; Returns: number }
+      enqueue_operational_exception_alerts: {
+        Args: { p_now?: string }
+        Returns: number
+      }
+      enqueue_overdue_payment_reminders: {
+        Args: { p_now?: string }
+        Returns: number
+      }
+      enqueue_upcoming_assignment_reminders: {
+        Args: { p_now?: string }
+        Returns: number
+      }
+      enqueue_upcoming_session_reminders: {
+        Args: { p_now?: string }
+        Returns: number
+      }
       erase_student_privacy_data: {
         Args: { p_claim_token?: string; p_request_id: string }
         Returns: Json
@@ -10984,7 +11246,9 @@ export type Database = {
         Args: {
           p_claim_token: string
           p_error_code: string
+          p_failure_category?: string
           p_message_id: string
+          p_outcome?: string
           p_retryable?: boolean
         }
         Returns: undefined
@@ -12162,6 +12426,8 @@ export type Database = {
       record_communication_delivery: {
         Args: {
           p_event_type: string
+          p_failure_category?: string
+          p_message_id?: string
           p_occurred_at?: string
           p_payload?: Json
           p_provider: string
@@ -12568,7 +12834,11 @@ export type Database = {
         Returns: Json
       }
       retry_communication_message: {
-        Args: { p_message_id: string }
+        Args: { p_confirm_ambiguous?: boolean; p_message_id: string }
+        Returns: string
+      }
+      retry_notification_outbox_event: {
+        Args: { p_event_id: string }
         Returns: string
       }
       review_learning_activity_action: {
@@ -12707,6 +12977,45 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      save_communication_template: {
+        Args: {
+          p_active: boolean
+          p_body: string
+          p_change_summary?: string
+          p_expected_version: number
+          p_name: string
+          p_provider_template_name: string
+          p_provider_template_status?: string
+          p_subject: string
+          p_template_id: string
+        }
+        Returns: {
+          active: boolean
+          body: string
+          category: string
+          channel: string
+          created_at: string
+          created_by: string | null
+          id: string
+          key: string
+          message_class: string
+          name: string
+          provider_language: string
+          provider_template_name: string | null
+          provider_template_status: string
+          requires_human_approval: boolean
+          subject: string | null
+          updated_at: string
+          variable_names: Json
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "communication_templates"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       save_learning_activity_draft: {
         Args: { p_activity_id?: string; p_payload: Json }
         Returns: string
@@ -12840,9 +13149,12 @@ export type Database = {
       }
       set_communication_preferences: {
         Args: {
+          p_academic_updates_enabled?: boolean
           p_email_enabled: boolean
+          p_marketing_opt_in?: boolean
           p_notes?: string
           p_payment_reminders_enabled: boolean
+          p_session_reminders_enabled?: boolean
           p_student_id: string
           p_whatsapp_enabled: boolean
         }
@@ -13165,6 +13477,44 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "assignments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      update_communication_automation_rule: {
+        Args: {
+          p_channel_strategy?: string
+          p_cooldown_hours?: number
+          p_enabled?: boolean
+          p_lead_hours?: number
+          p_max_reminders_per_entity?: number
+          p_rule_key: string
+          p_send_window_end_hour?: number
+          p_send_window_start_hour?: number
+        }
+        Returns: {
+          category: string
+          channel_strategy: string
+          cooldown_hours: number
+          description: string
+          enabled: boolean
+          governance_policy_approved: boolean
+          lead_hours: number | null
+          max_reminders_per_entity: number | null
+          message_class: string
+          name: string
+          requires_human_approval: boolean
+          rule_key: string
+          send_window_end_hour: number
+          send_window_start_hour: number
+          timezone: string
+          updated_at: string
+          updated_by: string | null
+          window_tolerance_hours: number | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "communication_automation_rules"
           isOneToOne: true
           isSetofReturn: false
         }

@@ -9,7 +9,6 @@ import {
   EyeOff,
   FileText,
   Mail,
-  MessageCircle,
   Plus,
   Target,
   TrendingDown,
@@ -905,15 +904,6 @@ export function AdminAcademicProgressWorkspace({
                             >
                               <Mail className="h-3.5 w-3.5" />
                               {deliveringKey === `${report.id}:email` ? 'Queueing…' : 'Send Email (PDF)'}
-                            </button>
-                            <button
-                              type="button"
-                              className={financeSecondary}
-                              disabled={!report.guardian_visible || deliveringKey === `${report.id}:whatsapp`}
-                              onClick={() => void handleDeliverReport(report, 'whatsapp')}
-                            >
-                              <MessageCircle className="h-3.5 w-3.5" />
-                              {deliveringKey === `${report.id}:whatsapp` ? 'Queueing…' : 'Send WhatsApp'}
                             </button>
                           </div>
                         </div>
