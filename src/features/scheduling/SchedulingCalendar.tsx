@@ -11,6 +11,8 @@ import {
   addCalendarDays,
   cancelTutoringSession,
   completeTutoringSession,
+  loadSchedulingClasses,
+  linkGroupSessionClass,
   loadSchedulingContext,
   rescheduleTutoringSession,
   scheduleTutoringSession,
@@ -164,6 +166,9 @@ function SessionCard({ session, onSelect }: { session: CalendarSession; onSelect
 function ScheduleEditor({ allocations, role, initialDate, onClose, onSaved }: { allocations: SchedulingAllocation[]; role: 'admin' | 'tutor'; initialDate: string; onClose: () => void; onSaved: () => void }) {
   const tutors = useMemo(() => Array.from(new Map(allocations.map((item) => [item.tutor_id, item.tutor_name])).entries()), [allocations]);
   const [tutorId, setTutorId] = useState(tutors[0]?.[0] || '');
+  const [classId, setClassId] = useState('');
+  const classes = useAsyncResource(() => role === 'admin' ? loadSchedulingClasses() : Promise.resolve([]), [role]);
+  const selectedClass = classes.data?.find((item) => item.id === classId);
   const [allocationIds, setAllocationIds] = useState<string[]>([]);
   const [date, setDate] = useState(initialDate);
   const [startTime, setStartTime] = useState('15:00');
@@ -177,7 +182,11 @@ function ScheduleEditor({ allocations, role, initialDate, onClose, onSaved }: { 
   const [count, setCount] = useState(4);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const eligible = useMemo(() => allocations.filter((item) => item.tutor_id === tutorId), [allocations, tutorId]);
+  const eligible = useMemo(() => {
+    const enrolled = new Set(selectedClass?.class_enrollments.filter((item) => item.status === 'active').map((item) => item.student_id));
+    return allocations.filter((item) => item.tutor_id === tutorId && (!selectedClass
+      || (item.subject_id === selectedClass.subject_id && enrolled.has(item.student_id))));
+  }, [allocations, tutorId, selectedClass]);
 
   useEffect(() => setAllocationIds((current) => current.filter((id) => eligible.some((item) => item.id === id))), [eligible]);
 
@@ -185,27 +194,42 @@ function ScheduleEditor({ allocations, role, initialDate, onClose, onSaved }: { 
     event.preventDefault(); setBusy(true); setError('');
     try {
       const recurrence: RecurrenceInput = recurring ? { frequency, interval, count } : null;
-      await scheduleTutoringSession({ tutorId, allocationIds, date, startTime, endTime, mode, location, notes, recurrence });
+      await scheduleTutoringSession({ classId: classId || undefined, tutorId, allocationIds, date, startTime, endTime, mode, location, notes, recurrence });
       onSaved();
     } catch (err) { setError(schedulingError(err)); } finally { setBusy(false); }
   }
 
   function toggle(id: string) {
-    setAllocationIds((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
+    setAllocationIds((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current.filter((value) => eligible.find((item) => item.id === value)?.student_id !== eligible.find((item) => item.id === id)?.student_id), id]);
   }
 
   return (
     <Overlay title="Plan tutoring session" onClose={onClose}>
       <form className="grid gap-4" onSubmit={save}>
         {error ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
-        {role === 'admin' ? <FormField label="Tutor"><select required className={inputClassName} value={tutorId} onChange={(event) => { setTutorId(event.target.value); setAllocationIds([]); }}>{tutors.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></FormField> : <p className="text-sm text-academy-muted">Scheduling for your active allocations.</p>}
+        {role === 'admin' ? (
+          <FormField label="Class programme">
+            <select className={inputClassName} value={classId} onChange={(event) => {
+              const id = event.target.value;
+              const selected = classes.data?.find((item) => item.id === id);
+              setClassId(id);
+              if (selected) setTutorId(selected.tutor_id);
+              setAllocationIds([]);
+            }}>
+              <option value="">No class programme</option>
+              {classes.data?.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+            {classes.error ? <span role="alert" className="text-sm">Class programmes unavailable. <button type="button" className="underline" onClick={() => void classes.reload()}>Retry</button></span> : null}
+          </FormField>
+        ) : null}
+        {role === 'admin' ? <FormField label="Tutor"><select required disabled={Boolean(selectedClass)} className={inputClassName} value={tutorId} onChange={(event) => { setTutorId(event.target.value); setAllocationIds([]); }}>{tutors.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></FormField> : <p className="text-sm text-academy-muted">Scheduling for your active allocations.</p>}
         <fieldset><legend className="mb-2 text-sm font-semibold">Learners</legend><div className="grid gap-2 sm:grid-cols-2">{eligible.map((allocation) => <div className={`flex min-h-12 items-center gap-3 rounded-lg border px-3 text-sm ${allocationIds.includes(allocation.id) ? 'border-academy-aegean bg-academy-aegean/5' : 'border-slate-200'}`} key={allocation.id}><input aria-label={`Select ${allocation.student_name}`} checked={allocationIds.includes(allocation.id)} type="checkbox" onChange={() => toggle(allocation.id)} /><span><span className="block font-semibold">{allocation.student_name}</span><span className="block text-xs text-academy-muted">{allocation.subject_name || 'Tutoring'}</span></span></div>)}</div></fieldset>
         <div className="grid gap-3 sm:grid-cols-3"><FormField label="Date (SA)"><TextInput required type="date" value={date} onChange={(event) => setDate(event.target.value)} /></FormField><FormField label="Start (SAST)"><TextInput required type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} /></FormField><FormField label="End (SAST)"><TextInput required type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} /></FormField></div>
         <div className="grid gap-3 sm:grid-cols-2"><FormField label="Mode"><select className={inputClassName} value={mode} onChange={(event) => setMode(event.target.value)}><option value="online">Online</option><option value="in_person">In person</option><option value="hybrid">Hybrid</option></select></FormField><FormField label="Location or meeting link"><TextInput maxLength={120} value={location} onChange={(event) => setLocation(event.target.value)} /></FormField></div>
         <FormField label="Planning notes"><TextArea maxLength={2000} value={notes} onChange={(event) => setNotes(event.target.value)} /></FormField>
         <label htmlFor="schedule-recurring" className="flex items-center gap-2 text-sm font-medium"><input id="schedule-recurring" checked={recurring} type="checkbox" onChange={(event) => setRecurring(event.target.checked)} />Repeat this session</label>
         {recurring ? <div className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-3 dark:border-white/10 dark:bg-slate-950/40"><FormField label="Frequency"><select className={inputClassName} value={frequency} onChange={(event) => setFrequency(event.target.value as typeof frequency)}><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></FormField><FormField label="Every"><TextInput min={1} max={12} type="number" value={interval} onChange={(event) => setInterval(Number(event.target.value))} /></FormField><FormField label="Occurrences"><TextInput min={2} max={104} type="number" value={count} onChange={(event) => setCount(Number(event.target.value))} /></FormField></div> : null}
-        <div className="flex justify-end gap-2"><button className="min-h-10 rounded-lg border border-slate-300 px-4 text-sm font-semibold" type="button" onClick={onClose}>Cancel</button><button className="min-h-10 rounded-lg bg-academy-navy px-4 text-sm font-semibold text-white disabled:opacity-50" disabled={busy || !tutorId || !allocationIds.length} type="submit">{busy ? 'Checking conflicts…' : recurring ? 'Create series' : 'Schedule session'}</button></div>
+        <div className="flex justify-end gap-2"><button className="min-h-10 rounded-lg border border-slate-300 px-4 text-sm font-semibold" type="button" onClick={onClose}>Cancel</button><button className="min-h-10 rounded-lg bg-academy-navy px-4 text-sm font-semibold text-white disabled:opacity-50" disabled={busy || !tutorId || allocationIds.length < (selectedClass ? 2 : 1)} type="submit">{busy ? 'Checking conflicts…' : recurring ? 'Create series' : 'Schedule session'}</button></div>
       </form>
     </Overlay>
   );
@@ -226,15 +250,40 @@ function SessionEditor({ session, role, learnerNames, participants, onClose, onS
   const [homework, setHomework] = useState(session.homework_assigned || '');
   const [privateNotes, setPrivateNotes] = useState(session.tutor_private_notes || '');
   const [summary, setSummary] = useState(session.student_summary || '');
-  const [attendance, setAttendance] = useState<Record<string, { attendanceStatus: string; attendedMinutes: number; lessonNotes: string }>>(() => Object.fromEntries(participants.map((item) => [item.student_id, { attendanceStatus: item.attendance_status || 'present', attendedMinutes: item.attended_minutes ?? actualMinutes, lessonNotes: item.lesson_notes || '' }])));
+  const group = session.session_type === 'group';
+  const [confirmed, setConfirmed] = useState(false);
+  const [linking, setLinking] = useState(false);
+  const [programmeId, setProgrammeId] = useState('');
+  const programmes = useAsyncResource(() => linking ? loadSchedulingClasses() : Promise.resolve([]), [linking]);
+  const [attendance, setAttendance] = useState(() => Object.fromEntries(participants.map((item) => [
+    item.student_id, {
+      attendanceStatus: item.attendance_status || (group ? '' : 'present'),
+      attendedMinutes: item.attendance_status === 'absent' || item.attendance_status === 'excused' ? 0 : item.attended_minutes,
+      lessonNotes: item.lesson_notes || '',
+    },
+  ])));
+  const attendanceComplete = participants.length > 0 && participants.every((item) => attendance[item.student_id]?.attendanceStatus);
 
   async function run(action: () => Promise<unknown>) {
     setBusy(true); setError('');
     try { await action(); onSaved(); } catch (err) { setError(schedulingError(err)); } finally { setBusy(false); }
   }
 
-  function patchAttendance(id: string, patch: Partial<{ attendanceStatus: string; attendedMinutes: number; lessonNotes: string }>) {
+  function patchAttendance(id: string, patch: Partial<(typeof attendance)[string]>) {
+    setConfirmed(false);
     setAttendance((current) => ({ ...current, [id]: { ...current[id], ...patch } }));
+  }
+
+  function saveAttendance(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || session.scheduling_status !== 'scheduled' || (group && (!confirmed || !attendanceComplete))) return;
+    void run(() => completeTutoringSession({
+      sessionId: String(session.id), actualMinutes, topicsCovered: topics, lessonNotes,
+      homeworkAssigned: homework, tutorPrivateNotes: privateNotes, studentSummary: summary,
+      attendance: Object.entries(attendance).map(([studentId, item]) => ({
+        studentId, ...item, attendedMinutes: item.attendedMinutes ?? actualMinutes,
+      })),
+    }));
   }
 
   return (
@@ -242,6 +291,28 @@ function SessionEditor({ session, role, learnerNames, participants, onClose, onS
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3 dark:border-white/10">{(['details', 'reschedule', 'complete'] as const).map((item) => <button className={`rounded-lg px-3 py-2 text-sm font-semibold capitalize ${tab === item ? 'bg-academy-navy text-white' : 'border border-slate-300'}`} key={item} type="button" onClick={() => setTab(item)}>{item}</button>)}</div>
       {error ? <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
       {tab === 'details' ? <div className="mt-4 space-y-4"><div className="grid gap-3 sm:grid-cols-2"><Detail label="When">{dateLabel(String(session.date))} · {String(session.start_time).slice(0, 5)}–{String(session.end_time).slice(0, 5)} SAST</Detail><Detail label="Tutor">{session.tutor_name}</Detail><Detail label="Type">{session.session_type} · {session.mode}</Detail><Detail label="Approval">{session.status}</Detail></div>{session.location ? <p className="flex items-center gap-2 text-sm text-academy-muted"><MapPin size={15} />{session.location}</p> : null}<p className="whitespace-pre-line rounded-lg bg-slate-50 p-3 text-sm dark:bg-white/5">{session.notes || 'No planning notes.'}</p><div className="flex flex-wrap gap-2">{session.scheduling_status === 'scheduled' ? <button className="rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-700" disabled={busy || !reason.trim()} type="button" onClick={() => void run(() => cancelTutoringSession(String(session.id), reason, futureSeries))}>Cancel session</button> : null}{session.scheduling_status === 'completed' && session.status === 'draft' && role === 'tutor' ? <button className="rounded-lg bg-academy-navy px-3 py-2 text-sm font-semibold text-white" disabled={busy} type="button" onClick={() => void run(() => submitScheduledSession(String(session.id)))}>Submit for approval</button> : null}</div><div><FormField label="Cancellation reason"><TextInput maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} /></FormField>{session.series_id ? <label className="mt-2 flex items-center gap-2 text-sm"><input checked={futureSeries} type="checkbox" onChange={(event) => setFutureSeries(event.target.checked)} />Cancel this and future sessions in the series</label> : null}</div></div> : null}
+      {tab === 'details' && role === 'admin' && group && !session.class_id && session.scheduling_status !== 'cancelled' ? (
+        <div className="space-y-2">
+          <button type="button" className="min-h-11 text-sm font-semibold underline" aria-expanded={linking}
+            onClick={() => setLinking((open) => !open)}>Link class programme</button>
+          {linking ? (
+            <form className="space-y-3" onSubmit={(event) => {
+              event.preventDefault();
+              if (programmeId && session.id) void run(() => linkGroupSessionClass(String(session.id), programmeId));
+            }}>
+              <FormField label="Class programme">
+                <select className={inputClassName} required value={programmeId} onChange={(event) => setProgrammeId(event.target.value)}>
+                  <option value="">{programmes.loading ? 'Loading classes?' : 'Select a class'}</option>
+                  {programmes.data?.filter((item) => item.tutor_id === session.tutor_id)
+                    .map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </select>
+              </FormField>
+              {programmes.error ? <p role="alert" className="text-sm">Class programmes unavailable. <button type="button" className="underline" onClick={() => void programmes.reload()}>Retry</button></p> : null}
+              <button type="submit" disabled={busy || !programmeId} className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-semibold disabled:opacity-50">Save programme</button>
+            </form>
+          ) : null}
+        </div>
+      ) : null}
       {tab === 'details' && session.session_type === 'group' ? (
         <section aria-label="Group attendance" className="mt-4 space-y-2 border-t border-slate-200 pt-4 dark:border-white/10">
           <h3 className="text-sm font-semibold">Group attendance</h3>
@@ -265,7 +336,65 @@ function SessionEditor({ session, role, learnerNames, participants, onClose, onS
         </section>
       ) : null}
       {tab === 'reschedule' ? <form className="mt-4 grid gap-4" onSubmit={(event) => { event.preventDefault(); void run(() => rescheduleTutoringSession(String(session.id), date, startTime, endTime, reason)); }}><div className="grid gap-3 sm:grid-cols-3"><FormField label="New date"><TextInput required type="date" value={date} onChange={(event) => setDate(event.target.value)} /></FormField><FormField label="Start (SAST)"><TextInput required type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} /></FormField><FormField label="End (SAST)"><TextInput required type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} /></FormField></div><FormField label="Reason"><TextInput maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} /></FormField><div className="flex justify-end"><button className="rounded-lg bg-academy-navy px-4 py-2 text-sm font-semibold text-white" disabled={busy} type="submit">Check and reschedule</button></div></form> : null}
-      {tab === 'complete' ? <form className="mt-4 grid gap-4" onSubmit={(event) => { event.preventDefault(); void run(() => completeTutoringSession({ sessionId: String(session.id), actualMinutes, attendance: Object.entries(attendance).map(([studentId, item]) => ({ studentId, ...item })), topicsCovered: topics, lessonNotes, homeworkAssigned: homework, tutorPrivateNotes: privateNotes, studentSummary: summary })); }}><FormField label="Actual duration (minutes)"><TextInput min={1} max={720} required type="number" value={actualMinutes} onChange={(event) => setActualMinutes(Number(event.target.value))} /></FormField><div className="space-y-3"><h3 className="text-sm font-semibold">Attendance</h3>{participants.map((participant) => { const learnerLabel = learnerNames.get(participant.student_id) || 'Former learner'; return <div className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-[1fr_10rem_8rem] dark:border-white/10" key={participant.student_id}><strong className="text-sm">{learnerLabel}</strong><select aria-label={`Attendance for ${learnerLabel}`} className={inputClassName} value={attendance[participant.student_id]?.attendanceStatus || 'present'} onChange={(event) => patchAttendance(participant.student_id, { attendanceStatus: event.target.value })}><option value="present">Present</option><option value="late">Late</option><option value="absent">Absent</option><option value="excused">Excused</option></select><TextInput aria-label={`Minutes attended by ${learnerLabel}`} min={0} max={actualMinutes} type="number" value={attendance[participant.student_id]?.attendedMinutes ?? actualMinutes} onChange={(event) => patchAttendance(participant.student_id, { attendedMinutes: Number(event.target.value) })} /></div>; })}</div><FormField label="Topics and lesson objective"><TextArea maxLength={3000} value={topics} onChange={(event) => setTopics(event.target.value)} /></FormField><FormField label="Lesson notes"><TextArea maxLength={3000} value={lessonNotes} onChange={(event) => setLessonNotes(event.target.value)} /></FormField><div className="grid gap-3 sm:grid-cols-2"><FormField label="Homework / follow-up"><TextArea maxLength={3000} value={homework} onChange={(event) => setHomework(event.target.value)} /></FormField><FormField label="Parent-safe summary"><TextArea maxLength={3000} value={summary} onChange={(event) => setSummary(event.target.value)} /></FormField></div><FormField label="Private tutor notes"><TextArea maxLength={3000} value={privateNotes} onChange={(event) => setPrivateNotes(event.target.value)} /></FormField><div className="flex justify-end"><button className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-academy-navy px-4 text-sm font-semibold text-white disabled:opacity-50" disabled={busy || session.scheduling_status !== 'scheduled'} type="submit"><UsersRound size={15} />Complete session</button></div></form> : null}
+      {tab === 'complete' ? (
+        <form className="mt-4 grid gap-4" onSubmit={saveAttendance}>
+          <FormField label="Actual duration (minutes)">
+            <TextInput min={1} max={720} required type="number" value={actualMinutes} onChange={(event) => {
+              setConfirmed(false);
+              setActualMinutes(Number(event.target.value));
+            }} />
+          </FormField>
+          <fieldset className="min-w-0 space-y-3">
+            <legend className="mb-2 text-sm font-semibold">Attendance</legend>
+            {group && !attendanceComplete ? <p className="text-sm text-academy-muted">Record a status for each learner before confirming attendance.</p> : null}
+            {participants.map((participant) => {
+              const learnerLabel = learnerNames.get(participant.student_id) || 'Former learner';
+              const row = attendance[participant.student_id];
+              const off = row.attendanceStatus === 'absent' || row.attendanceStatus === 'excused';
+              return (
+                <div className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-[1fr_10rem_8rem] dark:border-white/10" key={participant.student_id}>
+                  <strong className="text-sm">{learnerLabel}</strong>
+                  <select required aria-label={`Attendance for ${learnerLabel}`} className={inputClassName} value={row.attendanceStatus}
+                    onChange={(event) => {
+                      const status = event.target.value;
+                      patchAttendance(participant.student_id, {
+                        attendanceStatus: status,
+                        attendedMinutes: status === 'absent' || status === 'excused' ? 0 : off ? null : row.attendedMinutes,
+                      });
+                    }}>
+                    {group ? <option value="">Select status</option> : null}
+                    <option value="present">Present</option><option value="late">Late</option>
+                    <option value="absent">Absent</option><option value="excused">Excused</option>
+                  </select>
+                  <TextInput aria-label={`Minutes attended by ${learnerLabel}`} min={group && !off ? 1 : 0} max={actualMinutes} type="number"
+                    required={Boolean(row.attendanceStatus) && !off} disabled={!row.attendanceStatus || off}
+                    value={row.attendanceStatus ? row.attendedMinutes ?? actualMinutes : ''}
+                    onChange={(event) => patchAttendance(participant.student_id, { attendedMinutes: Number(event.target.value) })} />
+                </div>
+              );
+            })}
+          </fieldset>
+          {group ? (
+            <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
+              <input type="checkbox" checked={confirmed} disabled={!attendanceComplete} onChange={(event) => setConfirmed(event.target.checked)} />
+              I confirm attendance for all learners
+            </label>
+          ) : null}
+          <FormField label="Topics and lesson objective"><TextArea maxLength={3000} value={topics} onChange={(event) => setTopics(event.target.value)} /></FormField>
+          <FormField label="Lesson notes"><TextArea maxLength={3000} value={lessonNotes} onChange={(event) => setLessonNotes(event.target.value)} /></FormField>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <FormField label="Homework / follow-up"><TextArea maxLength={3000} value={homework} onChange={(event) => setHomework(event.target.value)} /></FormField>
+            <FormField label="Parent-safe summary"><TextArea maxLength={3000} value={summary} onChange={(event) => setSummary(event.target.value)} /></FormField>
+          </div>
+          <FormField label="Private tutor notes"><TextArea maxLength={3000} value={privateNotes} onChange={(event) => setPrivateNotes(event.target.value)} /></FormField>
+          <div className="flex justify-end">
+            <button className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-academy-navy px-4 text-sm font-semibold text-white disabled:opacity-50"
+              disabled={busy || session.scheduling_status !== 'scheduled' || (group && (!confirmed || !attendanceComplete))} type="submit">
+              <UsersRound size={15} aria-hidden="true" />Complete session
+            </button>
+          </div>
+        </form>
+      ) : null}
     </Overlay>
   );
 }

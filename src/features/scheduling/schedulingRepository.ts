@@ -2,7 +2,7 @@ import { requireSupabase } from '../../lib/supabase/client';
 import { southAfricanDateKey, startOfCalendarWeek } from '../../lib/utils/format';
 import type { Database, Json } from '../../types/database';
 
-export type CalendarSession = Database['public']['Views']['tutoring_calendar_sessions']['Row'];
+export type CalendarSession = Database['public']['Views']['tutoring_calendar_sessions']['Row'] & { class_id: string | null };
 export type SessionParticipant = Database['public']['Tables']['session_participants']['Row'];
 export type SchedulingAllocation = {
   id: string;
@@ -11,6 +11,7 @@ export type SchedulingAllocation = {
   status: string;
   tutor_name: string;
   student_name: string;
+  subject_id: string | null;
   subject_name: string | null;
   allowed_days_json: Json | null;
   allowed_time_ranges_json: Json | null;
@@ -97,6 +98,7 @@ export async function loadSchedulingContext(from: string, to: string) {
     status: row.status,
     tutor_name: resolveTutorName(row.tutor_id),
     student_name: resolveStudentName(row.student_id),
+    subject_id: row.subject_id,
     subject_name: row.subject_id ? subjectNames.get(row.subject_id) || null : null,
     allowed_days_json: row.allowed_days_json,
     allowed_time_ranges_json: row.allowed_time_ranges_json,
@@ -132,7 +134,16 @@ export async function loadSchedulingContext(from: string, to: string) {
   };
 }
 
+export async function loadSchedulingClasses() {
+  const { data, error } = await requireSupabase().from('classes')
+    .select('id, name, tutor_id, subject_id, class_enrollments(student_id, status)')
+    .eq('status', 'active').not('subject_id', 'is', null).order('name');
+  if (error) throw error;
+  return data ?? [];
+}
+
 export async function scheduleTutoringSession(input: {
+  classId?: string;
   tutorId: string;
   allocationIds: string[];
   date: string;
@@ -143,7 +154,8 @@ export async function scheduleTutoringSession(input: {
   notes: string;
   recurrence: RecurrenceInput;
 }) {
-  const result = await requireSupabase().rpc('schedule_tutoring_sessions', {
+  const client = requireSupabase();
+  const args = {
     p_request_id: crypto.randomUUID(),
     p_tutor_id: input.tutorId,
     p_allocation_ids: input.allocationIds as Json,
@@ -154,9 +166,19 @@ export async function scheduleTutoringSession(input: {
     p_location: input.location || undefined,
     p_notes: input.notes || undefined,
     p_recurrence: (input.recurrence || { frequency: 'weekly', interval: 1, count: 1 }) as Json,
-  });
+  };
+  const result = input.classId
+    ? await client.rpc('schedule_class_tutoring_sessions', { ...args, p_class_id: input.classId })
+    : await client.rpc('schedule_tutoring_sessions', args);
   if (result.error) throw result.error;
   return result.data;
+}
+
+export async function linkGroupSessionClass(sessionId: string, classId: string) {
+  const { error } = await requireSupabase().rpc('admin_link_group_session_class', {
+    p_session_id: sessionId, p_class_id: classId,
+  });
+  if (error) throw error;
 }
 
 export async function rescheduleTutoringSession(sessionId: string, date: string, startTime: string, endTime: string, reason: string) {
@@ -217,6 +239,12 @@ export function schedulingError(error: unknown) {
       overlapping_student_session: 'One of the selected learners already has a session at this time.',
       schedule_allocation_unavailable: 'Choose active allocations for this tutor.',
       schedule_outside_allocation: 'This time falls outside the learner allocation window.',
+      schedule_class_unavailable: 'Choose a class with a matching tutor and subject.',
+      schedule_class_needs_group: 'Select at least two learners for the class booking.',
+      schedule_class_allocation_mismatch: 'Each learner needs class enrolment and an allocation in the class subject.',
+      session_attendance_incomplete: 'Record exactly one attendance entry for every group learner.',
+      session_attendance_invalid: 'Choose an attendance status for every participant.',
+      session_attendance_duration_invalid: 'Use zero minutes for absent or excused learners and valid minutes for attending learners.',
       schedule_participants_required: 'Select at least one learner.',
       schedule_duration_invalid: 'The session must be between 1 and 720 minutes.',
       schedule_pay_period_locked: 'This payroll week is locked. Choose a date in an open pay period.',

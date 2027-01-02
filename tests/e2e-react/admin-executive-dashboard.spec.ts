@@ -33,12 +33,17 @@ test('executive admin dashboard integrates all packets with interactive charts, 
   await page.getByRole('button', { name: 'YTD' }).click();
   await expect(page.getByRole('img', { name: 'Monthly revenue, expenses, and net profit chart' })).toBeVisible();
 
+  await expect(page.getByRole('region', { name: 'Action centre' })).toHaveCount(0);
+  await page.getByRole('link', { name: /Review open actions/ }).click();
+  await expect(page).toHaveURL(/\/dashboard\/admin\/actions$/);
   const actions = page.getByRole('region', { name: 'Action centre' });
   await expect(actions.getByText(/Checking operational records/)).toHaveCount(0);
   await expect(actions.getByText(/Unavailable workflows|Action centre unavailable/)).toHaveCount(0);
   await actions.getByLabel('Workflow').selectOption('billing');
   await expect(actions.getByLabel('Workflow')).toHaveValue('billing');
   await page.screenshot({ path: info.outputPath('admin-action-centre-desktop.png') });
+
+  await page.goto('/dashboard/admin');
 
   await page.getByRole('tab', { name: /Upcoming 7d/ }).click();
   await expect(page.getByRole('link', { name: /Open calendar/ })).toBeVisible();
@@ -78,7 +83,7 @@ test('admin action centre distinguishes an unavailable source from an empty sour
     ? route.fulfill({ status: 503, json: { message: 'Temporary test outage' } })
     : route.fulfill({ json: [] }));
   if (realSupabase) await signInAdmin(page);
-  else await page.goto('/dashboard/admin', { waitUntil: 'domcontentloaded' });
+  await page.goto('/dashboard/admin/actions', { waitUntil: 'domcontentloaded' });
   const actions = page.getByRole('region', { name: 'Action centre' });
   await actions.getByLabel('Workflow').selectOption('communications');
   await expect(actions.getByText(/Unavailable workflows:.*Communications/)).toBeVisible();
@@ -117,7 +122,7 @@ test('failed delivery opens the existing retry workflow and clears from the acti
     return route.fulfill({ json: [] });
   });
 
-  await page.goto('/dashboard/admin', { waitUntil: 'domcontentloaded' });
+  await page.goto('/dashboard/admin/actions', { waitUntil: 'domcontentloaded' });
   const actions = page.getByRole('region', { name: 'Action centre' });
   await actions.getByLabel('Workflow').selectOption('communications');
   const review = actions.getByRole('link', { name: 'Review delivery for Synthetic Guardian' });
@@ -127,7 +132,54 @@ test('failed delivery opens the existing retry workflow and clears from the acti
   await expect(page).toHaveURL(/\/dashboard\/admin\/communications\?message=/);
   await page.getByRole('button', { name: 'Retry', exact: true }).click();
   await expect(page.getByText('Message queued for retry.')).toBeVisible();
-  await page.goto('/dashboard/admin', { waitUntil: 'domcontentloaded' });
+  await page.goto('/dashboard/admin/actions', { waitUntil: 'domcontentloaded' });
   await actions.getByLabel('Workflow').selectOption('communications');
   await expect(actions.getByText('No open actions in this view.')).toBeVisible();
+});
+
+
+test('class action requires the allocation subject as well as the learner and tutor', async ({ page }) => {
+  test.skip(realSupabase, 'uses synthetic learners and class allocations');
+  await page.addInitScript(() => localStorage.setItem('project-odysseus:e2e-auth', JSON.stringify({
+    role: 'admin', email: 'admin.e2e@projectodysseus.test',
+  })));
+  let subjects: string[] = [];
+  await page.route('**/rest/v1/**', (route) => {
+    const source = new URL(route.request().url()).pathname.split('/').at(-1);
+    const stamp = '2026-12-15T10:00:00Z';
+    switch (source) {
+      case 'students':
+        return route.fulfill({ json: [{
+          id: 'learner', profile_id: 'learner-profile', grade: 'Grade 9', status: 'active', created_at: stamp,
+          profiles: { full_name: 'Physics Learner', auth_user_id: 'learner-auth', account_status: 'active' },
+        }] });
+      case 'tutors':
+        return route.fulfill({ json: [{
+          id: 'tutor', profile_id: 'tutor-profile', status: 'active', approval_status: 'approved', created_at: stamp,
+          profiles: { full_name: 'Shared Tutor', auth_user_id: 'tutor-auth', account_status: 'active' },
+          tutor_vetting_records: { status: 'approved', expires_at: '2099-12-15T10:00:00Z' },
+        }] });
+      case 'classes':
+        return route.fulfill({ json: [{ id: 'class', name: 'Saturday Physics', tutor_id: 'tutor', subject_id: 'physics', updated_at: stamp }] });
+      case 'class_enrollments':
+        return route.fulfill({ json: [{ class_id: 'class', student_id: 'learner' }] });
+      case 'tutor_student_allocations':
+        return route.fulfill({ json: subjects.map((subject) => ({ student_id: 'learner', tutor_id: 'tutor', subject_id: subject })) });
+      default:
+        return route.fulfill({ json: [] });
+    }
+  });
+  await page.goto('/dashboard/admin/actions');
+  const actions = page.getByRole('region', { name: 'Action centre' });
+  await actions.getByLabel('Workflow').selectOption('learners');
+  const allocation = actions.getByRole('link', { name: /Allocate class tutor for .*Saturday Physics/ });
+  await expect(allocation).toHaveAttribute('href', '/dashboard/admin/allocations?student=learner&tutor=tutor&subject=physics');
+  subjects = ['maths'];
+  await actions.getByRole('button', { name: 'Refresh actions' }).click();
+  await expect(allocation).toBeVisible();
+
+  subjects.push('physics');
+  await actions.getByRole('button', { name: 'Refresh actions' }).click();
+  await expect(actions.getByText('No open actions in this view.')).toBeVisible();
+  await expect(allocation).toHaveCount(0);
 });

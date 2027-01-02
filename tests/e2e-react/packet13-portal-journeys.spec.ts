@@ -291,8 +291,14 @@ for (const viewport of viewports) {
       await sessionDialog.getByRole('button', { name: 'complete', exact: true }).click();
       await expect(sessionDialog.locator('strong').filter({ hasText: 'Local Supabase Learner' })).toBeVisible();
       if (group) {
+        await expect(sessionDialog.getByRole('button', { name: 'Complete session' })).toBeDisabled();
+        const firstLearnerAttendance = sessionDialog.getByLabel('Attendance for Local Supabase Learner', { exact: true });
+        await firstLearnerAttendance.selectOption('absent');
+        await expect(sessionDialog.getByLabel('Minutes attended by Local Supabase Learner', { exact: true })).toHaveValue('0');
+        await firstLearnerAttendance.selectOption('present');
         await sessionDialog.getByLabel(`Attendance for ${secondLearner}`).selectOption('late');
         await sessionDialog.getByLabel(`Minutes attended by ${secondLearner}`).fill('45');
+        await sessionDialog.getByLabel('I confirm attendance for all learners').check();
       }
       await sessionDialog.getByLabel('Topics and lesson objective').fill(`Packet 13 ${viewport.name} attendance verification`);
       await sessionDialog.getByRole('button', { name: 'Complete session' }).click();
@@ -309,6 +315,7 @@ for (const viewport of viewports) {
 
       // Admin approves the submitted session
       await signIn(page, 'admin.supabase-e2e@projectodysseus.test', seededPassword, /\/dashboard\/admin\/?$/);
+      await page.getByRole('link', { name: /Review open actions/ }).click();
       const actions = page.getByRole('region', { name: 'Action centre' });
       await actions.getByLabel('Workflow').selectOption('sessions');
       const reviewHref = `/dashboard/admin/approvals?session=${sessionRecord.id}`;
@@ -343,7 +350,7 @@ for (const viewport of viewports) {
         .filter({ hasText: 'Local Supabase Tutor' }).filter({ hasText: viewport.startTime });
       await expect(approvedRow.getByText(/APPROVED/i)).toBeVisible({ timeout: 15_000 });
 
-      await page.goto('/dashboard/admin');
+      await page.goto('/dashboard/admin/actions');
       await actions.getByLabel('Workflow').selectOption('sessions');
       await expect(actions.getByText(/Checking operational records/)).toHaveCount(0);
       await expect(actions.getByText(/Unavailable workflows:.*Sessions and attendance/)).toHaveCount(0);

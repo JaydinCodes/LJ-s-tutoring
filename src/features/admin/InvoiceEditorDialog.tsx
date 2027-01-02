@@ -42,10 +42,10 @@ function roundMoney(value: number) {
   return Math.round((Number.isFinite(value) ? value : 0) * 100) / 100;
 }
 
-function sessionAmount(minutes: number, unitPrice: string) {
+function sessionAmount(minutes: number, unitPrice: string, flatFee = false) {
   const rate = Number(unitPrice);
   if (!Number.isFinite(rate) || rate < 0) return 0;
-  return roundMoney(rate * (minutes / 60));
+  return roundMoney(rate * (flatFee ? 1 : minutes / 60));
 }
 
 function manualAmount(quantity: string, unitPrice: string) {
@@ -111,7 +111,7 @@ export function InvoiceEditorDialog({ invoiceId, initialStudentId, onClose, onSa
     const manuals: ManualLineDraft[] = [];
     for (const line of lines) {
       if (line.session_id) {
-        const subject = line.description.replace(/ tutoring - \d{4}-\d{2}-\d{2}$/, '');
+        const subject = line.description.replace(/ (?:tutoring|group session) - \d{4}-\d{2}-\d{2}$/, '');
         sessionsMap[line.session_id] = {
           sessionId: line.session_id,
           date: line.session_date ?? '',
@@ -144,7 +144,7 @@ export function InvoiceEditorDialog({ invoiceId, initialStudentId, onClose, onSa
   );
 
   const subtotal = useMemo(() => {
-    const sessionCents = selectedSessionList.reduce((sum, item) => sum + Math.round(sessionAmount(item.minutes, item.unitPrice) * 100), 0);
+    const sessionCents = selectedSessionList.reduce((sum, item) => sum + Math.round(sessionAmount(item.minutes, item.unitPrice, item.configuredGroupRate) * 100), 0);
     const manualCents = manualLines.reduce((sum, item) => sum + Math.round(manualAmount(item.quantity, item.unitPrice) * 100), 0);
     return (sessionCents + manualCents) / 100;
   }, [selectedSessionList, manualLines]);
@@ -373,7 +373,8 @@ export function InvoiceEditorDialog({ invoiceId, initialStudentId, onClose, onSa
                         const minutes = session.duration_minutes ?? 60;
                         const group = session.session_type === 'group';
                         const billingIssue = session.billing_status === 'legacy_review' ? 'Earlier group invoice requires review'
-                          : session.billing_status === 'missing_rate' ? 'Set the learner’s hourly rate to bill this session' : null;
+                          : session.billing_status === 'missing_rate' ? 'Set a group fee effective on the session date'
+                            : session.billing_status === 'missing_programme' ? 'Link this group booking to a class before invoicing' : null;
                         return (
                           <div key={id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 text-sm">
                             <label htmlFor={`session-check-${id}`} className="flex min-w-44 flex-1 cursor-pointer items-center gap-2.5">
@@ -394,11 +395,11 @@ export function InvoiceEditorDialog({ invoiceId, initialStudentId, onClose, onSa
                             {selected ? (
                               <div className="flex items-center gap-2">
                                 <label htmlFor={`session-rate-${id}`} className="text-xs font-semibold text-academy-muted">
-                                  Rate (ZAR/h)
+                                  {group ? 'Fee per session (ZAR)' : 'Rate (ZAR/h)'}
                                 </label>
                                 <input
                                   id={`session-rate-${id}`}
-                                  aria-label={`Hourly rate for ${session.subject || 'Tutoring'} on ${session.date}`}
+                                  aria-label={`${group ? 'Group fee' : 'Hourly rate'} for ${session.subject || 'Tutoring'} on ${session.date}`}
                                   className="w-28 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-right text-sm font-normal text-academy-navy tabular-nums dark:border-white/20 dark:bg-slate-950 dark:text-white"
                                   type="number"
                                   inputMode="decimal"
@@ -417,7 +418,7 @@ export function InvoiceEditorDialog({ invoiceId, initialStudentId, onClose, onSa
                                   }}
                                 />
                                 <span className="w-24 text-right text-sm font-semibold tabular-nums">
-                                  {formatZar(sessionAmount(minutes, selected.unitPrice))}
+                                  {formatZar(sessionAmount(minutes, selected.unitPrice, group))}
                                 </span>
                               </div>
                             ) : null}

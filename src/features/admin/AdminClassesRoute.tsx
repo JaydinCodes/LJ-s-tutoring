@@ -18,6 +18,7 @@ import {
   type ClassInput,
 } from './classManagementMutations';
 import type { AdminClassManagementView, AdminClassRecord } from './classManagementRepository';
+import { ClassProgrammePanel } from './ClassProgrammePanel';
 import { loadAdminClassManagement } from './classManagementRepository';
 
 const AdminMoodleSyncPanel = lazy(() =>
@@ -305,6 +306,7 @@ function ClassCard({
   onSaved: () => Promise<void>;
   onOpenMoodle: () => void;
 }) {
+  const [params] = useSearchParams();
   const [input, setInput] = useState<ClassInput>(classInputFromRecord(classRecord));
   const [studentId, setStudentId] = useState('');
   const [editing, setEditing] = useState(false);
@@ -379,6 +381,9 @@ function ClassCard({
           </button>
         </div>
       </div>
+
+      <ClassProgrammePanel classRecord={classRecord}
+        pricingInitiallyOpen={params.get('class') === classRecord.id && params.get('programme') === 'pricing'} />
 
       {message ? (
         <p role="status" className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200">
