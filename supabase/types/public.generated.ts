@@ -1297,6 +1297,13 @@ export type Database = {
             columns: ["guardian_id"]
             isOneToOne: false
             referencedRelation: "communication_clients"
+            referencedColumns: ["billing_guardian_id"]
+          },
+          {
+            foreignKeyName: "communication_messages_guardian_id_fkey"
+            columns: ["guardian_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
             referencedColumns: ["guardian_id"]
           },
           {
@@ -7375,6 +7382,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "student_guardians_guardian_id_fkey"
+            columns: ["guardian_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["billing_guardian_id"]
+          },
           {
             foreignKeyName: "student_guardians_guardian_id_fkey"
             columns: ["guardian_id"]
