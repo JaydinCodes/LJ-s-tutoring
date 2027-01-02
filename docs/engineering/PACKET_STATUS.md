@@ -93,6 +93,11 @@ Recovery uses the current `main` schema. The original `feature/whole-numbers-pat
 - **Rollout** Review and merge through normal gates, then confirm hosted freshness and alert delivery. No infrastructure or database configuration changes were performed by this packet. [Operations inventory](../operations/SERVICE_INVENTORY.md)
 
 
+### Packet 19R follow-up | Teaching-hour coverage
+
+- **Verified** The hosted run at 03:31 UTC on 2 January closed issue #132 and posted recovery evidence. It started about 8h49m after the previous run. Azure PostgreSQL's refreshed 24 hourly samples peaked at 22.9% CPU, 13.4% storage and 11 active connections.
+- **Prepared** Added the operator pre-class gate and schedule-only freshness heartbeat. The runbook identifies the native DigitalOcean external check and records how to prove outage, stale-run and recovery notification delivery. Account activation and named recipient acknowledgement are pending. [Class coverage](../operations/OBSERVABILITY.md#saturday-class-coverage)
+
 ### Packet 14R | Admin operational integration
 
 - **Base** Current `origin/main` at `e396414`. Isolated feature worktree preserves the earlier local work and Packet 20R release evidence.

@@ -4,7 +4,7 @@
 
 The repository administrator owns GitHub routing. The uptime workflow maintains one open operational issue and comments when affected checks change. It suppresses repeated identical messages. A complete healthy public run posts a recovery comment and closes that uptime issue. Missing observations keep the issue open. Only default-branch workflow runs write issues.
 
-Set `UPTIME_ALERT_OWNER` to the primary GitHub owner with repository access, or use the repository-owner default. Confirm notification subscriptions, primary and backup contacts, and acknowledgement in an approved routing exercise. Local mocks cover issue creation, change, deduplication and recovery. Human acknowledgment and hosted issue delivery are pending. The audit found the [legacy bot incident #132](https://github.com/JaydinCodes/LJ-s-tutoring/issues/132) open since November despite later green runs. The next complete healthy run under the new workflow can close it after posting verification. Check the workflow summary directly during staffed coverage.
+Set `UPTIME_ALERT_OWNER` to the primary GitHub owner with repository access, or use the repository-owner default. Confirm notification subscriptions, primary and backup contacts, and acknowledgement in an approved routing exercise. Local mocks cover issue creation, change, deduplication and recovery. The first merged Packet 19R scheduled check posted a recovery comment and closed [legacy incident #132](https://github.com/JaydinCodes/LJ-s-tutoring/issues/132) at 03:31 UTC on 2 January 2027. Human acknowledgement and provider notification delivery still require a tracked exercise. Check the workflow summary directly during staffed coverage. [Hosted recovery evidence](https://github.com/JaydinCodes/LJ-s-tutoring/actions/runs/53242448467)
 
 | Severity | Conditions | Accountable response |
 | --- | --- | --- |
@@ -13,6 +13,10 @@ Set `UPTIME_ALERT_OWNER` to the primary GitHub owner with repository access, or 
 | P3 | Monitoring blind spot, optional integration failure or emerging spend/capacity pressure | Repository or provider owner logs follow-up for the next operating review. |
 
 The 30-minute escalation is a proposed staffed-window target. Publish actual coverage and contacts before the pilot. [Existing response matrix](../ops/ALERT_RESPONSE_MATRIX.md)
+
+## Routing exercise
+
+The platform owner confirms the free allowance, primary and backup recipients and a separate test target before exercising alerts. Trigger a controlled failure and recovery on that target. For the heartbeat, let an isolated test check miss a scheduled sample and then send its next sample. Record failed sample or missed schedule, provider send time, recipient arrival and acknowledgement, recovery notification and backup escalation. Verify that the external outage alert arrives within five minutes of the endpoint failure. Repeat when changing recipients. Coverage remains unverified until a responsible person confirms receipt.
 
 ## Response procedure
 

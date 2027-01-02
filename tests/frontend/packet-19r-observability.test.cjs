@@ -1,6 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { collectHealth } = require('../../scripts/probe-production-health.cjs');
+const { mkdtempSync, writeFileSync, rmSync, rmdirSync } = require('node:fs');
+const { tmpdir } = require('node:os');
+const { join } = require('node:path');
+const { collectHealth, probeNames } = require('../../scripts/probe-production-health.cjs');
+const { sendHeartbeat } = require('../../scripts/send-uptime-heartbeat.cjs');
 const { routeHealthAlert } = require('../../scripts/route-production-health-alert.cjs');
 const { withOperationTelemetry } = require('../../supabase/functions/_shared/operation-telemetry.mts');
 
@@ -143,4 +147,46 @@ test('Edge telemetry records job failure and rethrows exceptions without logging
   await assert.rejects(failing(request), (thrown) => thrown === error);
   assert.equal(JSON.parse(log.mock.calls[2].arguments[0]).category, 'unhandled_exception');
   assert.ok(!log.mock.calls[2].arguments[0].includes(error.message));
+});
+
+test('optional uptime heartbeat measures scheduled probe coverage and sends no report data', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'odysseus-heartbeat-'));
+  const reportPath = join(directory, 'production-health.json');
+  t.after(() => {
+    rmSync(reportPath, { force: true });
+    rmdirSync(directory);
+  });
+  const url = ['https://hc-ping.com', '01234567-89ab-4def-8012-3456789abcde'].join('/');
+  const revision = 'test-monitor-revision';
+  const writeReport = (results) => writeFileSync(reportPath, JSON.stringify({ monitor_revision: revision, results }));
+  const results = probeNames.map((operation) => ({ operation, state: 'healthy' }));
+  const fetcher = t.mock.fn(async () => new Response('OK'));
+
+  assert.equal(await sendHeartbeat({ fetcher }), 'not_configured');
+  assert.equal(fetcher.mock.callCount(), 0);
+  await assert.rejects(sendHeartbeat({ url, revision, reportPath, fetcher }), /report_missing/);
+  await assert.rejects(sendHeartbeat({ url: 'https://other.example/fixture', revision, reportPath, fetcher }), /invalid_config/);
+
+  writeReport(results.slice(1));
+  await assert.rejects(sendHeartbeat({ url, revision, reportPath, fetcher }), /report_incomplete/);
+  writeReport([{ ...results[0], state: 'unknown' }, ...results.slice(1)]);
+  await assert.rejects(sendHeartbeat({ url, revision, reportPath, fetcher }), /report_incomplete/);
+  writeReport([{ ...results[0], state: 'unavailable' }, ...results.slice(1)]);
+  await assert.rejects(sendHeartbeat({ url, revision: 'previous-revision', reportPath, fetcher }), /report_incomplete/);
+
+  assert.equal(await sendHeartbeat({ url, revision, reportPath, fetcher }), 'sent');
+  assert.equal(fetcher.mock.callCount(), 1);
+  assert.equal(fetcher.mock.calls[0].arguments[0], url);
+  const options = fetcher.mock.calls[0].arguments[1];
+  assert.equal(options.method, 'POST');
+  assert.equal(options.redirect, 'error');
+  assert.equal(options.body, undefined);
+  assert.equal(options.headers, undefined);
+
+  await assert.rejects(sendHeartbeat({
+    url, revision, reportPath, fetcher: async () => new Response('not found'),
+  }), /delivery_failed/);
+  await assert.rejects(sendHeartbeat({
+    url, revision, reportPath, fetcher: async () => { throw new Error(url); },
+  }), { message: 'uptime_heartbeat_delivery_failed' });
 });
