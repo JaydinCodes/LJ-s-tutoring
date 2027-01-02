@@ -6806,8 +6806,8 @@ export type Database = {
           approved_by: string | null
           attendance_status: string | null
           cancellation_reason: string | null
-          class_id: string | null
           cancelled_at: string | null
+          class_id: string | null
           completed_at: string | null
           created_at: string
           date: string
@@ -6846,8 +6846,8 @@ export type Database = {
           approved_by?: string | null
           attendance_status?: string | null
           cancellation_reason?: string | null
-          class_id?: string | null
           cancelled_at?: string | null
+          class_id?: string | null
           completed_at?: string | null
           created_at?: string
           date: string
@@ -6886,8 +6886,8 @@ export type Database = {
           approved_by?: string | null
           attendance_status?: string | null
           cancellation_reason?: string | null
-          class_id?: string | null
           cancelled_at?: string | null
+          class_id?: string | null
           completed_at?: string | null
           created_at?: string
           date?: string
@@ -6920,17 +6920,17 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "sessions_class_id_fkey"
-            columns: ["class_id"]
-            isOneToOne: false
-            referencedRelation: "classes"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "sessions_approved_by_fkey"
             columns: ["approved_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sessions_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
             referencedColumns: ["id"]
           },
           {
@@ -10105,6 +10105,7 @@ export type Database = {
           attendance_status: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
+          class_id: string | null
           completed_at: string | null
           created_at: string
           date: string
@@ -10338,6 +10339,7 @@ export type Database = {
           attendance_status: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
+          class_id: string | null
           completed_at: string | null
           created_at: string
           date: string
@@ -10775,6 +10777,7 @@ export type Database = {
           attendance_status: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
+          class_id: string | null
           completed_at: string | null
           created_at: string
           date: string
@@ -11069,6 +11072,7 @@ export type Database = {
           attendance_status: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
+          class_id: string | null
           completed_at: string | null
           created_at: string
           date: string
@@ -12821,6 +12825,7 @@ export type Database = {
           attendance_status: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
+          class_id: string | null
           completed_at: string | null
           created_at: string
           date: string
@@ -12944,6 +12949,7 @@ export type Database = {
           attendance_status: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
+          class_id: string | null
           completed_at: string | null
           created_at: string
           date: string
@@ -13235,6 +13241,7 @@ export type Database = {
           attendance_status: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
+          class_id: string | null
           completed_at: string | null
           created_at: string
           date: string
@@ -13294,6 +13301,7 @@ export type Database = {
           attendance_status: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
+          class_id: string | null
           completed_at: string | null
           created_at: string
           date: string
@@ -13530,6 +13538,7 @@ export type Database = {
           attendance_status: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
+          class_id: string | null
           completed_at: string | null
           created_at: string
           date: string
@@ -13586,6 +13595,7 @@ export type Database = {
           attendance_status: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
+          class_id: string | null
           completed_at: string | null
           created_at: string
           date: string
@@ -13798,6 +13808,7 @@ export type Database = {
           attendance_status: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
+          class_id: string | null
           completed_at: string | null
           created_at: string
           date: string
