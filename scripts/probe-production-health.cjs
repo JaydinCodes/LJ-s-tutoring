@@ -212,4 +212,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { collectHealth };
+module.exports = { collectHealth, probeNames: probes({}).map(({ name }) => name) };
