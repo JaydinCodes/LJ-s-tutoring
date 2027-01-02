@@ -247,6 +247,7 @@ export function schedulingError(error: unknown) {
       session_attendance_duration_invalid: 'Use zero minutes for absent or excused learners and valid minutes for attending learners.',
       schedule_participants_required: 'Select at least one learner.',
       schedule_duration_invalid: 'The session must be between 1 and 720 minutes.',
+      pay_period_locked: 'This booking is in a locked payroll week. Review it through Finance.',
       schedule_pay_period_locked: 'This payroll week is locked. Choose a date in an open pay period.',
       session_not_reschedulable: 'Approved, completed or cancelled sessions cannot be rescheduled.',
       session_approved_cannot_cancel: 'Approved sessions cannot be cancelled because finance evidence is already locked.',

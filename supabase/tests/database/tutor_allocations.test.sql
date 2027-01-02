@@ -46,8 +46,8 @@ select results_eq(
 );
 select throws_matching(
   $$select public.admin_save_tutor_allocation(pg_temp.fixture_id(23), pg_temp.fixture_id(22))$$,
-  'tutor_student_allocations_active_pair_idx',
-  'creating the same active pair again is rejected'
+  'tutor_student_allocations_active_subject_idx',
+  'creating another general allocation for the same active pair is rejected'
 );
 
 select set_config('request.jwt.claim.sub', pg_temp.fixture_id(3)::text, true);

@@ -116,7 +116,7 @@ export function InvoiceEditorDialog({ invoiceId, initialStudentId, onClose, onSa
           sessionId: line.session_id,
           date: line.session_date ?? '',
           subject,
-          minutes: line.minutes ?? 60,
+          minutes: line.group_approved_minutes ?? line.minutes ?? 60,
           unitPrice: Number(groupRates.get(line.session_id) ?? line.unit_price).toFixed(2),
           configuredGroupRate: line.group_rate_applied,
         };

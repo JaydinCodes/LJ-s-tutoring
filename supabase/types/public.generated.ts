@@ -7417,6 +7417,7 @@ export type Database = {
         Row: {
           amount: number | null
           description: string
+          group_approved_minutes: number | null
           group_price_id: string | null
           group_rate_applied: boolean
           invoice_id: string
@@ -7430,6 +7431,7 @@ export type Database = {
         Insert: {
           amount?: number | null
           description: string
+          group_approved_minutes?: number | null
           group_price_id?: string | null
           group_rate_applied?: boolean
           invoice_id: string
@@ -7443,6 +7445,7 @@ export type Database = {
         Update: {
           amount?: number | null
           description?: string
+          group_approved_minutes?: number | null
           group_price_id?: string | null
           group_rate_applied?: boolean
           invoice_id?: string

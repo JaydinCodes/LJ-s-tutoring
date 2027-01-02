@@ -30,10 +30,10 @@ Use **Review future bookings** in the class card to see proposed roster and tuto
 booking. The review covers class-linked, future draft occurrences. Cancel and recreate the affected booking when
 its participant list or tutor must change. The comparison leaves historical attendance intact. An administrator can
 link an earlier group booking to the class from its calendar details when its saved tutor, participant subjects
-and enrolment records match the selected class.
+and enrolment records match the selected class. Bookings in locked payroll periods require Finance review.
 
 Group completion requires one status for each participant and explicit confirmation. Absent and excused learners
-have zero attended minutes. A presenter can review recorded attendance from the existing Approvals workflow.
+have zero attended minutes. Administrators can review recorded attendance from the existing Approvals workflow.
 
 ### Approved group billing policy
 

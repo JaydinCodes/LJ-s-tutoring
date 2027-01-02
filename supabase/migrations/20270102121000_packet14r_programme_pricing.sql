@@ -24,8 +24,13 @@ create policy class_group_prices_admin_read on public.class_group_prices
 -- later removed as part of learner erasure. Existing financial lines stand.
 alter table public.student_invoice_lines
   add column group_price_id uuid,
+  add column group_approved_minutes integer,
+  add constraint student_invoice_line_group_minutes check (
+    (group_price_id is null and group_approved_minutes is null) or
+    (group_price_id is not null and group_approved_minutes is not null and group_approved_minutes between 1 and 720)
+  ),
   add constraint student_invoice_line_flat_group_snapshot check (
-    group_price_id is null or (group_rate_applied and quantity = 1 and session_date is not null)
+    group_price_id is null or (group_rate_applied and quantity = 1 and minutes is null and session_date is not null)
   );
 
 create function public.admin_add_class_group_price(
@@ -265,13 +270,16 @@ begin
         insert into public.student_invoice_session_claims (session_id, student_id, invoice_id)
         values (v_session.id, v_student, v_id);
         insert into public.student_invoice_lines
-          (invoice_id, position, session_id, session_date, minutes, description, quantity, unit_price, group_rate_applied, group_price_id)
-        values (v_id, v_line.ordinality, v_session.id, v_session.date, v_session.duration_minutes,
+          (invoice_id, position, session_id, session_date, minutes, description, quantity, unit_price,
+           group_rate_applied, group_price_id, group_approved_minutes)
+        values (v_id, v_line.ordinality, v_session.id, v_session.date,
+          case when v_session.session_type <> 'group' then v_session.duration_minutes end,
           left(v_session.subject, 128) || case when v_session.session_type = 'group'
             then ' group session - ' else ' tutoring - ' end || v_session.date,
           case when v_session.session_type = 'group' then 1
                else round(v_session.duration_minutes / 60.0, 3) end,
-          v_rate, v_session.session_type = 'group', v_session.group_price_id);
+          v_rate, v_session.session_type = 'group', v_session.group_price_id,
+          case when v_session.session_type = 'group' then v_session.duration_minutes end);
       else
         v_rate := (v_line.value->>'unit_price')::numeric;
         if v_rate is null or v_rate < 0 or v_rate > 9999999999.99 or v_rate <> round(v_rate, 2) then
@@ -310,7 +318,7 @@ begin
       select 1 from public.student_invoice_lines l
       left join public.invoice_billable_sessions s on s.id = l.session_id and s.student_id = v_student
       where l.invoice_id = v_id and l.session_date is not null and
-        (s.id is null or s.date is distinct from l.session_date or s.duration_minutes is distinct from l.minutes
+        (s.id is null or s.date is distinct from l.session_date or s.duration_minutes is distinct from coalesce(l.group_approved_minutes, l.minutes)
          or s.reserved_by is distinct from v_id or s.billing_status <> 'ready'
          or (s.session_type = 'group' and not l.group_rate_applied))
     ) then
@@ -387,7 +395,7 @@ begin
     'due_on', v_invoice.due_on, 'subtotal', v_invoice.subtotal, 'discount', v_invoice.discount,
     'total', coalesce(v_receipt.amount, v_invoice.total),
     'lines', case when p_kind = 'invoice' then (
-      select jsonb_agg(jsonb_build_object('description', description, 'quantity', quantity, 'minutes', minutes,
+      select jsonb_agg(jsonb_build_object('description', description, 'quantity', quantity, 'minutes', coalesce(group_approved_minutes, minutes),
         'unit_price', unit_price, 'amount', amount, 'flat_group_fee', group_price_id is not null) order by position)
       from public.student_invoice_lines where invoice_id = v_invoice.id
     ) else '[]'::jsonb end

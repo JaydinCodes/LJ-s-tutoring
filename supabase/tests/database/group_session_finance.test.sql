@@ -134,6 +134,8 @@ select is((select total from public.student_invoices where id = pg_temp.fixture_
   'the issued invoice keeps the authorised price snapshot');
 select is((select quantity from public.student_invoice_lines where invoice_id = pg_temp.fixture_id(65)), 1::numeric,
   'the invoice line bills one occurrence');
+select is((select group_approved_minutes from public.student_invoice_lines where invoice_id = pg_temp.fixture_id(65)), 180,
+  'the flat group line records its approved minutes independently of the billing quantity');
 select is((public.get_student_invoice_document('invoice', pg_temp.fixture_id(65))->'lines'->0->>'flat_group_fee')::boolean, true,
   'new invoice documents identify a flat group fee');
 select lives_ok($$select public.apply_student_invoice_action(pg_temp.fixture_id(70), 'void',
