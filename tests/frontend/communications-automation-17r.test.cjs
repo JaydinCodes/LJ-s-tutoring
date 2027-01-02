@@ -482,6 +482,191 @@ test('Meta WhatsApp template manifest and sync CLI stay aligned with all 12 DB t
   assert.match(sql, /provider_template_status = 'pending_approval'.*class-changed\.whatsapp/);
 });
 
+test('Packet 17R remediation: manual retry scopes Resend Idempotency-Key and avoids 409 bounce-recovery collision', async () => {
+  const original = sampleEmailMessage({
+    recipient_email: 'bounced@resend.dev',
+    manual_retry_count: 0,
+  });
+  const retried = sampleEmailMessage({
+    recipient_email: 'delivered@resend.dev',
+    manual_retry_count: 1,
+  });
+
+  let callIndex = 0;
+  const { handler, fetchCalls, rpcCalls, env } = createDispatcherHarness({
+    env: { COMMUNICATION_ENVIRONMENT: 'production' },
+    claimedMessages: [original, retried],
+    fetchImpl: async () => {
+      callIndex += 1;
+      return new Response(JSON.stringify({ id: `re_attempt_${callIndex}` }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    },
+  });
+
+  const res = await handler(new Request('https://fixture.test/dispatch', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` },
+    body: JSON.stringify({ maxJobs: 2 }),
+  }));
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { scheduled: 0, dispatched: 2, failed: 0, unknown: 0 });
+  assert.equal(fetchCalls.length, 2);
+
+  assert.equal(fetchCalls[0].init.headers['Idempotency-Key'], `odysseus-communication-${original.id}`);
+  assert.deepEqual(JSON.parse(fetchCalls[0].init.body).to, ['bounced@resend.dev']);
+
+  assert.equal(fetchCalls[1].init.headers['Idempotency-Key'], `odysseus-communication-${retried.id}-retry-1`);
+  assert.deepEqual(JSON.parse(fetchCalls[1].init.body).to, ['delivered@resend.dev']);
+
+  const completions = rpcCalls.filter((c) => c.name === 'complete_communication_message');
+  assert.equal(completions[0].args.p_provider_message_id, 're_attempt_1');
+  assert.equal(completions[1].args.p_provider_message_id, 're_attempt_2');
+});
+
+test('Packet 17R remediation: full bounce -> contact fix -> manual retry -> delivery webhook reconciliation chain', async () => {
+  const messageId = '55555555-5555-4555-8555-555555555555';
+  const state = {
+    id: messageId,
+    status: 'queued',
+    recipient_email: 'bounced@resend.dev',
+    provider_message_id: null,
+    failure_category: null,
+    manual_retry_count: 0,
+    delivered_at: null,
+  };
+
+  let sendCount = 0;
+  const { handler: dispatch, env } = createDispatcherHarness({
+    env: { COMMUNICATION_ENVIRONMENT: 'production' },
+    rpcOverrides: {
+      claim_next_communication_message: async () => {
+        if (state.status !== 'queued') return { data: [], error: null };
+        state.status = 'processing';
+        return {
+          data: [sampleEmailMessage({
+            id: state.id,
+            recipient_email: state.recipient_email,
+            manual_retry_count: state.manual_retry_count,
+          })],
+          error: null,
+        };
+      },
+      complete_communication_message: async (args) => {
+        state.status = 'sent';
+        state.provider_message_id = args.p_provider_message_id;
+        return { data: null, error: null };
+      },
+    },
+    fetchImpl: async () => {
+      sendCount += 1;
+      return new Response(JSON.stringify({ id: `re_chain_${sendCount}` }), { status: 200 });
+    },
+  });
+
+  const { handler: webhook, secret } = createWebhookHarness({
+    rpcImpl: async (_name, input) => {
+      assert.equal(input.p_provider_message_id, state.provider_message_id);
+      state.status = input.p_status;
+      state.failure_category = input.p_failure_category;
+      if (input.p_status === 'delivered') state.delivered_at = input.p_occurred_at;
+      return { data: `evt-${input.p_event_type}`, error: null };
+    },
+  });
+
+  const sendWebhook = async (svixId, type, emailId) => {
+    const tsNow = String(Math.floor(Date.now() / 1000));
+    const body = JSON.stringify({ type, data: { email_id: emailId, created_at: new Date().toISOString() } });
+    const sig = createHmac('sha256', secret).update(`${svixId}.${tsNow}.${body}`).digest('base64');
+    return webhook(new Request('https://fixture.test/webhook', {
+      method: 'POST',
+      body,
+      headers: { 'svix-id': svixId, 'svix-timestamp': tsNow, 'svix-signature': `v1,${sig}` },
+    }));
+  };
+
+  // Step 1: initial dispatch -> Provider accepted (sent), delivered_at still null
+  const r1 = await dispatch(new Request('https://fixture.test/dispatch', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` },
+    body: JSON.stringify({ maxJobs: 1 }),
+  }));
+  assert.equal(r1.status, 200);
+  assert.equal(state.status, 'sent');
+  assert.equal(state.provider_message_id, 're_chain_1');
+  assert.equal(state.delivered_at, null);
+
+  // Step 2: signed Svix bounce webhook -> terminal failed (recipient_bounce)
+  const w1 = await sendWebhook('svix-chain-bounce', 'email.bounced', 're_chain_1');
+  assert.equal(w1.status, 200);
+  assert.equal(state.status, 'failed');
+  assert.equal(state.failure_category, 'recipient_bounce');
+
+  // Step 3: admin fixes contact & requests manual retry
+  state.recipient_email = 'delivered@resend.dev';
+  state.manual_retry_count += 1;
+  state.provider_message_id = null;
+  state.failure_category = null;
+  state.status = 'queued';
+
+  // Step 4: retry dispatch -> Provider accepted with new email ID
+  const r2 = await dispatch(new Request('https://fixture.test/dispatch', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` },
+    body: JSON.stringify({ maxJobs: 1 }),
+  }));
+  assert.equal(r2.status, 200);
+  assert.equal(state.status, 'sent');
+  assert.equal(state.provider_message_id, 're_chain_2');
+
+  // Step 5: signed Svix delivered webhook -> confirmed delivered
+  const w2 = await sendWebhook('svix-chain-delivered', 'email.delivered', 're_chain_2');
+  assert.equal(w2.status, 200);
+  assert.equal(state.status, 'delivered');
+  assert.equal(state.failure_category, null);
+  assert.ok(state.delivered_at);
+});
+
+test('Packet 17R remediation SQL enforces 17R.1 SAST slot clamping, 17R.2 permission isolation, and 17R.3 multi-reschedule guard', () => {
+  const remediation = read('supabase/migrations/20270102130000_packet17r_remediation_findings.sql');
+  const commsRoute = read('src/features/admin/AdminCommunicationsRoute.tsx');
+
+  // 17R.1
+  assert.match(remediation, /create or replace function private\.compute_sast_reminder_send_at/);
+  assert.match(remediation, /v_last_daytime_hour integer := greatest\(v_start, v_end - 2\)/);
+  assert.match(remediation, /private\.compute_sast_reminder_send_at\(\s*a\.due_date/);
+  // 17R.2
+  assert.match(remediation, /can_receive_operational_notices boolean default null/);
+  assert.match(remediation, /can_receive_sensitive_notices boolean not null default false/);
+  assert.match(remediation, /create or replace function private\.guardian_authorized_for_category/);
+  assert.match(remediation, /return coalesce\(p_link\.is_billing_recipient, false\)/);
+  assert.match(remediation, /has_billing_recipient/);
+  assert.match(commsRoute, /No billing recipient/);
+  assert.match(commsRoute, /Billing recipient set/);
+  // 17R.3
+  assert.match(remediation, /and trigger_event in \('session\.reminder', 'session\.rescheduled'\)/);
+  assert.match(remediation, /return 'session_rescheduled_superseded'/);
+  assert.match(remediation, /v_reschedule_seq/);
+  // 17R.4 bounce recovery
+  assert.match(remediation, /sent_at = null/);
+  assert.match(remediation, /from private\.resolve_communication_recipient\(v_message\.student_id, v_message\.channel, v_message\.category\)/);
+});
+
+test('Packet 17R E2E verifier enforces synthetic-only email guardrails and Svix signing', () => {
+  const verifier = require('../../scripts/verify-communications-e2e.cjs');
+  assert.equal(verifier.isSafeVerificationEmail('delivered@resend.dev', null), true);
+  assert.equal(verifier.isSafeVerificationEmail('bounced@resend.dev', null), true);
+  assert.equal(verifier.isSafeVerificationEmail('synthetic@example.test', null), true);
+  assert.equal(verifier.isSafeVerificationEmail('owner-test@gmail.com', 'owner-test@gmail.com'), true);
+  assert.equal(verifier.isSafeVerificationEmail('real.learner@school.co.za', 'owner-test@gmail.com'), false);
+  assert.equal(verifier.isSafeVerificationEmail('', null), false);
+
+  const secret = `whsec_${Buffer.from('unit-test-secret').toString('base64')}`;
+  const sig = verifier.signSvixPayload(secret, 'msg_1', '1700000000', '{"type":"email.delivered"}');
+  assert.match(sig, /^v1,[A-Za-z0-9+/=]+$/);
+});
+
 test('Packet 17R admin workspace and Action Centre distinguish accepted vs delivered and wire governance', () => {
   const badge = read('src/components/ui/StatusBadge.tsx');
   const actionCentre = read('src/features/admin/adminActionCentreRepository.ts');

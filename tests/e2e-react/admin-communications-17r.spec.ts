@@ -46,6 +46,57 @@ for (const viewport of viewports) {
           return route.fulfill({ json: outboxId });
         }
 
+        if (url.pathname.endsWith('/communication_clients')) {
+          return route.fulfill({
+            json: [
+              {
+                student_id: '17171717-5555-4555-8555-555555555555',
+                profile_id: '17171717-5555-4555-8555-555555555556',
+                organization_id: null,
+                student_name: 'Synthetic Learner Billing Set',
+                recipient_name: 'Synthetic Accepted Guardian',
+                guardian_id: '17171717-7777-4777-8777-777777777771',
+                billing_guardian_id: '17171717-7777-4777-8777-777777777771',
+                email: 'synthetic-billing@example.test',
+                phone: '27820001111',
+                email_enabled: true,
+                whatsapp_enabled: false,
+                payment_reminders_enabled: true,
+                session_reminders_enabled: true,
+                academic_updates_enabled: true,
+                marketing_opt_in: false,
+                preferences_updated_at: '2027-01-01T06:00:00Z',
+                email_valid: true,
+                phone_valid: true,
+                has_authorized_guardian: true,
+                has_billing_recipient: true,
+              },
+              {
+                student_id: '17171717-5555-4555-8555-555555555557',
+                profile_id: '17171717-5555-4555-8555-555555555558',
+                organization_id: null,
+                student_name: 'Synthetic Learner Academic Only',
+                recipient_name: 'Academic Reports Guardian',
+                guardian_id: '17171717-7777-4777-8777-777777777772',
+                billing_guardian_id: null,
+                email: 'academic-only@example.test',
+                phone: null,
+                email_enabled: true,
+                whatsapp_enabled: false,
+                payment_reminders_enabled: true,
+                session_reminders_enabled: true,
+                academic_updates_enabled: true,
+                marketing_opt_in: false,
+                preferences_updated_at: '2027-01-01T06:00:00Z',
+                email_valid: true,
+                phone_valid: false,
+                has_authorized_guardian: true,
+                has_billing_recipient: false,
+              },
+            ],
+          });
+        }
+
         if (url.pathname.endsWith('/communication_messages')) {
           const allMessages = [
             {
@@ -337,10 +388,12 @@ for (const viewport of viewports) {
         body: { p_message_id: unknownId, p_confirm_ambiguous: true },
       });
 
-      // 3. Full Communications workspace: accepted vs delivered distinction, Email-first templates + optional paused WhatsApp view, template versions, governance lock, in-app retry
+      // 3. Full Communications workspace: accepted vs delivered distinction, Email-first templates + optional paused WhatsApp view, billing recipient badges, template versions, governance lock, in-app retry
       await page.getByRole('link', { name: 'Show all communications' }).click();
       await expect(page.getByText('Provider accepted').first()).toBeVisible();
       await expect(page.getByText('Human approval required').first()).toBeVisible();
+      await expect(page.getByText('Billing recipient set')).toBeVisible();
+      await expect(page.getByText('No billing recipient')).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Session reminder Email' })).toBeVisible();
       await expect(page.getByText('Pending Meta approval')).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width + 1);
@@ -372,6 +425,57 @@ for (const viewport of viewports) {
       let failHistory = true;
       await page.route('**/rest/v1/**', (route) => {
         const url = new URL(route.request().url());
+        if (url.pathname.endsWith('/communication_clients')) {
+          return route.fulfill({
+            json: [
+              {
+                student_id: '17171717-5555-4555-8555-555555555555',
+                profile_id: '17171717-5555-4555-8555-555555555556',
+                organization_id: null,
+                student_name: 'Synthetic Learner Billing Set',
+                recipient_name: 'Synthetic Accepted Guardian',
+                guardian_id: '17171717-7777-4777-8777-777777777771',
+                billing_guardian_id: '17171717-7777-4777-8777-777777777771',
+                email: 'synthetic-billing@example.test',
+                phone: '27820001111',
+                email_enabled: true,
+                whatsapp_enabled: false,
+                payment_reminders_enabled: true,
+                session_reminders_enabled: true,
+                academic_updates_enabled: true,
+                marketing_opt_in: false,
+                preferences_updated_at: '2027-01-01T06:00:00Z',
+                email_valid: true,
+                phone_valid: true,
+                has_authorized_guardian: true,
+                has_billing_recipient: true,
+              },
+              {
+                student_id: '17171717-5555-4555-8555-555555555557',
+                profile_id: '17171717-5555-4555-8555-555555555558',
+                organization_id: null,
+                student_name: 'Synthetic Learner Academic Only',
+                recipient_name: 'Academic Reports Guardian',
+                guardian_id: '17171717-7777-4777-8777-777777777772',
+                billing_guardian_id: null,
+                email: 'academic-only@example.test',
+                phone: null,
+                email_enabled: true,
+                whatsapp_enabled: false,
+                payment_reminders_enabled: true,
+                session_reminders_enabled: true,
+                academic_updates_enabled: true,
+                marketing_opt_in: false,
+                preferences_updated_at: '2027-01-01T06:00:00Z',
+                email_valid: true,
+                phone_valid: false,
+                has_authorized_guardian: true,
+                has_billing_recipient: false,
+              },
+            ],
+          });
+        }
+
         if (url.pathname.endsWith('/communication_messages')) {
           if (failHistory) {
             return route.fulfill({ status: 503, json: { message: 'Temporary communications outage' } });

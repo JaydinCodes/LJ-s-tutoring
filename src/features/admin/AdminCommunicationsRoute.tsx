@@ -968,7 +968,7 @@ function CommunicationPreferencesPanel({ clients, onChanged }: {
         <div>
           <h2 className="font-display text-xl font-semibold">Client preferences</h2>
           <p className="mt-1 text-sm text-academy-muted">
-            Opt-outs are enforced when a message is queued and again when it is dispatched. Marketing opt-in stays separate from transactional updates.
+            Opt-outs are enforced when a message is queued and again when it is dispatched. Invoices and payment notices go strictly to the designated billing recipient; marketing opt-in stays separate from transactional updates.
           </p>
         </div>
         <span className="rounded-full bg-brand-gold/15 p-2 text-brand-navy"><MessageSquareText size={18} /></span>
@@ -992,6 +992,11 @@ function CommunicationPreferencesPanel({ clients, onChanged }: {
                 <span className={`rounded-full px-2 py-0.5 font-semibold ${client.email_valid !== false && client.email ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>
                   {client.email_valid !== false && client.email ? 'Email verified format' : 'Email missing/invalid'}
                 </span>
+                {client.has_authorized_guardian ? (
+                  <span className={`rounded-full px-2 py-0.5 font-semibold ${client.has_billing_recipient ? 'bg-sky-50 text-sky-800' : 'bg-amber-50 text-amber-800'}`}>
+                    {client.has_billing_recipient ? 'Billing recipient set' : 'No billing recipient'}
+                  </span>
+                ) : null}
                 {client.whatsapp_enabled ? (
                   <span className={`rounded-full px-2 py-0.5 font-semibold ${client.phone_valid && client.phone ? 'bg-slate-100 text-slate-700' : 'bg-amber-50 text-amber-800'}`}>
                     {client.phone_valid && client.phone ? 'WhatsApp (paused)' : 'WhatsApp invalid'}

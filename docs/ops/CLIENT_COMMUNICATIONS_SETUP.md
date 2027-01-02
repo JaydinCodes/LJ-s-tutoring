@@ -80,7 +80,9 @@ The release workflow performs both calls.
 
 - Authoritative committed events queue communications for onboarding, tutor/class allocations, session reminders/reschedules/cancellations, assignment publication/deadlines, invoices, receipts, overdue reminders, released progress reports, and internal operational exceptions.
 - Outdated reminders and confirmations are automatically cancelled when a session is rescheduled/cancelled, an assignment is submitted/unpublished, an invoice is settled/voided, a payment receipt is reversed, a progress report is hidden, or an account is deactivated.
-- Routine notifications default to a single preferred channel (`preferred_single`) to avoid redundant multi-channel messages unless an approved rule explicitly enables both channels.
+- Routine notifications default to `email_only` (Email via Resend + in-app learner notifications) to avoid redundant multi-channel messages unless an approved rule explicitly enables another channel.
+- Financial notices (`invoice`, `receipt`, `payment_reminder`) route strictly to the designated `is_billing_recipient` guardian and never fall back to an academic-only guardian.
+- Late-evening deadlines (e.g. `23:59 SAST`) automatically shift their reminder slot into the permitted daytime window (`18:00 SAST` by default) with duplicate prevention.
 - Provider acceptance (`sent`) is never presented as confirmed recipient delivery (`delivered` / `read`).
 - Permanent email bounces and complaints mark messages `failed` (`recipient_bounce` / `recipient_complaint`) without re-queue loops.
 - Ambiguous provider timeouts or expired WhatsApp leases enter `unknown`, reconcile automatically via webhooks when possible, and require explicit operator confirmation before manual retry.
@@ -89,8 +91,12 @@ The release workflow performs both calls.
 
 ## Production verification
 
-1. Confirm both test recipient overrides are absent and `COMMUNICATION_ENVIRONMENT=production` is set.
-2. Send one low-value test invoice to a consenting internal test client through configured channels.
-3. Verify provider acceptance (`sent`), delivery webhook (`delivered`), attached branded PDF email, template version history, and admin history.
-4. Disable one channel on the client and verify a later queue is marked `blocked` rather than sent.
-5. Repeat the same request and confirm the idempotency key creates no duplicate message.
+1. Confirm `COMMUNICATION_ENVIRONMENT=production` is set (or `development` with `COMMUNICATION_TEST_EMAIL` for staged verification) and Resend's webhook points to `https://<project-ref>.supabase.co/functions/v1/communication-webhook`.
+2. Run the automated synthetic-only E2E verifier (never contacts real learners and cleans up all synthetic records automatically):
+   ```bash
+   node scripts/verify-communications-e2e.cjs --mode supabase --confirm-synthetic-only --supabase-url https://<project-ref>.supabase.co
+   ```
+3. Confirm the verifier passes both journeys:
+   - **Happy path:** Committed invoice issue -> `communication_messages` (`queued`) -> `dispatch-communications` -> Resend acceptance (`sent`) -> live Resend `email.delivered` webhook -> Admin status `delivered`.
+   - **Failure & recovery path:** `bounced@resend.dev` -> `email.bounced` -> terminal `failed` (`recipient_bounce`) surfaced in Action Centre -> guardian email updated -> `retry_communication_message` -> re-dispatch (`-retry-1` idempotency key) -> `email.delivered` -> cleared from Action Centre.
+4. For manual spot-checks, verify `Billing recipient set` / `No billing recipient` badges in `/dashboard/admin/communications` and confirm template version history is preserved on edits.

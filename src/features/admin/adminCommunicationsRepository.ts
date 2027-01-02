@@ -17,6 +17,8 @@ export type CommunicationClient = BaseClient & {
   email_valid?: boolean | null;
   phone_valid?: boolean | null;
   has_authorized_guardian?: boolean | null;
+  billing_guardian_id?: string | null;
+  has_billing_recipient?: boolean | null;
 };
 
 export type CommunicationMessage = BaseMessage & {

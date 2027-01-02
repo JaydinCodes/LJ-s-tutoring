@@ -1297,6 +1297,13 @@ export type Database = {
             columns: ["guardian_id"]
             isOneToOne: false
             referencedRelation: "communication_clients"
+            referencedColumns: ["billing_guardian_id"]
+          },
+          {
+            foreignKeyName: "communication_messages_guardian_id_fkey"
+            columns: ["guardian_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
             referencedColumns: ["guardian_id"]
           },
           {
@@ -7333,7 +7340,9 @@ export type Database = {
       }
       student_guardians: {
         Row: {
+          can_receive_operational_notices: boolean | null
           can_receive_reports: boolean
+          can_receive_sensitive_notices: boolean
           created_at: string
           guardian_id: string
           id: string
@@ -7345,7 +7354,9 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          can_receive_operational_notices?: boolean | null
           can_receive_reports?: boolean
+          can_receive_sensitive_notices?: boolean
           created_at?: string
           guardian_id: string
           id?: string
@@ -7357,7 +7368,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          can_receive_operational_notices?: boolean | null
           can_receive_reports?: boolean
+          can_receive_sensitive_notices?: boolean
           created_at?: string
           guardian_id?: string
           id?: string
@@ -7369,6 +7382,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "student_guardians_guardian_id_fkey"
+            columns: ["guardian_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["billing_guardian_id"]
+          },
           {
             foreignKeyName: "student_guardians_guardian_id_fkey"
             columns: ["guardian_id"]
@@ -9593,11 +9613,13 @@ export type Database = {
       communication_clients: {
         Row: {
           academic_updates_enabled: boolean | null
+          billing_guardian_id: string | null
           email: string | null
           email_enabled: boolean | null
           email_valid: boolean | null
           guardian_id: string | null
           has_authorized_guardian: boolean | null
+          has_billing_recipient: boolean | null
           marketing_opt_in: boolean | null
           organization_id: string | null
           payment_reminders_enabled: boolean | null
