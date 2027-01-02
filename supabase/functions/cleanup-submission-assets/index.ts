@@ -4,6 +4,7 @@ import { isTrustedServiceWorkerToken, isTrustedWorkerSecretHeader } from '../_sh
 
 const RequestSchema = z.object({
   limit: z.number().int().min(1).max(1000).optional(),
+  scope: z.enum(['all', 'submissions', 'assignment_assets']).optional(),
 }).strict();
 
 type OrphanObject = { bucket_id: string; object_name: string };
@@ -43,23 +44,58 @@ Deno.serve(async (request) => {
   const objects = (data ?? []) as OrphanObject[];
   if (!objects.length) return json({ removed: 0, scanned: 0 });
 
-  const paths = objects
-    .filter((object) => object.bucket_id === 'assignment-submissions')
-    .map((object) => object.object_name);
-  for (let index = 0; index < paths.length; index += 100) {
+  const scope = parsed.data.scope ?? 'all';
+  const includeSubmissions = scope === 'all' || scope === 'submissions';
+  const includeAssignmentAssets = scope === 'all' || scope === 'assignment_assets';
+
+  const submissionPaths = includeSubmissions
+    ? objects.filter((object) => object.bucket_id === 'assignment-submissions').map((object) => object.object_name)
+    : [];
+  const assignmentFilePaths = includeAssignmentAssets
+    ? objects.filter((object) => object.bucket_id === 'assignment-files').map((object) => object.object_name)
+    : [];
+  const assignmentMemoPaths = includeAssignmentAssets
+    ? objects.filter((object) => object.bucket_id === 'assignment-memos').map((object) => object.object_name)
+    : [];
+
+  const selectedCount = submissionPaths.length + assignmentFilePaths.length + assignmentMemoPaths.length;
+  if (selectedCount === 0) return json({ removed: 0, scanned: 0 });
+
+  let removed = 0;
+
+  for (let index = 0; index < submissionPaths.length; index += 100) {
+    const batch = submissionPaths.slice(index, index + 100);
     const { error: removeError } = await admin.storage
       .from('assignment-submissions')
-      .remove(paths.slice(index, index + 100));
+      .remove(batch);
     if (removeError) {
-      console.error('submission_orphan_cleanup_failed', { code: removeError.name });
-      return json({ error: 'storage_cleanup_failed', removed: index }, 502);
+      console.error('submission_orphan_cleanup_failed', { bucket: 'assignment-submissions', code: removeError.name });
+      return json({ error: 'storage_cleanup_failed', removed }, 502);
+    }
+    removed += batch.length;
+  }
+
+  for (const [bucket, bucketPaths] of [
+    ['assignment-files', assignmentFilePaths],
+    ['assignment-memos', assignmentMemoPaths],
+  ] as const) {
+    for (let index = 0; index < bucketPaths.length; index += 100) {
+      const batch = bucketPaths.slice(index, index + 100);
+      const { error: removeError } = await admin.storage
+        .from(bucket)
+        .remove(batch);
+      if (removeError) {
+        console.error('assignment_asset_orphan_cleanup_failed', { bucket, code: removeError.name });
+        return json({ error: 'storage_cleanup_failed', removed }, 502);
+      }
+      removed += batch.length;
     }
   }
 
   const { error: auditError } = await admin.rpc('record_orphaned_assignment_submission_cleanup', {
-    p_removed_count: paths.length,
+    p_removed_count: removed,
   });
   if (auditError) console.error('submission_orphan_cleanup_audit_failed', { code: auditError.code });
 
-  return json({ removed: paths.length, scanned: objects.length });
+  return json({ removed, scanned: selectedCount });
 });
