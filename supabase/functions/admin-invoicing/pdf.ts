@@ -17,7 +17,7 @@ export interface InvoiceDocument {
   subtotal: number;
   discount: number;
   total: number;
-  lines: Array<{ description: string; quantity: number; minutes: number | null; unit_price: number; amount: number }>;
+  lines: Array<{ description: string; quantity: number; minutes: number | null; unit_price: number; amount: number; flat_group_fee?: boolean }>;
 }
 
 const navy = rgb(0.063, 0.09, 0.16);
@@ -153,8 +153,9 @@ export async function renderInvoiceDocument(record: InvoiceDocument) {
       const height = Math.max(24, description.length * 14 + 9);
       if (y - height < 70) { addPage(); tableHeader(); }
       paragraph(description, left + 8, y);
-      alignRight(line.minutes ? `${line.minutes} min` : String(line.quantity), left + 299, y);
-      alignRight(money(line.unit_price) + (line.minutes ? ' / h' : ''), left + 404, y);
+      const hourly = line.minutes && !line.flat_group_fee;
+      alignRight(line.flat_group_fee ? '1 session' : hourly ? `${line.minutes} min` : String(line.quantity), left + 299, y);
+      alignRight(money(line.unit_price) + (hourly ? ' / h' : ''), left + 404, y);
       alignRight(money(line.amount), right - 8, y);
       page.drawLine({ start: { x: left, y: y - height + 9 }, end: { x: right, y: y - height + 9 }, color: pale });
       y -= height;

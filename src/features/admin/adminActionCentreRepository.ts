@@ -81,7 +81,7 @@ async function learnerActions(
 ): Promise<OperationalAction[]> {
   const [students, staff, groups, allocations, enrolments] = await Promise.all([
     learners, tutors, classes,
-    readRows((from, to) => client.from('tutor_student_allocations').select('student_id, tutor_id')
+    readRows((from, to) => client.from('tutor_student_allocations').select('student_id, tutor_id, subject_id')
       .eq('status', 'active').or(`start_date.is.null,start_date.lte.${today}`)
       .or(`end_date.is.null,end_date.gte.${today}`).order('id').range(from, to)),
     readRows((from, to) => client.from('class_enrollments').select('student_id, class_id')
@@ -99,7 +99,7 @@ async function learnerActions(
   }
   const activeAllocations = allocations.filter((row) => availableTutors.has(row.tutor_id));
   const allocated = new Set(activeAllocations.map((row) => row.student_id));
-  const allocationPairs = new Set(activeAllocations.map((row) => `${row.student_id}:${row.tutor_id}`));
+  const subjectAllocations = new Set(activeAllocations.map((row) => `${row.student_id}:${row.tutor_id}:${row.subject_id}`));
 
   return students.flatMap((student): OperationalAction[] => {
     const profile = student.profiles;
@@ -122,10 +122,10 @@ async function learnerActions(
       // Calendar group bookings use tutor-learner allocations even when a class roster exists.
       return memberships.flatMap((group): OperationalAction[] => {
         if (!group.tutor_id || !group.subject_id || !availableTutors.has(group.tutor_id)
-          || allocationPairs.has(`${student.id}:${group.tutor_id}`)) return [];
+          || subjectAllocations.has(`${student.id}:${group.tutor_id}:${group.subject_id}`)) return [];
         return [{
           ...row, id: `${row.id}-${group.id}`, context: `${row.context} / ${group.name}`,
-          reason: 'The class tutor needs a current learner allocation before this learner can be selected in a group booking.',
+          reason: 'Assign this learner to the class tutor for the class subject before booking a group session.',
           status: 'Class allocation required', to: link('allocations', { student: student.id, tutor: group.tutor_id, subject: group.subject_id }),
           label: 'Allocate class tutor',
         }];
@@ -220,7 +220,7 @@ async function billingActions(client: Client, learners: ReturnType<typeof readLe
   const [invoices, sessions, students] = await Promise.all([
     readRows((from, to) => client.from('student_invoice_register').select('id, student_id, student_name, invoice_number, due_on, balance, status, updated_at')
       .in('status', ['draft', 'issued', 'partially_paid', 'overdue']).order('id').range(from, to)),
-    readRows((from, to) => client.from('invoice_billable_sessions').select('id, student_id, date, subject, session_type, billing_status')
+    readRows((from, to) => client.from('invoice_billable_sessions').select('id, student_id, date, subject, billing_status, class_id, configured_rate')
       .or('reserved_by.is.null,billing_status.eq.legacy_review').order('id').order('student_id').range(from, to)),
     learners,
   ]);
@@ -251,14 +251,14 @@ async function billingActions(client: Client, learners: ReturnType<typeof readLe
       to: link('invoices', draft ? { draft: row.id } : { invoice: row.id }), label: draft ? 'Review draft' : 'Open invoice',
     }];
   });
-  const legacySessions = new Set<string>();
+  const groupedExceptions = new Set<string>();
   return [...invoiceActions, ...sessions.flatMap((row): OperationalAction[] => {
     if (!row.id || !row.student_id || !row.date) return [];
     const context = sessionContext.get(row.id);
     if (!context) throw new Error('A billable session is missing its session context.');
     if (row.billing_status === 'legacy_review') {
-      if (legacySessions.has(row.id)) return [];
-      legacySessions.add(row.id);
+      if (groupedExceptions.has(row.id)) return [];
+      groupedExceptions.add(row.id);
       return [{
         id: `legacy-group-invoice-${row.id}`, context, date: row.date, dateLabel: 'Session date', urgent: true,
         status: 'Earlier group invoice requires review',
@@ -266,18 +266,26 @@ async function billingActions(client: Client, learners: ReturnType<typeof readLe
         to: link('schedule', { date: row.date, session: row.id }), label: 'Review group attendance',
       }];
     }
-    const group = row.session_type === 'group';
+    if (row.configured_rate === 0) return [];
     const missingRate = row.billing_status === 'missing_rate';
+    const missingProgramme = row.billing_status === 'missing_programme';
+    if (missingRate || missingProgramme) {
+      if (groupedExceptions.has(row.id)) return [];
+      groupedExceptions.add(row.id);
+    }
+    const status = missingProgramme ? 'Group programme missing'
+      : missingRate ? 'Group fee missing' : 'Approved, awaiting invoice';
     return [{
-      id: `billable-${row.id}-${row.student_id}`,
-      context: group ? `${studentNames.get(row.student_id) ?? 'Learner'} · ${row.subject ?? 'Tutoring'} group session` : context,
-      date: row.date, dateLabel: 'Session date', urgent: missingRate,
-      status: missingRate ? 'Learner billing rate missing' : 'Approved, awaiting invoice',
-      reason: missingRate ? 'Set the learner’s hourly rate before billing this approved group session.'
-        : group ? 'This learner attended the approved group session and has no invoice claim.'
-          : 'This approved billable session is available and has no invoice claim.',
-      to: link(missingRate ? 'students' : 'invoices', { student: row.student_id }),
-      label: missingRate ? 'Set learner billing rate' : 'Prepare invoice',
+      id: `invoice-session-${row.id}-${row.student_id}`, context,
+      date: row.date, dateLabel: 'Session date', urgent: missingRate || missingProgramme,
+      status,
+      reason: missingProgramme ? 'Link this approved group booking to its class before invoicing.'
+        : missingRate ? 'Set a programme fee effective on the session date.'
+          : 'Create a learner invoice for this approved session.',
+      to: missingProgramme && row.date ? link('schedule', { date: row.date, session: row.id })
+        : missingRate && row.class_id ? link('classes', { class: row.class_id, programme: 'pricing' })
+          : link('invoices', { student: row.student_id }),
+      label: missingProgramme ? 'Review group booking' : missingRate ? 'Set group fee' : 'Prepare invoice',
     }];
   })];
 }

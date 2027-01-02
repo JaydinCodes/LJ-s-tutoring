@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   BookOpen,
+  ListChecks,
   CalendarDays,
   ChevronRight,
   ClipboardList,
@@ -91,7 +92,10 @@ const navigation = {
   admin: [
     {
       label: 'Overview',
-      items: [{ to: '/dashboard/admin', label: 'Today', icon: LayoutDashboard }],
+      items: [
+        { to: '/dashboard/admin', label: 'Today', icon: LayoutDashboard },
+        { to: '/dashboard/admin/actions', label: 'Action centre', icon: ListChecks },
+      ],
     },
     {
       label: 'Client care',
