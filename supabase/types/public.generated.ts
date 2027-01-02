@@ -863,6 +863,62 @@ export type Database = {
           },
         ]
       }
+      class_group_prices: {
+        Row: {
+          class_id: string
+          created_at: string
+          effective_on: string
+          flat_fee: number | null
+          id: string
+          student_id: string | null
+        }
+        Insert: {
+          class_id: string
+          created_at?: string
+          effective_on: string
+          flat_fee?: number | null
+          id?: string
+          student_id?: string | null
+        }
+        Update: {
+          class_id?: string
+          created_at?: string
+          effective_on?: string
+          flat_fee?: number | null
+          id?: string
+          student_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "class_group_prices_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_group_prices_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "communication_clients"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "class_group_prices_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "student_directory_summary"
+            referencedColumns: ["student_id"]
+          },
+          {
+            foreignKeyName: "class_group_prices_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       classes: {
         Row: {
           created_at: string
@@ -6751,6 +6807,7 @@ export type Database = {
           attendance_status: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
+          class_id: string | null
           completed_at: string | null
           created_at: string
           date: string
@@ -6790,6 +6847,7 @@ export type Database = {
           attendance_status?: string | null
           cancellation_reason?: string | null
           cancelled_at?: string | null
+          class_id?: string | null
           completed_at?: string | null
           created_at?: string
           date: string
@@ -6829,6 +6887,7 @@ export type Database = {
           attendance_status?: string | null
           cancellation_reason?: string | null
           cancelled_at?: string | null
+          class_id?: string | null
           completed_at?: string | null
           created_at?: string
           date?: string
@@ -6865,6 +6924,13 @@ export type Database = {
             columns: ["approved_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sessions_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
             referencedColumns: ["id"]
           },
           {
@@ -7357,6 +7423,8 @@ export type Database = {
         Row: {
           amount: number | null
           description: string
+          group_approved_minutes: number | null
+          group_price_id: string | null
           group_rate_applied: boolean
           invoice_id: string
           minutes: number | null
@@ -7369,6 +7437,8 @@ export type Database = {
         Insert: {
           amount?: number | null
           description: string
+          group_approved_minutes?: number | null
+          group_price_id?: string | null
           group_rate_applied?: boolean
           invoice_id: string
           minutes?: number | null
@@ -7381,6 +7451,8 @@ export type Database = {
         Update: {
           amount?: number | null
           description?: string
+          group_approved_minutes?: number | null
+          group_price_id?: string | null
           group_rate_applied?: boolean
           invoice_id?: string
           minutes?: number | null
@@ -9661,16 +9733,26 @@ export type Database = {
       invoice_billable_sessions: {
         Row: {
           billing_status: string | null
+          class_id: string | null
           configured_rate: number | null
           date: string | null
           duration_minutes: number | null
+          group_price_id: string | null
           id: string | null
           reserved_by: string | null
           session_type: string | null
           student_id: string | null
           subject: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "sessions_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       student_directory_summary: {
         Row: {
@@ -9994,9 +10076,80 @@ export type Database = {
         Args: { p_version: string }
         Returns: boolean
       }
+      admin_add_class_group_price: {
+        Args: {
+          p_class_id: string
+          p_effective_on: string
+          p_flat_fee?: number
+          p_student_id?: string
+        }
+        Returns: {
+          class_id: string
+          created_at: string
+          effective_on: string
+          flat_fee: number | null
+          id: string
+          student_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "class_group_prices"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       admin_global_search: {
         Args: { p_limit?: number; p_query: string }
         Returns: Json
+      }
+      admin_link_group_session_class: {
+        Args: { p_class_id: string; p_session_id: string }
+        Returns: {
+          actual_duration_minutes: number | null
+          actual_end_time: string | null
+          actual_start_time: string | null
+          approved_at: string | null
+          approved_by: string | null
+          attendance_status: string | null
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          class_id: string | null
+          completed_at: string | null
+          created_at: string
+          date: string
+          duration_minutes: number
+          end_time: string
+          homework_assigned: string | null
+          id: string
+          learner_struggles: string | null
+          location: string | null
+          max_participants: number
+          mode: string
+          notes: string | null
+          organization_id: string
+          payout_override: boolean
+          report_review_note: string | null
+          rescheduled_at: string | null
+          scheduling_status: string
+          series_id: string | null
+          session_type: string
+          start_time: string
+          status: Database["public"]["Enums"]["session_status"]
+          student_id: string
+          student_summary: string | null
+          submitted_at: string | null
+          sync_key: string | null
+          topics_covered: string | null
+          tutor_id: string
+          tutor_private_notes: string | null
+          tutor_student_allocation_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       admin_moodle_begin_revoke_learner_link: {
         Args: {
@@ -10194,6 +10347,7 @@ export type Database = {
           attendance_status: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
+          class_id: string | null
           completed_at: string | null
           created_at: string
           date: string
@@ -10631,6 +10785,7 @@ export type Database = {
           attendance_status: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
+          class_id: string | null
           completed_at: string | null
           created_at: string
           date: string
@@ -10925,6 +11080,7 @@ export type Database = {
           attendance_status: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
+          class_id: string | null
           completed_at: string | null
           created_at: string
           date: string
@@ -12677,6 +12833,7 @@ export type Database = {
           attendance_status: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
+          class_id: string | null
           completed_at: string | null
           created_at: string
           date: string
@@ -12800,6 +12957,7 @@ export type Database = {
           attendance_status: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
+          class_id: string | null
           completed_at: string | null
           created_at: string
           date: string
@@ -13068,6 +13226,67 @@ export type Database = {
         }
         Returns: undefined
       }
+      schedule_class_tutoring_sessions: {
+        Args: {
+          p_allocation_ids: Json
+          p_class_id: string
+          p_end_time: string
+          p_location?: string
+          p_mode: string
+          p_notes?: string
+          p_recurrence?: Json
+          p_request_id: string
+          p_start_date: string
+          p_start_time: string
+          p_tutor_id: string
+        }
+        Returns: {
+          actual_duration_minutes: number | null
+          actual_end_time: string | null
+          actual_start_time: string | null
+          approved_at: string | null
+          approved_by: string | null
+          attendance_status: string | null
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          class_id: string | null
+          completed_at: string | null
+          created_at: string
+          date: string
+          duration_minutes: number
+          end_time: string
+          homework_assigned: string | null
+          id: string
+          learner_struggles: string | null
+          location: string | null
+          max_participants: number
+          mode: string
+          notes: string | null
+          organization_id: string
+          payout_override: boolean
+          report_review_note: string | null
+          rescheduled_at: string | null
+          scheduling_status: string
+          series_id: string | null
+          session_type: string
+          start_time: string
+          status: Database["public"]["Enums"]["session_status"]
+          student_id: string
+          student_summary: string | null
+          submitted_at: string | null
+          sync_key: string | null
+          topics_covered: string | null
+          tutor_id: string
+          tutor_private_notes: string | null
+          tutor_student_allocation_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "sessions"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       schedule_tutoring_sessions: {
         Args: {
           p_allocation_ids: Json
@@ -13090,6 +13309,7 @@ export type Database = {
           attendance_status: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
+          class_id: string | null
           completed_at: string | null
           created_at: string
           date: string
@@ -13326,6 +13546,7 @@ export type Database = {
           attendance_status: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
+          class_id: string | null
           completed_at: string | null
           created_at: string
           date: string
@@ -13382,6 +13603,7 @@ export type Database = {
           attendance_status: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
+          class_id: string | null
           completed_at: string | null
           created_at: string
           date: string
@@ -13594,6 +13816,7 @@ export type Database = {
           attendance_status: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
+          class_id: string | null
           completed_at: string | null
           created_at: string
           date: string

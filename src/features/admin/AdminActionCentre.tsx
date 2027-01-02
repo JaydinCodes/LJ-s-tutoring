@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { DashboardShell } from '../../components/dashboard/DashboardShell';
 import { useAsyncResource } from '../../hooks/useAsyncResource';
 import { formatDate } from '../../lib/utils/format';
 import { actionAreas, loadAdminActionQueues, type ActionArea } from './adminActionCentreRepository';
@@ -8,7 +9,15 @@ import { actionAreas, loadAdminActionQueues, type ActionArea } from './adminActi
 const pageSize = 8;
 const control = 'inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-academy-navy hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 dark:border-white/20 dark:text-white dark:hover:bg-white/10';
 
-export function AdminActionCentre() {
+export function AdminActionCentreRoute() {
+  return (
+    <DashboardShell title="Action centre" subtitle="Urgent items appear first." section="admin">
+      <AdminActionCentre />
+    </DashboardShell>
+  );
+}
+
+function AdminActionCentre() {
   const { data, loading, error, reload } = useAsyncResource(loadAdminActionQueues, []);
   const [area, setArea] = useState<ActionArea | 'all'>('all');
   const [limit, setLimit] = useState(pageSize);
@@ -23,11 +32,10 @@ export function AdminActionCentre() {
   const selectedUnavailable = selected.some((queue) => queue.items === null);
 
   return (
-    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-white/10 dark:bg-slate-900/80" aria-labelledby="admin-action-centre">
+    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-white/10 dark:bg-slate-900/80" aria-label="Action centre">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="admin-action-centre" className="font-display text-2xl font-semibold text-academy-navy dark:text-white">Action centre</h2>
-          <p className="mt-1 text-sm text-academy-muted">Current work across the portal. Urgent items appear first.</p>
+          <h2 className="font-display text-2xl font-semibold text-academy-navy dark:text-white">Open actions</h2>
         </div>
         <button type="button" className={control} disabled={loading} onClick={() => void reload()}>
           <RefreshCw size={15} aria-hidden="true" /> Refresh actions

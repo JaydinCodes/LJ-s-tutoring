@@ -35,6 +35,9 @@ function allocationError(error: unknown) {
     tutor_vetting_required: 'This tutor needs current safeguarding approval before they can be assigned.',
   };
   const message = getTechnicalErrorMessage(error);
+  if (message.includes('tutor_student_allocations_active_subject_idx')) {
+    return new Error('This learner already has an active allocation for the same subject with that tutor.');
+  }
   if (message.includes('tutor_student_allocations_active_pair_idx')) {
     return new Error('This student already has an active allocation with that tutor.');
   }

@@ -6,6 +6,7 @@ import { routeRedirects } from './routeManifest';
 const AdminAllocationsRoute = lazy(() => import('../features/admin/AdminAllocationsRoute').then((module) => ({ default: module.AdminAllocationsRoute })));
 const AdminAssignmentsRoute = lazy(() => import('../features/admin/AdminAssignmentsRoute').then((module) => ({ default: module.AdminAssignmentsRoute })));
 const AdminClassesRoute = lazy(() => import('../features/admin/AdminClassesRoute').then((module) => ({ default: module.AdminClassesRoute })));
+const AdminActionCentreRoute = lazy(() => import('../features/admin/AdminActionCentre').then((module) => ({ default: module.AdminActionCentreRoute })));
 const AdminDashboardRoute = lazy(() => import('../features/admin/AdminDashboardRoute').then((module) => ({ default: module.AdminDashboardRoute })));
 const AdminApprovalsRoute = lazy(() => import('../features/admin/AdminOperationsRoutes').then((module) => ({ default: module.AdminApprovalsRoute })));
 const AdminAuditRoute = lazy(() => import('../features/admin/AdminOperationsRoutes').then((module) => ({ default: module.AdminAuditRoute })));
@@ -152,6 +153,7 @@ export function App() {
         <Route path="/dashboard/parent/reports" element={<ProtectedRoute roles={['parent']}><ParentReportsRoute /></ProtectedRoute>} />
         <Route path="/dashboard/ngo/reports" element={<ProtectedRoute roles={['ngo_partner']}><NgoReportsRoute /></ProtectedRoute>} />
         <Route path="/dashboard/admin" element={<ProtectedRoute roles={['admin']}><AdminDashboardRoute /></ProtectedRoute>} />
+        <Route path="/dashboard/admin/actions" element={<ProtectedRoute roles={['admin']}><AdminActionCentreRoute /></ProtectedRoute>} />
         <Route path="/dashboard/admin/students" element={<ProtectedRoute roles={['admin']}><AdminStudentsRoute /></ProtectedRoute>} />
         <Route path="/dashboard/admin/users" element={<ProtectedRoute roles={['admin']}><AdminUsersRoute /></ProtectedRoute>} />
         <Route path="/dashboard/admin/tutors" element={<ProtectedRoute roles={['admin']}><AdminTutorsRoute /></ProtectedRoute>} />

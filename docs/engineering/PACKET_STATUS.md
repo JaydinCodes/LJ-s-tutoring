@@ -115,6 +115,18 @@ Recovery uses the current `main` schema. The original `feature/whole-numbers-pat
 - **Group finance regression** The new group finance suite and five existing database suites passed 218 assertions on the migrated disposable stack. The real-auth browser run saved a tutor group rate, issued two learner invoices from the Action centre for the same approved session, and generated one flat-rate payroll line. The 26 focused frontend tests, React type check, Edge type check and production React build passed.
 - **Release** The production workflow applies the matching Supabase migration and Edge Functions, then verifies schedules before publishing the portal. The production rollout depends on the exact revision passing the Release Gates and the existing production approval.
 
+#### Packet 14R review findings
+
+- Separated the Action Centre into `/dashboard/admin/actions` and kept a single entry link on admin home.
+- Group billing now resolves effective-dated programme fees and learner overrides by session date, snapshots
+  the fee on invoice lines, and blocks group invoices without a linked class and applicable fee. Existing
+  tutor group pay and finance correction workflows are reused. Saturday prices remain unset.
+- Class readiness requires matching subject allocations. Recurring bookings validate every participant window.
+  Group attendance requires a complete roster and rejects contradictory durations. Class cards show upcoming
+  roster discrepancies and link to the existing calendar without changing historical attendance.
+- Forward migrations `20270102120000_packet14r_class_scheduling_integrity.sql` and
+  `20270102121000_packet14r_programme_pricing.sql` extend the existing models and preserve issued invoices.
+
 ### Remediation implementation history
 
 | Packet | Title | Status | Outputs |

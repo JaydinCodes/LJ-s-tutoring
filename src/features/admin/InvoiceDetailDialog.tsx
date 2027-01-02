@@ -243,10 +243,10 @@ export function InvoiceDetailDialog({ invoiceId, issuerConfigured, onClose, onEd
                           <tr key={line.position}>
                             <td className="px-3 py-2">{line.description}</td>
                             <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">
-                              {line.minutes ? `${line.minutes} min` : String(line.quantity)}
+                              {line.group_price_id ? '1 session' : line.minutes ? `${line.minutes} min` : String(line.quantity)}
                             </td>
                             <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">
-                              {formatZar(Number(line.unit_price))}{line.minutes ? ' / h' : ''}
+                              {formatZar(Number(line.unit_price))}{line.minutes && !line.group_price_id ? ' / h' : ''}
                             </td>
                             <td className="whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums">
                               {formatZar(Number(line.amount ?? 0))}

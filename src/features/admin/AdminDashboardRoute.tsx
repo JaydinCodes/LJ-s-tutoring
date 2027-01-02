@@ -31,8 +31,6 @@ import {
 } from './adminExecutiveRepository';
 import { CompactDistributionBars, FinancialPerformanceChart } from './AdminDashboardCharts';
 
-import { AdminActionCentre } from './AdminActionCentre';
-
 type DatePreset = 'this_month' | '30d' | '90d' | '6m' | 'ytd' | 'custom';
 
 const surface = 'rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm sm:p-5 dark:border-white/10 dark:bg-slate-900/80';
@@ -77,7 +75,15 @@ export function AdminDashboardRoute() {
       subtitle="Business performance, tutoring operations, billing, payroll, and academic progress in one view."
       section="admin"
     >
-      <AdminActionCentre />
+      <Link
+        to="/dashboard/admin/actions"
+        className="flex min-h-12 flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 dark:border-white/10 dark:hover:bg-white/5"
+      >
+        <span className="font-semibold text-academy-navy dark:text-white">Action centre</span>
+        <span className="inline-flex items-center gap-2 text-academy-muted">
+          Review open actions <ArrowRight size={15} aria-hidden="true" />
+        </span>
+      </Link>
 
       {/* Period filter & Quick actions bar */}
       <section className={`${surface} space-y-3.5`} aria-label="Dashboard controls and quick actions">

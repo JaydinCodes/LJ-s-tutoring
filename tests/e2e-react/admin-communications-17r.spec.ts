@@ -366,7 +366,7 @@ for (const viewport of viewports) {
       });
 
       // 1. Action Centre surfaces both unknown external delivery and dead-lettered in-app notification
-      await page.goto('/dashboard/admin', { waitUntil: 'domcontentloaded' });
+      await page.goto('/dashboard/admin/actions', { waitUntil: 'domcontentloaded' });
       const actions = page.getByRole('region', { name: 'Action centre' });
       await actions.getByLabel('Workflow').selectOption('communications');
       await expect(actions.getByText('Delivery outcome unknown')).toBeVisible();
