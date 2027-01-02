@@ -189,6 +189,7 @@ The ordered, immutable migrations below are the canonical database and RLS polic
 | `20261231193000_packet14r_group_finance.sql` | `a17a3892f0fb56f86cdffa6de7fdd8cf57b70122d8333fdda622a76bb43a4c50` |
 | `20270101120000_packet17r_communications_workflow_automation.sql` | `968780c83b8f274a031b47b51bd9c8f566acaa661b9cfd275af9ecc498204a04` |
 | `20270102120000_packet17r_remediation_findings.sql` | `d1374884bc53a8faa8a3fd75855002df89e03208384a81614e7d029cebd0a5f4` |
+| `20270102100000_fix_assignment_orphan_cleanup_via_storage_api.sql` | `8d850bc7f37a748a2827011bdaf145a5223265dd5a91cb44a51c94247fe02f2b` |
 
 ## Regeneration
 

@@ -842,6 +842,18 @@ export default {
       }
     };
 
+    // PostgreSQL composite-row RPCs (`RETURNS assignment_submissions`) return an
+    // all-NULL object `{ id: null, ... }` when no eligible job exists. Treat any
+    // row without a non-empty `id` as an empty claim so idle workers return `idle`
+    // without triggering futile assignment queries or failure RPCs.
+    const extractClaimedJobRow = (data: AiJobRow | AiJobRow[] | null): AiJobRow | null => {
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row || typeof row.id !== 'string' || row.id.trim() === '') {
+        return null;
+      }
+      return row;
+    };
+
     if (isTrustedWorker) {
       let processed = 0;
       const requestedRuns = submissionId ? 1 : maxJobs;
@@ -865,7 +877,7 @@ export default {
           return jsonResponse({ error: 'grade_submission_failed' }, 500, origin);
         }
 
-        const jobRow = Array.isArray(claimed.data) ? claimed.data[0] : claimed.data;
+        const jobRow = extractClaimedJobRow(claimed.data);
         if (!jobRow) {
           return jsonResponse({ ok: true, status: processed > 0 ? 'completed' : 'idle', processed }, 200, origin);
         }
@@ -913,7 +925,7 @@ export default {
       return jsonResponse({ error: 'grade_submission_failed' }, 500, origin);
     }
 
-    const claimed = Array.isArray(claimResult.data) ? claimResult.data[0] : claimResult.data;
+    const claimed = extractClaimedJobRow(claimResult.data);
     if (!claimed) {
       return jsonResponse({ ok: true, status: submission.ai_grading_status, skipped: true }, 200, origin);
     }
