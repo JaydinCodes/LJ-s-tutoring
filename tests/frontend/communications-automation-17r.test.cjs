@@ -629,7 +629,7 @@ test('Packet 17R remediation: full bounce -> contact fix -> manual retry -> deli
 });
 
 test('Packet 17R remediation SQL enforces 17R.1 SAST slot clamping, 17R.2 permission isolation, and 17R.3 multi-reschedule guard', () => {
-  const remediation = read('supabase/migrations/20270102120000_packet17r_remediation_findings.sql');
+  const remediation = read('supabase/migrations/20270102130000_packet17r_remediation_findings.sql');
   const commsRoute = read('src/features/admin/AdminCommunicationsRoute.tsx');
 
   // 17R.1

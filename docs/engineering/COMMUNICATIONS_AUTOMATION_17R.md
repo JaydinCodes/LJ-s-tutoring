@@ -3,7 +3,7 @@
 **Status:** Implemented on `main` (PR #175 `0fd30ee5`) + Post-Merge Remediation on `fix/packet-17r-review-findings`  
 **Migrations:**
 - `supabase/migrations/20270101120000_packet17r_communications_workflow_automation.sql` (base Packet 17R)
-- `supabase/migrations/20270102120000_packet17r_remediation_findings.sql` (Findings 17R.1–17R.4 remediation)  
+- `supabase/migrations/20270102130000_packet17r_remediation_findings.sql` (Findings 17R.1–17R.4 remediation)  
 **Owner:** Platform Operations / Admin Communications
 
 ---
@@ -116,7 +116,7 @@ select private.assert_communication_schedules_ready();
 
 ---
 
-## 7. Post-PR #175 Review Remediation (`20270102120000_packet17r_remediation_findings.sql`)
+## 7. Post-PR #175 Review Remediation (`20270102130000_packet17r_remediation_findings.sql`)
 
 ### Finding 17R.1 — Assignment & Session Reminders Never Missed for Late-Night Deadlines
 - Added `private.compute_sast_reminder_send_at(p_event_at, p_lead_hours, p_window_start_hour, p_window_end_hour)` and wired it into both `public.enqueue_upcoming_assignment_reminders` and `public.enqueue_upcoming_session_reminders`.
@@ -147,7 +147,7 @@ Single authoritative check `private.guardian_authorized_for_category(student_gua
     - Verified domain sender `Project Odysseus <notifications@projectodysseus.live>` (`Reply-To: projectodysseus.maths@gmail.com`).
     - Happy path (`delivered@resend.dev`): live Resend HTTP 200 (`email_id: 01a2d5a2-1ba5-7a5a-96ab-cb74ef6c863c`) -> forged Svix rejected (`401`) -> signed Svix `email.delivered` reconciled `sent -> delivered`.
     - Bounce & recovery path (`bounced@resend.dev` -> `delivered@resend.dev`): live Resend HTTP 200 (`email_id: 01a2d5a2-1d61-7cc8-ba76-94d004a65d08`) -> signed Svix `email.bounced` -> terminal `failed` (`recipient_bounce`, surfaced in Action Centre) -> contact fix + manual retry (`manual_retry_count = 1`, `Idempotency-Key: ...-retry-1`) -> live Resend HTTP 200 (`email_id: 01a2d5a2-1eae-7a9d-9dc1-4a4273b92b5c`, zero 409 conflict) -> signed Svix `email.delivered` -> `delivered` (cleared from Action Centre).
-  - **Post-deploy hosted webhook ingress confirmation:** After merging and deploying `20270102120000` + `dispatch-communications`, run:
+  - **Post-deploy hosted webhook ingress confirmation:** After merging and deploying `20270102130000` + `dispatch-communications`, run:
     ```bash
     node scripts/verify-communications-e2e.cjs --mode supabase --confirm-synthetic-only --supabase-url https://<project-ref>.supabase.co
     ```
