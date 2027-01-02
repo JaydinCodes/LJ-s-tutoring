@@ -1,7 +1,9 @@
 # Project Odysseus Packet 17R — Communications and Workflow Automation
 
-**Status:** Implemented on `feat/packet-17r-communications-automation` (base: `origin/main` @ `e113771`)  
-**Migration:** `supabase/migrations/20270101120000_packet17r_communications_workflow_automation.sql`  
+**Status:** Implemented on `main` (PR #175 `0fd30ee5`) + Post-Merge Remediation on `fix/packet-17r-review-findings`  
+**Migrations:**
+- `supabase/migrations/20270101120000_packet17r_communications_workflow_automation.sql` (base Packet 17R)
+- `supabase/migrations/20270102120000_packet17r_remediation_findings.sql` (Findings 17R.1–17R.4 remediation)  
 **Owner:** Platform Operations / Admin Communications
 
 ---
@@ -34,13 +36,13 @@
 | `allocation.changed` | `tutor_student_allocations` trigger (authenticated commit) | Authorised guardian/student + assigned tutor (+ in-app) | `email_only` | `transactional` | Allocation deactivated (`status -> 'inactive'`) |
 | `class.changed` | `class_enrollments` & `classes.tutor_id` triggers (authenticated commit) | Enrolled learner/guardian + newly assigned tutor (+ in-app) | `email_only` | `transactional` | Enrolment deactivated (`status -> 'inactive'`) |
 | `session.reminder` | Scheduled `enqueue_upcoming_session_reminders` (every 15m) | Active `session_participants` guardians/learners | `email_only` | `transactional` | Session cancelled, rescheduled, completed, past start time, or account inactive |
-| `session.rescheduled` | `reschedule_tutoring_session` (same transaction) | Session participants (+ in-app) | `email_only` | `transactional` | Subsequent session cancellation or account inactive |
+| `session.rescheduled` | `reschedule_tutoring_session` (same transaction) | Session participants (+ in-app) | `email_only` | `transactional` | Subsequent reschedule (cancels prior pending `session.rescheduled` + slot freshness check `session_rescheduled_superseded`), session cancellation, or account inactive |
 | `session.cancelled` | `cancel_tutoring_session` (same transaction) | Session participants (+ in-app, no private notes) | `email_only` | `transactional` | Account inactive |
 | `assignment.published` | `finalize_assignment_publication` (same transaction) | Targeted/eligible active learners (+ in-app, no memos/answers) | `email_only` | `transactional` | Assignment unpublished/archived or learner removed from targets |
 | `assignment.deadline_reminder` | Scheduled `enqueue_upcoming_assignment_reminders` (hourly :15) | Eligible learners without latest submission (+ in-app) | `email_only` | `transactional` | Learner submits, assignment unpublished/closed, due date changes, or account inactive |
-| `invoice.issued` | `student_invoices` trigger (`state -> 'issued'`) | Billing recipient guardian (`is_billing_recipient` first) | `email_only` | `transactional` | Invoice voided or account inactive |
-| `payment.receipt` | `payment_receipts` trigger (positive receipt insert) | Billing recipient guardian | `email_only` | `transactional` | Receipt reversed (`reversal_of` insert) or account inactive |
-| `payment.overdue_reminder` | Scheduled `enqueue_overdue_payment_reminders` (daily 06:00 UTC / 08:00 SAST) | Billing recipient guardian | `email_only` | `transactional` | Invoice settled (`payments.status = 'paid'`), voided, balance = 0, or account inactive |
+| `invoice.issued` | `student_invoices` trigger (`state -> 'issued'`) | Designated billing recipient (`is_billing_recipient = true` ONLY; never falls back to academic-only guardian) | `email_only` | `transactional` | Invoice voided, `is_billing_recipient` revoked, or account inactive |
+| `payment.receipt` | `payment_receipts` trigger (positive receipt insert) | Designated billing recipient (`is_billing_recipient = true` ONLY) | `email_only` | `transactional` | Receipt reversed (`reversal_of` insert), `is_billing_recipient` revoked, or account inactive |
+| `payment.overdue_reminder` | Scheduled `enqueue_overdue_payment_reminders` (daily 06:00 UTC / 08:00 SAST) | Designated billing recipient (`is_billing_recipient = true` ONLY) | `email_only` | `transactional` | Invoice settled (`payments.status = 'paid'`), voided, balance = 0, `is_billing_recipient` revoked, or account inactive |
 | `progress_report.released` | `generate_student_progress_report` (in-app) + `deliver_student_progress_report` (admin external) | Authorised guardian (`can_receive_reports = true`) | `email_only` | `transactional` | `guardian_visible -> false`, guardian link revoked, or account inactive |
 | `ops.exception_alert` | Scheduled `enqueue_operational_exception_alerts` (hourly :30) | Active linked platform admins (aggregate counts only, zero learner PII) | `email_only` | `operational` | Admin account suspended |
 | `learner_risk.escalation` | **Human approval required (locked)** | Human-initiated only | `email_only` | `transactional` | DB `CHECK` blocks unattended enabling without `governance_policy_approved = true` |
@@ -66,7 +68,7 @@
 
 ### Bounded Backoff & Timeout Rules
 - **Provider HTTP timeout:** `COMMUNICATION_PROVIDER_TIMEOUT_MS` (default `15000` ms, bounded `1000`–`45000` ms).
-- **Resend retryability:** HTTP `429`, `5xx`, and network/timeout errors are retried with bounded exponential backoff `least(3600, 30 * 2^least(attempt_count, 7))` seconds (60s, 120s, 240s, 480s, 960s, 1920s, 3600s cap) up to `max_attempts` (8), using deterministic `Idempotency-Key: odysseus-communication-<message_id>`.
+- **Resend retryability:** HTTP `429`, `5xx`, and network/timeout errors are retried with bounded exponential backoff `least(3600, 30 * 2^least(attempt_count, 7))` seconds (60s, 120s, 240s, 480s, 960s, 1920s, 3600s cap) up to `max_attempts` (8), using deterministic `Idempotency-Key: odysseus-communication-<message_id>` for automatic retries and `odysseus-communication-<message_id>-retry-<manual_retry_count>` when an administrator explicitly triggers manual retry (preventing HTTP 409 payload collisions after fixing a bounced recipient email).
 - **WhatsApp retryability:** HTTP `429` and `5xx` responses are retried with the same bounded backoff. Timeouts, ambiguous network errors, and expired worker leases transition to `unknown` because Meta Cloud API has no HTTP idempotency key.
 - **Webhook idempotency:** Enforced by `unique (provider, provider_event_id)` on `communication_delivery_events`. Permanent bounces/complaints never re-queue.
 
@@ -76,6 +78,7 @@
 
 - All scheduled windows and date/week boundaries are evaluated in **`Africa/Johannesburg` (SAST, UTC+2 year-round)**.
 - Automated reminders (`session.reminder`, `assignment.deadline_reminder`, `payment.overdue_reminder`) enforce configurable SAST send windows (default `07:00–20:00 SAST`), per-entity maximum counts (`max_reminders_per_entity`), and cooldown windows (`cooldown_hours`).
+- **SAST daytime slot clamping (`private.compute_sast_reminder_send_at` — Finding 17R.1):** Rather than dropping reminders whose `(deadline - lead_hours)` falls inside SAST quiet hours (such as an end-of-day `23:59 SAST` homework deadline), late-evening targets (`>= send_window_end_hour - 2`, i.e. `18:00–23:59 SAST` under the default `07:00–20:00` window) shift to `18:00 SAST` the evening prior, and pre-dawn targets (`00:00–06:59 SAST`) shift to `07:00 SAST` (or previous evening `18:00 SAST` if within 2 hours of the event). Exact due-bucket idempotency keys (`assignment-reminder:<id>:<student>:<YYYYMMDDHH24MI>:<channel>`) and a 2-hour post-publish cooldown (when `>6h` remain) prevent duplicates across hourly runs.
 - All active automated workflows default to `channel_strategy = 'email_only'` (**Owner Decision, 2027-01-01**: all external operational communications run through **Email via Resend**, plus automatic in-app notifications for learners). WhatsApp remains dormant/optional in the schema and dispatcher so zero Meta Business Manager maintenance or template approvals are required to run production.
 
 ---
@@ -110,3 +113,42 @@ select private.assert_communication_schedules_ready();
 4. **Authentication emails remain Supabase Auth–owned:** Password-reset links and magic-link invite tokens continue to be sent exclusively by Supabase Auth (`inviteUserByEmail` / `resetPasswordForEmail`); the communications outbox sends only non-secret welcome and operational guidance.
 5. **Sensitive escalations remain human-triggered:** `learner_risk.escalation`, `disciplinary.notice`, and `financial.escalation` are structurally locked against unattended automation until formal governance policies are approved.
 6. **Automated schedule bootstrap in CI/CD:** `.github/workflows/deploy-production.yml` already executes both `select private.ensure_communication_schedules();` and `select private.assert_communication_schedules_ready();` after pushing migrations and Edge Functions (also verified inside `communications_automation_17r.test.sql`).
+
+---
+
+## 7. Post-PR #175 Review Remediation (`20270102120000_packet17r_remediation_findings.sql`)
+
+### Finding 17R.1 — Assignment & Session Reminders Never Missed for Late-Night Deadlines
+- Added `private.compute_sast_reminder_send_at(p_event_at, p_lead_hours, p_window_start_hour, p_window_end_hour)` and wired it into both `public.enqueue_upcoming_assignment_reminders` and `public.enqueue_upcoming_session_reminders`.
+- End-of-day deadlines (`20:00`, `22:00`, `23:59 SAST`) now shift cleanly to `18:00 SAST` the evening prior so hourly `:15` runs always have reliable daytime opportunities (`18:15`, `19:15`, and next-day daytime fallback if needed) with exact due-bucket deduplication (0 duplicates).
+
+### Finding 17R.2 — Explicit Guardian Communication Permission Separation
+Single authoritative check `private.guardian_authorized_for_category(student_guardians, category)` enforces strict category isolation across queueing, pre-dispatch validation, manual retry, and link-change cancellation:
+
+| Communication Category | Authorised Guardian Permission | Fallback When Guardians Exist |
+| --- | --- | --- |
+| Academic progress (`progress_report`) | `can_receive_reports = true` | None (fails closed; never leaks to billing-only guardian or learner) |
+| Invoices, receipts & overdue reminders (`invoice`, `receipt`, `payment_reminder`) | `is_billing_recipient = true` | None (fails closed; never leaks to academic-only guardian or learner; independent learners with 0 guardians still resolve to their own profile) |
+| Session, assignment & allocation notices (`session`, `assignment`, `allocation`) | `coalesce(can_receive_operational_notices, can_receive_reports, false) = true` | Falls back to active learner contact when no guardian is authorised for operational updates |
+| Sensitive interventions (`escalation`) | `can_receive_sensitive_notices = true` (default `false`) | None (always requires explicit human-approved guardian authorisation) |
+
+- Revoking `is_billing_recipient`, `can_receive_reports`, `can_receive_operational_notices`, or `can_receive_sensitive_notices` immediately cancels pending queued/scheduled messages for the affected categories (`guardian_permission_revoked`).
+- `public.communication_clients` and `/dashboard/admin/communications` now expose `has_billing_recipient` (`Billing recipient set` vs `No billing recipient`) so administrators can spot households missing a designated billing contact before issuing invoices.
+
+### Finding 17R.3 — Multiple Session Reschedules
+- `public.reschedule_tutoring_session` now cancels both pending `session.reminder` **and** superseded pending `session.rescheduled` rows (`status in ('scheduled', 'queued')`), and appends the monotonic reschedule count (`:r<seq>`) from `session_history` to `idempotency_key` so moving `09:00 -> 11:00 -> 13:00` or back `13:00 -> 11:00` never delivers conflicting slots or collides.
+- `private.communication_invalidation_reason` now validates `session.rescheduled` against `v_session.scheduling_status = 'scheduled'`, future start time, and exact `session_date` / `start_time` match (`session_rescheduled_superseded`).
+
+### Finding 17R.4 — Live Delivery & Failure/Recovery Verification
+- `public.retry_communication_message` now refreshes the currently authorised recipient contact via `private.resolve_communication_recipient` (and clears stale `sent_at` and `provider_message_id`) so fixing a bounced guardian email and retrying actually delivers to the corrected contact while still enforcing Finding 17R.2 permission checks.
+- `dispatch-communications` scopes Resend `Idempotency-Key` with `-retry-<manual_retry_count>` when `manual_retry_count > 0` so manual bounce retries within 24 hours never collide with Resend HTTP 409 `invalid_idempotent_request`.
+- Added synthetic-only verification CLI `scripts/verify-communications-e2e.cjs`:
+  - **Executed live against Resend API (`--mode edge-live-resend`, run `40b22912`, 2027-01-02):**
+    - Verified domain sender `Project Odysseus <notifications@projectodysseus.live>` (`Reply-To: projectodysseus.maths@gmail.com`).
+    - Happy path (`delivered@resend.dev`): live Resend HTTP 200 (`email_id: 01a2d5a2-1ba5-7a5a-96ab-cb74ef6c863c`) -> forged Svix rejected (`401`) -> signed Svix `email.delivered` reconciled `sent -> delivered`.
+    - Bounce & recovery path (`bounced@resend.dev` -> `delivered@resend.dev`): live Resend HTTP 200 (`email_id: 01a2d5a2-1d61-7cc8-ba76-94d004a65d08`) -> signed Svix `email.bounced` -> terminal `failed` (`recipient_bounce`, surfaced in Action Centre) -> contact fix + manual retry (`manual_retry_count = 1`, `Idempotency-Key: ...-retry-1`) -> live Resend HTTP 200 (`email_id: 01a2d5a2-1eae-7a9d-9dc1-4a4273b92b5c`, zero 409 conflict) -> signed Svix `email.delivered` -> `delivered` (cleared from Action Centre).
+  - **Post-deploy hosted webhook ingress confirmation:** After merging and deploying `20270102120000` + `dispatch-communications`, run:
+    ```bash
+    node scripts/verify-communications-e2e.cjs --mode supabase --confirm-synthetic-only --supabase-url https://<project-ref>.supabase.co
+    ```
+    This creates an isolated synthetic learner/billing guardian, issues a committed invoice, triggers live hosted `dispatch-communications`, waits for Resend's real public HTTPS webhook to hit hosted `communication-webhook`, verifies bounce -> Action Centre -> retry -> recovery, and deletes all synthetic records automatically.

@@ -29,6 +29,7 @@ type ClaimedMessage = {
   variables_json: Json;
   document_kind: 'invoice' | 'receipt' | 'progress_report' | null;
   document_id: string | null;
+  manual_retry_count?: number | null;
 };
 
 class DispatchError extends Error {
@@ -305,6 +306,13 @@ async function sendEmail(admin: AdminClient, message: ClaimedMessage, recipient:
   const subject = renderText(message.subject_snapshot || 'Project Odysseus', message.variables_json);
   const document = await buildDocument(admin, message);
 
+  const manualRetryCount = Number.isInteger(message.manual_retry_count) && Number(message.manual_retry_count) > 0
+    ? Number(message.manual_retry_count)
+    : 0;
+  const idempotencyKey = manualRetryCount > 0
+    ? `odysseus-communication-${message.id}-retry-${manualRetryCount}`
+    : `odysseus-communication-${message.id}`;
+
   let response: Response;
   try {
     response = await fetchWithTimeout('https://api.resend.com/emails', {
@@ -312,8 +320,10 @@ async function sendEmail(admin: AdminClient, message: ClaimedMessage, recipient:
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
-        // Resend honors Idempotency-Key for 24h, allowing safe timeout/5xx retry without duplication.
-        'Idempotency-Key': `odysseus-communication-${message.id}`,
+        // Resend honors Idempotency-Key for 24h, allowing safe automatic timeout/5xx retry
+        // without duplication while scoping explicit manual retries (e.g. bounce contact fix)
+        // to their own retry epoch so updated payloads do not collide with 409.
+        'Idempotency-Key': idempotencyKey,
       },
       body: JSON.stringify({
         from,
