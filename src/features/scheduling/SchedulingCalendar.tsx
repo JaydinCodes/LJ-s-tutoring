@@ -223,7 +223,26 @@ function ScheduleEditor({ allocations, role, initialDate, onClose, onSaved }: { 
           </FormField>
         ) : null}
         {role === 'admin' ? <FormField label="Tutor"><select required disabled={Boolean(selectedClass)} className={inputClassName} value={tutorId} onChange={(event) => { setTutorId(event.target.value); setAllocationIds([]); }}>{tutors.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></FormField> : <p className="text-sm text-academy-muted">Scheduling for your active allocations.</p>}
-        <fieldset><legend className="mb-2 text-sm font-semibold">Learners</legend><div className="grid gap-2 sm:grid-cols-2">{eligible.map((allocation) => <div className={`flex min-h-12 items-center gap-3 rounded-lg border px-3 text-sm ${allocationIds.includes(allocation.id) ? 'border-academy-aegean bg-academy-aegean/5' : 'border-slate-200'}`} key={allocation.id}><input aria-label={`Select ${allocation.student_name}`} checked={allocationIds.includes(allocation.id)} type="checkbox" onChange={() => toggle(allocation.id)} /><span><span className="block font-semibold">{allocation.student_name}</span><span className="block text-xs text-academy-muted">{allocation.subject_name || 'Tutoring'}</span></span></div>)}</div></fieldset>
+        <fieldset>
+          <legend className="mb-2 text-sm font-semibold">Learners</legend>
+          {selectedClass && !eligible.length ? (
+            <p className="text-sm text-academy-muted">No learners have a matching class subject allocation.</p>
+          ) : null}
+          <div className="grid gap-2 sm:grid-cols-2">
+            {eligible.map((allocation) => (
+              <label className={`flex min-h-12 items-center gap-3 rounded-lg border px-3 text-sm ${
+                allocationIds.includes(allocation.id) ? 'border-academy-aegean bg-academy-aegean/5' : 'border-slate-200'
+              }`} key={allocation.id}>
+                <input aria-label={`Select ${allocation.student_name}`} aria-describedby={`schedule-subject-${allocation.id}`}
+                  checked={allocationIds.includes(allocation.id)} type="checkbox" onChange={() => toggle(allocation.id)} />
+                <span>
+                  <span className="block font-semibold">{allocation.student_name}</span>
+                  <span id={`schedule-subject-${allocation.id}`} className="block text-xs text-academy-muted">{allocation.subject_name || 'Tutoring'}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <div className="grid gap-3 sm:grid-cols-3"><FormField label="Date (SA)"><TextInput required type="date" value={date} onChange={(event) => setDate(event.target.value)} /></FormField><FormField label="Start (SAST)"><TextInput required type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} /></FormField><FormField label="End (SAST)"><TextInput required type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} /></FormField></div>
         <div className="grid gap-3 sm:grid-cols-2"><FormField label="Mode"><select className={inputClassName} value={mode} onChange={(event) => setMode(event.target.value)}><option value="online">Online</option><option value="in_person">In person</option><option value="hybrid">Hybrid</option></select></FormField><FormField label="Location or meeting link"><TextInput maxLength={120} value={location} onChange={(event) => setLocation(event.target.value)} /></FormField></div>
         <FormField label="Planning notes"><TextArea maxLength={2000} value={notes} onChange={(event) => setNotes(event.target.value)} /></FormField>

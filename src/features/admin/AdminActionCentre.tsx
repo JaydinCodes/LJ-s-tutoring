@@ -11,7 +11,7 @@ const control = 'inline-flex min-h-11 items-center gap-2 rounded-lg border borde
 
 export function AdminActionCentreRoute() {
   return (
-    <DashboardShell title="Action centre" subtitle="Review operational exceptions across the portal." section="admin">
+    <DashboardShell title="Action centre" subtitle="Urgent items appear first." section="admin">
       <AdminActionCentre />
     </DashboardShell>
   );
@@ -36,7 +36,6 @@ function AdminActionCentre() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="font-display text-2xl font-semibold text-academy-navy dark:text-white">Open actions</h2>
-          <p className="mt-1 text-sm text-academy-muted">Current work across the portal. Urgent items appear first.</p>
         </div>
         <button type="button" className={control} disabled={loading} onClick={() => void reload()}>
           <RefreshCw size={15} aria-hidden="true" /> Refresh actions
