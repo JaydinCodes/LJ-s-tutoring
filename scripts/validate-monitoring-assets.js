@@ -62,6 +62,7 @@ const probes = read('scripts/probe-production-health.cjs');
 const alerts = read('scripts/route-production-health-alert.cjs');
 mustInclude(uptime, /node scripts\/probe-production-health\.cjs/, 'scheduled probe runner');
 mustInclude(uptime, /route-production-health-alert\.cjs/, 'scheduled alert router');
+mustInclude(uptime, /github\.event_name == 'schedule'[\s\S]*?secrets\.UPTIME_HEARTBEAT_URL[\s\S]*?send-uptime-heartbeat\.cjs production-health\.json/, 'schedule-only optional freshness heartbeat');
 mustInclude(uptime, /github\.event\.repository\.default_branch/, 'default-branch alert guard');
 for (const [endpointPattern, description] of [
   [/\/health\.json/, '/health.json probe'],

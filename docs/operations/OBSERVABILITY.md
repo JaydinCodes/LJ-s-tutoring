@@ -1,6 +1,6 @@
 # Production observability
 
-`Uptime Check` runs the public contract suite and existing security-header verifier independently. UTC schedule is minute 17 with manual dispatch available. Check freshness during class/release coverage. Two elapsed scheduled intervals without a complete result give unknown coverage. The legacy schedule delivered 20 green runs with gaps up to 9h44m. [GitHub schedule behaviour](https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows#schedule)
+`Uptime Check` runs the public contract suite and existing security-header verifier independently. UTC schedule is minute 17 with manual dispatch available. Check freshness during class and release coverage. Treat the suite as stale after an expected slot passes its grace period without complete observations. The legacy schedule delivered 20 green runs with gaps up to 9h44m. [GitHub schedule behaviour](https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows#schedule)
 
 | Check | Automated evidence | Additional verification |
 | --- | --- | --- |
@@ -24,6 +24,30 @@ $env:SUPABASE_ANON_KEY = [regex]::Match($spec, 'ey[\w.-]+(?=\s)').Value
 node scripts/probe-production-health.cjs
 npm run validate:monitoring
 ```
+
+## Saturday class coverage
+
+The first merged Packet 19R run started at 03:31 UTC on 2 January, about 8h49m after the previous run started. Use GitHub for contract diagnosis and incident history. For the staffed solo pilot, run the five-minute workstation watch throughout the class. Independent availability and freshness delivery remain deferred for unattended coverage. [First Packet 19R run](https://github.com/JaydinCodes/LJ-s-tutoring/actions/runs/53242448467)
+
+| Signal | Owner and operating threshold |
+| --- | --- |
+| External availability | Platform owner confirms the DigitalOcean account's unused allowance and billing terms before enabling one Europe-region HTTPS check of the [public student portal login](https://student.projectodysseus.live/dashboard/login). DigitalOcean runs the check once per minute. Start with a two-minute sustained downtime alert if available and verify receipt within five minutes. This check evaluates HTTP status. Use the contract suite to diagnose content and dependencies. [Cadence](https://www.digitalocean.com/products/uptime-monitoring) · [Pricing and allowance](https://docs.digitalocean.com/products/uptime/details/pricing/) · [Native alert settings](https://docs.digitalocean.com/products/uptime/how-to/create-alerts/) |
+| Scheduled suite freshness | Repository owner can enable the optional free-plan Healthchecks.io heartbeat after approval. Set cron to minute 17 in UTC with a 15-minute grace period initially. An overdue alert means missing scheduled evidence. Service failures with complete observations follow the GitHub incident route. [Free-plan terms](https://healthchecks.io/pricing/) · [Cron and grace settings](https://healthchecks.io/docs/configuring_checks/) |
+| Pre-class readiness | The technical owner runs the gate 30 minutes before the published SAST start and starts the five-minute watch at class start. Repeat the gate after material changes and cover the full three-hour class. |
+
+Set the provider's UUID-based ping URL in the GitHub repository secret `UPTIME_HEARTBEAT_URL` after approval. The workflow sends an empty POST when a default-branch scheduled run produces complete public observations. Unknown or missing results leave the heartbeat overdue. Manual dispatch is available for diagnosis and does not clear a missed schedule. Activate and verify external availability and receipt before depending on monitoring while the technical owner is away.
+
+Run the pre-class gate directly from a staffed workstation. It uses the same read-only contracts as the hourly workflow.
+
+```powershell
+powershell -NoProfile -File ops/monitoring/check-class-readiness.ps1
+```
+
+At the start of class, run the same command with `-WatchMinutes 180`. Keep the workstation awake and the terminal visible. The watch writes a timestamped sample every five minutes, flags a failed or delayed sample, and reports recovery. A delay of more than six minutes is a coverage gap. The terminal may sound a bell when supported. The watch has no off-device alert route while the workstation is asleep, offline or unattended.
+
+- The sole technical owner checks the terminal and the GitHub incident queue during the class. If the workstation cannot be staffed, tell the class owner and record the coverage gap. Revisit external monitoring before adding classes that need unattended coverage.
+- After the public gate, use approved synthetic identities to check tutor and student sign-in, opening the intended worksheet, and any Moodle workflow required for the class. Use isolated synthetic data for submission and delivery exercises.
+- Record UTC and SAST time, the tested journeys, who is covering alerts and the teaching fallback. Any blocking failure goes to the class owner and the [incident runbook](INCIDENT_RUNBOOK.md).
 
 ## Trace and retention
 
