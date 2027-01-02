@@ -10,7 +10,9 @@ Review usage weekly during the 2027 group-class pilot and before adding a school
 | Gemini, optional OpenAI maths marking and Groq | Provider dashboards expose quota and model/project usage. App has marking queue limits and retry/dead-letter outcomes. Live token consumption and spend unknown. | Application owner measures requests/tokens per completed task, retry rate and oldest queued work. Validate throughput before changing quota, model or concurrency. |
 | Resend | Track quota used, accepted, delivered and bounced. Actual plan and callback activity are unverified. Free-plan limits are 100/day and 3,000/month where applicable. | Communications owner forecasts reminders and receipts per class cohort, investigates repeated quota errors, and verifies webhook delivery before scaling. [Resend quota](https://resend.com/docs/knowledge-base/account-quotas-and-limits) |
 
-Use the first warning when remaining quota can no longer cover the next measured peak class week plus the service owner's intervention lead time. Escalate projected exhaustion before the next class and sustained pressure confirmed by errors or growing queues. For native budget alerts, approve an amount and primary/backup recipients against historical spend, then verify delivery. Packet 19R left live settings and paid services untouched.
+Use the first warning when remaining quota can no longer cover the next measured peak class week plus the service owner's intervention lead time. Escalate projected exhaustion before the next class and sustained pressure confirmed by errors or growing queues. For native budget alerts, approve an amount against historical spend with the sole technical operator as recipient, then verify delivery. Packet 19R left live settings and paid services untouched.
+
+The current pilot sizing decision is to keep existing capacity and measure class load before reviewing upgrades. Reopen the decision when measured resource pressure affects classes or when forecast school intake exceeds observed headroom.
 
 ## Representative class measurements
 

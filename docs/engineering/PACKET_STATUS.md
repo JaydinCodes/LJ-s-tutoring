@@ -95,8 +95,9 @@ Recovery uses the current `main` schema. The original `feature/whole-numbers-pat
 
 ### Packet 19R follow-up | Teaching-hour coverage
 
-- **Verified** The hosted run at 03:31 UTC on 2 January closed issue #132 and posted recovery evidence. It started about 8h49m after the previous run. Azure PostgreSQL's refreshed 24 hourly samples peaked at 22.9% CPU, 13.4% storage and 11 active connections.
-- **Prepared** Added the operator pre-class gate and schedule-only freshness heartbeat. The runbook identifies the native DigitalOcean external check and records how to prove outage, stale-run and recovery notification delivery. Account activation and named recipient acknowledgement are pending. [Class coverage](../operations/OBSERVABILITY.md#saturday-class-coverage)
+- **19R.1, mitigated for the staffed pilot** The first merged run started about 8h49m after its predecessor. The sole technical owner uses the pre-class gate and a five-minute workstation watch through the class. External availability and freshness notification are deferred. Unattended coverage remains open for future staffing or expansion. [Class coverage](../operations/OBSERVABILITY.md#saturday-class-coverage)
+- **19R.2, hosted issue recovery closed** The 03:31 UTC run on 2 January closed #132 and posted recovery evidence. The repository owner remains the single incident owner for now. Automated notification receipt is unverified and needs a routing exercise before unattended alerting. [Recovery evidence](https://github.com/JaydinCodes/LJ-s-tutoring/actions/runs/53242448467)
+- **19R.3, capacity decision closed** Keep current sizing. Azure PostgreSQL's refreshed 24 hourly samples peaked at 22.9% CPU, 13.4% storage and 11 active connections. Collect normal and peak class evidence before reviewing a change. [Class measurements](../operations/CAPACITY_AND_COST.md#representative-class-measurements)
 
 ### Packet 14R | Admin operational integration
 
