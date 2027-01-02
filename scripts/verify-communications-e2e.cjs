@@ -150,7 +150,7 @@ async function runEdgeLiveResend(args, env) {
     throw new Error('Missing required env vars: RESEND_API_KEY, COMMUNICATION_EMAIL_WEBHOOK_SECRET, and COMMUNICATION_FROM_EMAIL.');
   }
   if (!isSafeVerificationEmail(happyRecipient, env.COMMUNICATION_TEST_EMAIL)) {
-    throw new Error(`Refusing to send verification email to non-authorised address: ${happyRecipient}`);
+    throw new Error('recipient_not_authorised_for_verification');
   }
 
   const runId = randomUUID().slice(0, 8);
@@ -500,11 +500,8 @@ async function runEdgeLiveResend(args, env) {
   return {
     mode: 'edge-live-resend',
     runId,
-    from: fromEmail,
-    replyTo: replyTo || null,
     happyPath: {
       messageId: happyId,
-      recipient: happyRecipient,
       resendEmailId: happyEmailId,
       forgedWebhookStatus: badWebhookRes.status,
       finalStatus: messages.get(happyId).status,
@@ -513,10 +510,8 @@ async function runEdgeLiveResend(args, env) {
     },
     bounceRecoveryPath: {
       messageId: bounceId,
-      initialRecipient: 'bounced@resend.dev',
       initialResendEmailId: bouncedEmailId,
       initialIdempotencyKey: resendRequests[1].idempotencyKey,
-      recoveredRecipient: happyRecipient,
       recoveredResendEmailId: recoveredEmailId,
       retryIdempotencyKey: resendRequests[2].idempotencyKey,
       finalStatus: messages.get(bounceId).status,
@@ -548,7 +543,7 @@ async function runSupabaseE2E(args, env) {
     throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for `--mode supabase`.');
   }
   if (!isSafeVerificationEmail(happyRecipient, env.COMMUNICATION_TEST_EMAIL)) {
-    throw new Error(`Refusing to send verification email to non-authorised address: ${happyRecipient}`);
+    throw new Error('recipient_not_authorised_for_verification');
   }
   if (args.simulateWebhook && !webhookSecret) {
     throw new Error('COMMUNICATION_EMAIL_WEBHOOK_SECRET is required when `--simulate-webhook` is set.');
@@ -794,7 +789,6 @@ async function runSupabaseE2E(args, env) {
 
     return {
       mode: 'supabase',
-      supabaseUrl,
       runId,
       simulatedWebhook: args.simulateWebhook,
       happyPath: {
@@ -858,7 +852,8 @@ async function main() {
 
 if (require.main === module) {
   main().catch((err) => {
-    console.error('Packet 17R E2E Verification FAILED:', err instanceof Error ? err.message : err);
+    const code = err && typeof err === 'object' && 'code' in err ? String(err.code) : (err instanceof Error ? err.name : 'Error');
+    console.error(`Packet 17R E2E Verification FAILED (${code})`);
     process.exit(1);
   });
 }

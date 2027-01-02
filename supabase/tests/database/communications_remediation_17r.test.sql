@@ -28,21 +28,21 @@ $$;
 
 -- Seed isolated synthetic fixtures for Findings 17R.1, 17R.2, 17R.3, and bounce recovery
 insert into auth.users (id, aud, role, email) values
-  (pg_temp.fid(1), 'authenticated', 'authenticated', 'p17r-rem-admin@example.test'),
-  (pg_temp.fid(2), 'authenticated', 'authenticated', 'p17r-rem-student-a@example.test'),
-  (pg_temp.fid(3), 'authenticated', 'authenticated', 'p17r-rem-student-b@example.test'),
-  (pg_temp.fid(4), 'authenticated', 'authenticated', 'p17r-rem-student-c@example.test'),
-  (pg_temp.fid(5), 'authenticated', 'authenticated', 'p17r-rem-tutor@example.test');
+  (pg_temp.fid(1), 'authenticated', 'authenticated', 'rem_admin@example.test'),
+  (pg_temp.fid(2), 'authenticated', 'authenticated', 'rem_student_a@example.test'),
+  (pg_temp.fid(3), 'authenticated', 'authenticated', 'rem_student_b@example.test'),
+  (pg_temp.fid(4), 'authenticated', 'authenticated', 'rem_student_c@example.test'),
+  (pg_temp.fid(5), 'authenticated', 'authenticated', 'rem_tutor@example.test');
 
 insert into public.organizations (id, name, type)
 values (pg_temp.fid(90), 'Packet 17R Remediation Synthetic Org', 'direct');
 
 insert into public.profiles (id, auth_user_id, role, email, full_name, phone, account_status) values
-  (pg_temp.fid(11), pg_temp.fid(1), 'admin', 'p17r-rem-admin@example.test', 'P17R Rem Admin', '+27820001001', 'active'),
-  (pg_temp.fid(12), pg_temp.fid(2), 'student', 'p17r-rem-student-a@example.test', 'Learner Matrix A', '0820001002', 'active'),
-  (pg_temp.fid(13), pg_temp.fid(3), 'student', 'p17r-rem-student-b@example.test', 'Learner Academic Only B', '0820001003', 'active'),
-  (pg_temp.fid(14), pg_temp.fid(4), 'student', 'p17r-rem-student-c@example.test', 'Learner Independent C', '0820001004', 'active'),
-  (pg_temp.fid(15), pg_temp.fid(5), 'tutor', 'p17r-rem-tutor@example.test', 'Synthetic Tutor Rem', '+27820001005', 'active');
+  (pg_temp.fid(11), pg_temp.fid(1), 'admin', 'rem_admin@example.test', 'P17R Rem Admin', '+27820001001', 'active'),
+  (pg_temp.fid(12), pg_temp.fid(2), 'student', 'rem_student_a@example.test', 'Learner Matrix A', '0820001002', 'active'),
+  (pg_temp.fid(13), pg_temp.fid(3), 'student', 'rem_student_b@example.test', 'Learner Academic Only B', '0820001003', 'active'),
+  (pg_temp.fid(14), pg_temp.fid(4), 'student', 'rem_student_c@example.test', 'Learner Independent C', '0820001004', 'active'),
+  (pg_temp.fid(15), pg_temp.fid(5), 'tutor', 'rem_tutor@example.test', 'Synthetic Tutor Rem', '+27820001005', 'active');
 
 insert into public.organization_members (organization_id, profile_id, org_role) values
   (pg_temp.fid(90), pg_temp.fid(12), 'student'),
@@ -64,6 +64,9 @@ insert into public.tutor_vetting_records (tutor_id, status, reviewed_at, expires
 
 insert into public.subjects (id, name, grade, curriculum)
 values (pg_temp.fid(26), 'P17R Rem Mathematics', 'Grade 9', 'CAPS');
+
+insert into public.tutor_student_allocations (id, tutor_id, student_id, subject_id, status)
+values (pg_temp.fid(40), pg_temp.fid(25), pg_temp.fid(22), pg_temp.fid(26), 'active');
 
 -- 4 strictly separated guardians for Learner A + 1 academic-only guardian for Learner B
 insert into public.guardians (id, profile_id, full_name, email, phone, communication_preference, status) values
@@ -254,8 +257,10 @@ set local role authenticated;
 select pg_temp.as_user(1);
 
 select lives_ok(
-  $$select public.schedule_tutoring_sessions(
-    pg_temp.fid(501), pg_temp.fid(25), array[pg_temp.fid(22)], pg_temp.fid(26),
+  $$select * from public.schedule_tutoring_sessions(
+    pg_temp.fid(501),
+    pg_temp.fid(25),
+    jsonb_build_array(pg_temp.fid(40)),
     ((now() at time zone 'Africa/Johannesburg')::date + 14),
     time '21:00', time '22:00', 'online', 'https://meet.example.test/late',
     'Late evening session', '{"frequency":"weekly","interval":1,"count":1}'::jsonb
@@ -387,7 +392,7 @@ select is(
 -- Learner C: independent learner with 0 guardian links still receives own billing notices
 select results_eq(
   $$select recipient_role, recipient_email from private.resolve_communication_recipient(pg_temp.fid(24), 'email', 'invoice')$$,
-  $$values ('student'::text, 'p17r-rem-student-c@example.test'::text)$$,
+  $$values ('student'::text, 'rem_student_c@example.test'::text)$$,
   '17R.2: independent learner with zero guardians still receives billing notices'
 );
 select is(
@@ -487,8 +492,10 @@ set local role authenticated;
 select pg_temp.as_user(1);
 
 select lives_ok(
-  $$select public.schedule_tutoring_sessions(
-    pg_temp.fid(502), pg_temp.fid(25), array[pg_temp.fid(22)], pg_temp.fid(26),
+  $$select * from public.schedule_tutoring_sessions(
+    pg_temp.fid(502),
+    pg_temp.fid(25),
+    jsonb_build_array(pg_temp.fid(40)),
     ((now() at time zone 'Africa/Johannesburg')::date + 7),
     time '09:00', time '10:00', 'online', 'https://meet.example.test/sat',
     'Saturday lesson', '{"frequency":"weekly","interval":1,"count":1}'::jsonb

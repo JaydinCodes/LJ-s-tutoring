@@ -681,7 +681,7 @@ begin
   select count(*) into v_reschedule_seq
   from public.session_history
   where session_id = p_session_id
-    and action = 'reschedule';
+    and change_type = 'reschedule';
 
   v_prev_slot := to_char(v_before.date, 'DD Mon YYYY') || ' at ' || to_char(v_before.start_time, 'HH24:MI');
   v_new_slot_key := to_char(v_updated.date, 'YYYYMMDD') || 'T' || to_char(v_updated.start_time, 'HH24MI');
